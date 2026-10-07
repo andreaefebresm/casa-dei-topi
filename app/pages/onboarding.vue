@@ -71,6 +71,10 @@ const error = ref('')
 async function createHousehold() {
   loading.value = true
   error.value = ''
+
+  const { data: { session } } = await supabase.auth.getSession()
+  console.log('session:', session)
+
   try {
     const { data: householdRaw, error: hErr } = await supabase
       .from('households')
