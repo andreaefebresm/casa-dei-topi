@@ -92,28 +92,11 @@ async function joinHousehold() {
   loading.value = true
   error.value = ''
   try {
-    const { data: inviteRaw, error: iErr } = await supabase
-      .from('invites')
-      .select()
-      .eq('code', inviteCode.value.toUpperCase())
-      .eq('used', false)
-      .gt('expires_at', new Date().toISOString())
-      .single()
-    if (iErr || !inviteRaw) throw new Error('Codice non valido o scaduto')
-    const invite = inviteRaw as any
-
-    const { error: mErr } = await supabase
-      .from('household_members')
-      .insert({
-        household_id: invite.household_id,
-        user_id: user.value!.id,
-        role: 'member',
-        display_name: displayName.value
-      } as any)
-    if (mErr) throw mErr
-
-    await supabase.from('invites').update({ used: true } as any).eq('id', (invite as any).id)
-
+    const { data, error: err } = await (supabase.rpc as any)('join_household', {
+      p_code: inviteCode.value.toUpperCase(),
+      p_display_name: displayName.value
+    })
+    if (err) throw err
     router.push('/')
   } catch (e: any) {
     error.value = e.message

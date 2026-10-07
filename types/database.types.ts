@@ -55,6 +55,7 @@ export type Database = {
       conti: {
         Row: {
           household_id: string | null
+          iban: string | null
           id: string
           importo: number
           nome: string
@@ -63,6 +64,7 @@ export type Database = {
         }
         Insert: {
           household_id?: string | null
+          iban?: string | null
           id?: string
           importo?: number
           nome: string
@@ -71,6 +73,7 @@ export type Database = {
         }
         Update: {
           household_id?: string | null
+          iban?: string | null
           id?: string
           importo?: number
           nome?: string
@@ -80,6 +83,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "conti_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      divisione_percentuali: {
+        Row: {
+          categoria_id: string | null
+          created_at: string
+          created_by: string | null
+          decorrenza: string
+          household_id: string
+          id: string
+          percentuale: number
+          user_id: string
+        }
+        Insert: {
+          categoria_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decorrenza?: string
+          household_id: string
+          id?: string
+          percentuale: number
+          user_id: string
+        }
+        Update: {
+          categoria_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decorrenza?: string
+          household_id?: string
+          id?: string
+          percentuale?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "divisione_percentuali_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "divisione_percentuali_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
@@ -177,23 +228,29 @@ export type Database = {
         Row: {
           created_at: string
           currency: string
+          has_conto_comune: boolean
           id: string
           name: string
           saldo_attivo: boolean
+          visibilita_spese_private: string
         }
         Insert: {
           created_at?: string
           currency?: string
+          has_conto_comune?: boolean
           id?: string
           name: string
           saldo_attivo?: boolean
+          visibilita_spese_private?: string
         }
         Update: {
           created_at?: string
           currency?: string
+          has_conto_comune?: boolean
           id?: string
           name?: string
           saldo_attivo?: boolean
+          visibilita_spese_private?: string
         }
         Relationships: []
       }
@@ -232,8 +289,47 @@ export type Database = {
           },
         ]
       }
+      redditi: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decorrenza: string
+          household_id: string
+          id: string
+          importo: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decorrenza?: string
+          household_id: string
+          id?: string
+          importo: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decorrenza?: string
+          household_id?: string
+          id?: string
+          importo?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redditi_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spese: {
         Row: {
+          ambito: string
           arch: boolean
           categoria_id: string | null
           chi_paga: string | null
@@ -244,9 +340,12 @@ export type Database = {
           household_id: string | null
           id: string
           importo: number
+          pagatore_tipo: string
+          rivelata: boolean
           spesa_per: string
         }
         Insert: {
+          ambito?: string
           arch?: boolean
           categoria_id?: string | null
           chi_paga?: string | null
@@ -257,9 +356,12 @@ export type Database = {
           household_id?: string | null
           id?: string
           importo: number
+          pagatore_tipo?: string
+          rivelata?: boolean
           spesa_per: string
         }
         Update: {
+          ambito?: string
           arch?: boolean
           categoria_id?: string | null
           chi_paga?: string | null
@@ -270,6 +372,8 @@ export type Database = {
           household_id?: string | null
           id?: string
           importo?: number
+          pagatore_tipo?: string
+          rivelata?: boolean
           spesa_per?: string
         }
         Relationships: [
@@ -296,6 +400,20 @@ export type Database = {
     Functions: {
       create_household: {
         Args: { household_name: string; user_display_name: string }
+        Returns: string
+      }
+      create_invite: { Args: { p_household_id: string }; Returns: string }
+      get_household_members: {
+        Args: { p_household_id: string }
+        Returns: {
+          display_name: string
+          joined_at: string
+          role: string
+          user_id: string
+        }[]
+      }
+      join_household: {
+        Args: { p_code: string; p_display_name: string }
         Returns: string
       }
     }
