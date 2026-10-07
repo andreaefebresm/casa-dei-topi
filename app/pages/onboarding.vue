@@ -68,32 +68,19 @@ const inviteCode = ref('')
 const loading = ref(false)
 const error = ref('')
 
+console.log('user:', user.value)
+console.log('user id:', user.value?.id)
+
 async function createHousehold() {
   loading.value = true
   error.value = ''
-
-  const { data: { session } } = await supabase.auth.getSession()
-  console.log('session:', session)
-
   try {
-    const { data: householdRaw, error: hErr } = await supabase
-      .from('households')
-      .insert({ name: householdName.value } as any)
-      .select()
-      .single()
-    if (hErr) throw hErr
-    const household = householdRaw as any
-
-    const { error: mErr } = await supabase
-      .from('household_members')
-      .insert({
-        household_id: household.id,
-        user_id: user.value!.id,
-        role: 'owner',
-        display_name: displayName.value
-      } as any)
-    if (mErr) throw mErr
-
+    const { data, error: err } = await supabase
+      .rpc('create_household', {
+        household_name: householdName.value,
+        user_display_name: displayName.value
+      })
+    if (err) throw err
     router.push('/')
   } catch (e: any) {
     error.value = e.message
