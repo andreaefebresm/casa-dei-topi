@@ -11,7 +11,7 @@ interface Percentuale {
 export const useSaldo = () => {
   const supabase = useSupabaseClient<Database>()
 
-  // Percentuale in vigore per un utente alla DATA DELLA SPESA (non oggi), con override per categoria
+  // Percentuale in vigore per un utente alla DATA DELLA SPESA, con override per categoria
   const percentualeAllaData = (
     percentuali: Percentuale[],
     userId: string,
@@ -29,12 +29,11 @@ export const useSaldo = () => {
     const standard = candidata(null)
     if (standard) return standard.percentuale
 
-    return 50 // nessuna percentuale impostata ancora: default 50/50
+    return 50
   }
 
-  // Ora asincrona: deve caricare le percentuali di divisione dal database.
-  // Il debito nasce SOLO da spese condivise pagate da una persona (mai da spese private,
-  // mai da spese pagate dal conto comune) — vedi "Principi di base" nello spec.
+  // totals: positivo = creditore, negativo = debitore.
+  // Debiti: solo spese condivise pagate da una persona. Pagamenti: tabella regolamenti.
   const calcola = async (spese: any[], members: any[], householdId: string) => {
     if (members.length < 2) return null
 
@@ -42,8 +41,12 @@ export const useSaldo = () => {
       .from('divisione_percentuali')
       .select('user_id, categoria_id, percentuale, decorrenza')
       .eq('household_id', householdId)
-
     const percentuali: Percentuale[] = percentualiData || []
+
+    const { data: regolamentiData } = await (supabase as any)
+      .from('regolamenti')
+      .select('da_user, a_user, importo')
+      .eq('household_id', householdId)
 
     const totals: Record<string, number> = {}
     members.forEach(m => { totals[m.user_id] = 0 })
@@ -51,20 +54,23 @@ export const useSaldo = () => {
     for (const s of spese) {
       if (s.arch) continue
       if (s.ambito !== 'condivisa') continue
-      if (s.pagatore_tipo !== 'membro' || !s.chi_paga) continue // pagata dal comune: nessun debito
+      if (s.pagatore_tipo !== 'membro' || !s.chi_paga) continue
 
       const percPagante = percentualeAllaData(percentuali, s.chi_paga, s.categoria_id, s.data)
-      const quotaPagante = s.importo * (percPagante / 100)
-      const quotaAltri = s.importo - quotaPagante
+      const quotaAltri = s.importo - s.importo * (percPagante / 100)
 
       members.forEach(m => {
         if (m.user_id !== s.chi_paga) {
-          // per 2 membri la quota "altri" coincide con la quota dell'unico altro membro;
-          // per 3+ membri questo andrebbe ripensato (saldo a matrice, già segnato come v2 nello spec)
           totals[s.chi_paga] = (totals[s.chi_paga] ?? 0) + quotaAltri
           totals[m.user_id] = (totals[m.user_id] ?? 0) - quotaAltri
         }
       })
+    }
+
+    // chi paga un regolamento riduce il proprio debito: da sale, a scende
+    for (const r of (regolamentiData || [])) {
+      totals[r.da_user] = (totals[r.da_user] ?? 0) + Number(r.importo)
+      totals[r.a_user] = (totals[r.a_user] ?? 0) - Number(r.importo)
     }
 
     return totals

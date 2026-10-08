@@ -327,6 +327,50 @@ export type Database = {
           },
         ]
       }
+      regolamenti: {
+        Row: {
+          a_user: string
+          created_at: string
+          created_by: string | null
+          da_user: string
+          data: string
+          household_id: string
+          id: string
+          importo: number
+          nota: string | null
+        }
+        Insert: {
+          a_user: string
+          created_at?: string
+          created_by?: string | null
+          da_user: string
+          data?: string
+          household_id: string
+          id?: string
+          importo: number
+          nota?: string | null
+        }
+        Update: {
+          a_user?: string
+          created_at?: string
+          created_by?: string | null
+          da_user?: string
+          data?: string
+          household_id?: string
+          id?: string
+          importo?: number
+          nota?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regolamenti_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spese: {
         Row: {
           ambito: string
