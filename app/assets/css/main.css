@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Aujournuit'; src: url('/fonts/Aujournuit-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Oblique.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-MediumOblique.woff2') format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-BoldOblique.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root {
+  --font-display: 'Aujournuit', Georgia, serif;   /* numeri grandi e titoli */
+  --font-label: 'Ronzino', ui-monospace, monospace; /* etichette in maiuscolo spaziato */
+  --font-sans: 'Ronzino', system-ui, sans-serif;    /* testo */
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --paper: 244 238 227;   --card: 251 248 242;   --ink: 28 27 24;
+  --mute: 107 102 91;     --line: 230 223 207;
+  --nav: 28 27 24;        --navfg: 244 238 227;  --solid: 28 27 24;
+  --shadow: 70 45 10;
+  --sand: 203 192 166;    --sand-hi: 228 220 200;  --over: 226 96 47;  --over-hi: 242 141 99;
+  --entrate: 42 120 214;  --uscite: 235 104 52;
+  --condivisa: 27 175 122; --privata: 74 58 167;
+  --bg-a: 244 238 227;    --bg-b: 239 229 213;   --bg-c: 236 227 220;
+  --hero-a: 248 228 212;  --hero-b: 241 227 234; --hero-c: 225 232 242;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: 24 22 20;      --card: 30 28 26;      --ink: 242 237 226;
+  --mute: 163 157 144;    --line: 52 48 43;
+  --nav: 58 54 48;        --navfg: 242 237 226;  --solid: 28 27 24;
+  --shadow: 0 0 0;
+  --sand: 74 69 60;       --sand-hi: 98 92 80;   --over: 226 96 47;  --over-hi: 242 141 99;
+  --entrate: 57 135 229;  --uscite: 217 89 38;
+  --condivisa: 25 158 112; --privata: 144 133 233;
+  --bg-a: 20 18 16;       --bg-b: 24 22 20;      --bg-c: 27 24 24;
+  --hero-a: 64 44 36;     --hero-b: 50 40 50;    --hero-c: 38 44 60;
+}
+
+@layer components {
+  .app-bg { background: linear-gradient(180deg, rgb(var(--bg-a)) 0%, rgb(var(--bg-b)) 55%, rgb(var(--bg-c)) 100%); }
+  .hero-grad { background: linear-gradient(140deg, rgb(var(--hero-a)) 0%, rgb(var(--hero-b)) 52%, rgb(var(--hero-c)) 100%); }
+  .plus-grad { background: linear-gradient(135deg, #f8cdb0 0%, #e6c9ea 55%, #bcd3f1 100%); }
+  .grana { filter: url(#grana); }
+  :root[data-theme='dark'] .grana { filter: url(#granaChiara); }
+}

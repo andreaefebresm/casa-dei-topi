@@ -1,50 +1,67 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 flex items-center justify-center px-4">
+  <div class="min-h-screen app-bg text-ink font-sans flex items-center justify-center px-4 py-10">
     <div class="w-full max-w-sm">
-      <h1 class="text-white text-3xl font-bold mb-2 text-center">Casa dei Topi 🏠</h1>
-      <p class="text-zinc-500 text-sm text-center mb-8">Configura il tuo spazio</p>
+
+      <!-- nuvola di pallini decorativa -->
+      <div class="relative mx-auto mb-6 h-28 w-44" aria-hidden="true">
+        <span class="plus-grad absolute rounded-full" style="left:6px; top:38px; width:44px; height:44px" />
+        <span class="hero-grad absolute rounded-full shadow-float" style="left:52px; top:6px; width:64px; height:64px" />
+        <span class="plus-grad absolute rounded-full" style="left:108px; top:46px; width:56px; height:56px" />
+        <span class="hero-grad absolute rounded-full shadow-float" style="left:70px; top:68px; width:30px; height:30px" />
+        <span class="plus-grad absolute rounded-full" style="left:132px; top:8px; width:22px; height:22px" />
+        <span class="hero-grad absolute rounded-full" style="left:30px; top:4px; width:16px; height:16px" />
+      </div>
+
+      <h1 class="font-display text-4xl mb-2 text-center">Casa dei Topi</h1>
+      <p class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center mb-8">Configura il tuo spazio</p>
 
       <div v-if="!mode" class="flex flex-col gap-3">
-        <button class="bg-white text-zinc-950 font-bold py-3 rounded-lg" @click="mode = 'create'">
+        <button class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full" @click="mode = 'create'">
           Crea un household
         </button>
-        <button class="bg-zinc-900 border border-zinc-700 text-white font-bold py-3 rounded-lg" @click="mode = 'join'">
+        <button class="bg-card border border-line text-ink shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full" @click="mode = 'join'">
           Entra con un codice
         </button>
       </div>
 
-      <form v-else-if="mode === 'create'" class="flex flex-col gap-4" @submit.prevent="createHousehold">
-        <button class="text-zinc-500 text-sm text-left mb-2" @click="mode = null">← Indietro</button>
-        <label class="flex flex-col gap-1">
-          <span class="text-zinc-400 text-sm font-medium">Nome del tuo household</span>
+      <form v-else-if="mode === 'create'" class="bg-card rounded-[28px] shadow-float px-4 py-5 flex flex-col gap-4" @submit.prevent="createHousehold">
+        <button type="button" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="mode = null">← Indietro</button>
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Nome del tuo household</span>
           <input v-model="householdName" type="text" placeholder="es. Casa dei Topi" required
-            class="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white" />
+            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
         </label>
-        <label class="flex flex-col gap-1">
-          <span class="text-zinc-400 text-sm font-medium">Il tuo nome nell'app</span>
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Il tuo nome nell'app</span>
           <input v-model="displayName" type="text" placeholder="es. Bini" required
-            class="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white" />
+            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
         </label>
-        <p v-if="error" class="text-red-400 text-sm">{{ error }}</p>
-        <button type="submit" :disabled="loading" class="bg-white text-zinc-950 font-bold py-3 rounded-lg mt-2 disabled:opacity-40">
+        <p v-if="error" class="text-ink text-sm flex items-center gap-2 px-1">
+          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
+        </p>
+        <button type="submit" :disabled="loading"
+          class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full mt-1 disabled:opacity-40">
           {{ loading ? 'Creazione…' : 'Crea household' }}
         </button>
       </form>
 
-      <form v-else-if="mode === 'join'" class="flex flex-col gap-4" @submit.prevent="joinHousehold">
-        <button class="text-zinc-500 text-sm text-left mb-2" @click="mode = null">← Indietro</button>
-        <label class="flex flex-col gap-1">
-          <span class="text-zinc-400 text-sm font-medium">Codice invito</span>
+      <form v-else-if="mode === 'join'" class="bg-card rounded-[28px] shadow-float px-4 py-5 flex flex-col gap-4" @submit.prevent="joinHousehold">
+        <button type="button" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="mode = null">← Indietro</button>
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Codice invito</span>
           <input v-model="inviteCode" type="text" placeholder="es. ABC123" required
-            class="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white uppercase" />
+            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink uppercase font-label tracking-[0.2em]" />
         </label>
-        <label class="flex flex-col gap-1">
-          <span class="text-zinc-400 text-sm font-medium">Il tuo nome nell'app</span>
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Il tuo nome nell'app</span>
           <input v-model="displayName" type="text" placeholder="es. Baxi" required
-            class="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white" />
+            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
         </label>
-        <p v-if="error" class="text-red-400 text-sm">{{ error }}</p>
-        <button type="submit" :disabled="loading" class="bg-white text-zinc-950 font-bold py-3 rounded-lg mt-2 disabled:opacity-40">
+        <p v-if="error" class="text-ink text-sm flex items-center gap-2 px-1">
+          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
+        </p>
+        <button type="submit" :disabled="loading"
+          class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full mt-1 disabled:opacity-40">
           {{ loading ? 'Accesso…' : 'Entra' }}
         </button>
       </form>
@@ -58,7 +75,6 @@ definePageMeta({ middleware: 'auth' })
 import type { Database } from '../../types/database.types'
 
 const supabase = useSupabaseClient<Database>()
-const user = useSupabaseUser()
 const router = useRouter()
 
 const mode = ref<'create' | 'join' | null>(null)
@@ -68,14 +84,11 @@ const inviteCode = ref('')
 const loading = ref(false)
 const error = ref('')
 
-console.log('user:', user.value)
-console.log('user id:', user.value?.id)
-
 async function createHousehold() {
   loading.value = true
   error.value = ''
   try {
-    const { data, error: err } = await supabase
+    const { error: err } = await supabase
       .rpc('create_household', {
         household_name: householdName.value,
         user_display_name: displayName.value
@@ -92,7 +105,7 @@ async function joinHousehold() {
   loading.value = true
   error.value = ''
   try {
-    const { data, error: err } = await (supabase.rpc as any)('join_household', {
+    const { error: err } = await (supabase.rpc as any)('join_household', {
       p_code: inviteCode.value.toUpperCase(),
       p_display_name: displayName.value
     })

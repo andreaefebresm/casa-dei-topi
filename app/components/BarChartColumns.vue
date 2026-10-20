@@ -1,13 +1,13 @@
 <template>
   <div class="relative">
-    <div class="flex items-center gap-4 mb-2 min-h-5">
-      <div v-if="serie.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+    <div class="flex items-center gap-4 mb-3 min-h-5">
+      <div v-if="serie.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
         <span v-for="s in serie" :key="s.nome" class="flex items-center gap-1.5">
           <span class="inline-block w-2.5 h-2.5 rounded-sm" :style="{ background: s.colore }" />
           {{ s.nome }}
         </span>
       </div>
-      <button class="text-xs text-zinc-500 underline ml-auto" @click="tabella = !tabella">
+      <button class="font-label text-[10px] uppercase tracking-[0.18em] text-mute underline underline-offset-4 ml-auto" @click="tabella = !tabella">
         {{ tabella ? 'Grafico' : 'Tabella' }}
       </button>
     </div>
@@ -20,53 +20,60 @@
       :aria-label="titolo"
       @pointerleave="tip = null"
     >
+      <!-- griglia + asse Y -->
       <g v-for="t in ticks" :key="t">
         <line :x1="PL" :x2="W - PR" :y1="yPos(t)" :y2="yPos(t)"
-          :stroke="t === 0 ? '#383835' : '#2c2c2a'" stroke-width="1" />
-        <text :x="PL - 6" :y="yPos(t) + 3.5" text-anchor="end" font-size="11" fill="#898781">{{ num(t) }}</text>
+          :class="t === 0 ? 'stroke-sand' : 'stroke-line'" stroke-width="1" />
+        <text :x="PL - 6" :y="yPos(t) + 3.5" text-anchor="end" font-size="11" class="fill-mute">{{ num(t) }}</text>
       </g>
 
+      <!-- barre -->
       <g v-for="(c, i) in categorie" :key="'g' + i" :opacity="tip === null || tip.i === i ? 1 : 0.55">
         <template v-for="(s, j) in serie" :key="s.nome">
-          <path v-if="(s.valori[i] ?? 0) > 0" :d="barPath(i, j, s.valori[i] ?? 0)" :fill="s.colore" />
+          <path v-if="(s.valori[i] ?? 0) > 0" :d="barPath(i, j, s.valori[i] ?? 0)" :style="{ fill: s.colore }" />
         </template>
       </g>
 
-      <text v-if="massimo" :x="massimo.x" :y="massimo.y - 5" text-anchor="middle" font-size="11" fill="#d4d4d8">
+      <!-- etichetta sul massimo -->
+      <text v-if="massimo" :x="massimo.x" :y="massimo.y - 5" text-anchor="middle" font-size="11" class="fill-ink">
         {{ num(massimo.v) }}
       </text>
 
+      <!-- asse X -->
       <text v-for="(c, i) in categorie" :key="'x' + i" :x="slotCx(i)" :y="H - 6"
-        text-anchor="middle" font-size="11" fill="#898781">{{ c }}</text>
+        text-anchor="middle" font-size="11" class="fill-mute">{{ c }}</text>
 
+      <!-- area di hover/tocco: l'intero slot -->
       <rect v-for="(c, i) in categorie" :key="'h' + i"
         :x="PL + i * slot" :y="PT" :width="slot" :height="plotH + PB"
-        fill="white" :fill-opacity="tip && tip.i === i ? 0.05 : 0"
+        class="fill-ink" :fill-opacity="tip && tip.i === i ? 0.06 : 0"
         tabindex="0" :aria-label="`${etichetteLunghe[i] || c}: ${serie.map(s => s.nome + ' ' + eur(s.valori[i])).join(', ')}`"
         @pointermove="mostra(i)" @pointerdown="mostra(i)" @focus="mostra(i)" @blur="tip = null" />
     </svg>
 
+    <!-- tooltip -->
     <div v-if="tip && !tabella"
-      class="pointer-events-none absolute z-10 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 shadow-lg"
+      class="pointer-events-none absolute z-10 bg-card border border-line rounded-2xl px-3 py-2 shadow-float"
       :style="{ top: '28px', left: `min(max(${(slotCx(tip.i) / W) * 100}%, 76px), calc(100% - 76px))`, transform: 'translateX(-50%)' }">
-      <div class="text-xs text-zinc-400 mb-1 whitespace-nowrap">{{ etichetteLunghe[tip.i] || categorie[tip.i] }}</div>
+      <div class="text-xs text-mute mb-1 whitespace-nowrap">{{ etichetteLunghe[tip.i] || categorie[tip.i] }}</div>
       <div v-for="s in serie" :key="s.nome" class="flex items-center gap-2 whitespace-nowrap">
         <span class="inline-block w-3 h-0.5 rounded" :style="{ background: s.colore }" />
-        <span class="text-sm font-semibold text-white">{{ eur(s.valori[tip.i]) }}</span>
-        <span class="text-xs text-zinc-400">{{ s.nome }}</span>
+        <span class="text-sm font-medium text-ink">{{ eur(s.valori[tip.i]) }}</span>
+        <span class="text-xs text-mute">{{ s.nome }}</span>
       </div>
     </div>
 
+    <!-- vista tabella -->
     <table v-else-if="tabella" class="w-full text-sm">
       <thead>
-        <tr class="text-zinc-500 text-xs text-left">
+        <tr class="text-mute text-xs text-left">
           <th class="font-medium py-1">Mese</th>
           <th v-for="s in serie" :key="s.nome" class="font-medium py-1 text-right">{{ s.nome }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(c, i) in categorie" :key="i" class="border-t border-zinc-800">
-          <td class="py-1.5 text-zinc-300">{{ etichetteLunghe[i] || c }}</td>
+        <tr v-for="(c, i) in categorie" :key="i" class="border-t border-line">
+          <td class="py-1.5 text-mute">{{ etichetteLunghe[i] || c }}</td>
           <td v-for="s in serie" :key="s.nome" class="py-1.5 text-right tabular-nums">{{ eur(s.valori[i]) }}</td>
         </tr>
       </tbody>
@@ -98,6 +105,7 @@ const mostra = (i: number) => { tip.value = { i } }
 const num = (n?: number) => (n ?? 0).toLocaleString('it-IT', { maximumFractionDigits: 0 })
 const eur = (n?: number) => '€' + (n ?? 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+// ticks "tondi": 0, 500, 1.000, ...
 function tickValues(max: number) {
   if (max <= 0) return [0, 1]
   const grezzo = max / 4
@@ -128,12 +136,13 @@ function barPath(i: number, j: number, v: number) {
   const y = PT + plotH - h
   const r = Math.min(4, h, barW.value / 2)
   const w = barW.value
+  // angoli arrotondati solo in alto, base piatta sulla linea di zero
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
 }
 
 // un solo valore etichettato: il massimo assoluto
 const massimo = computed(() => {
-  let bi = -1, bj = -1, bv = 0
+  let bi = -1, bj = 0, bv = 0
   props.serie.forEach((s, j) => s.valori.forEach((v, i) => {
     if (v > bv) { bv = v; bi = i; bj = j }
   }))

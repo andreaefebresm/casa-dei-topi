@@ -1,73 +1,81 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white pb-24">
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
 
     <div v-if="loading || !pronto" class="flex items-center justify-center p-12">
-      <div class="text-zinc-500">Caricamento…</div>
+      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
-    <div v-else class="flex flex-col gap-6 py-6">
+    <div v-else class="flex flex-col gap-8 py-6">
 
       <!-- Mese nav -->
       <div class="flex items-center justify-between px-4">
-        <button class="text-zinc-500 text-xl" @click="prevMese">←</button>
-        <span class="font-semibold">{{ meseLabel }}</span>
-        <button class="text-zinc-500 text-xl" @click="nextMese">→</button>
+        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese precedente" @click="prevMese">←</button>
+        <span class="font-display text-2xl">{{ meseLabel }}</span>
+        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese successivo" @click="nextMese">→</button>
       </div>
 
       <!-- Budget personale -->
-      <section class="px-4 flex flex-col gap-2">
-        <h2 class="text-zinc-500 text-xs font-bold uppercase tracking-widest">Il mio budget</h2>
-        <p class="text-zinc-600 text-xs">Spese private pagate da te + la tua quota delle condivise. Lo vedi solo tu.</p>
-        <div v-if="righeMie.length === 0" class="text-zinc-600 text-sm text-center py-4">Nessuna categoria</div>
-        <div v-for="r in righeMie" :key="r.id" class="bg-zinc-900 rounded-2xl px-4 py-3 flex flex-col gap-2">
+      <section class="px-4 flex flex-col gap-3">
+        <div class="px-1">
+          <h2 class="font-display text-2xl">Il mio budget</h2>
+          <p class="text-mute text-sm mt-1">Spese private pagate da te + la tua quota delle condivise. Lo vedi solo tu.</p>
+        </div>
+        <div v-if="righeMie.length === 0" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center py-6">Nessuna categoria</div>
+        <div v-for="r in righeMie" :key="r.id" class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex flex-col gap-3">
           <div class="flex items-center gap-3">
-            <div class="text-xl">{{ r.icon || '📦' }}</div>
+            <div class="h-10 w-10 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
             <div class="flex-1 min-w-0 font-medium truncate">{{ r.name }}</div>
             <input :value="bozzaMio[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
-              class="w-24 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-right text-sm outline-none focus:border-white"
+              class="w-24 bg-paper border border-line rounded-full px-3 py-1.5 text-right text-sm text-ink placeholder:text-mute/60 outline-none focus:border-ink"
               @input="bozzaMio[r.id] = ($event.target as HTMLInputElement).value"
               @change="salvaBudget(r.id, mioId, bozzaMio[r.id])" />
           </div>
           <div class="flex justify-between text-sm">
-            <span class="text-zinc-500">Speso €{{ r.speso.toFixed(2) }}</span>
-            <span v-if="r.budget !== null" :class="r.budget - r.speso < 0 ? 'text-red-400' : 'text-zinc-300'">
-              {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ Math.abs(r.budget - r.speso).toFixed(2) }}
+            <span class="text-mute">Speso €{{ f2(r.speso) }}</span>
+            <span v-if="r.budget !== null" class="flex items-center gap-1.5">
+              <span v-if="r.budget - r.speso < 0" class="h-2 w-2 rounded-full bg-over" />
+              {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ f2(Math.abs(r.budget - r.speso)) }}
             </span>
           </div>
-          <div v-if="r.budget !== null && r.budget > 0" class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-            <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-red-400' : 'bg-white'"
+          <div v-if="r.budget !== null && r.budget > 0" class="h-2 bg-sand/60 rounded-full overflow-hidden">
+            <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-over' : 'bg-ink'"
               :style="{ width: Math.min(100, (r.speso / r.budget) * 100) + '%' }" />
           </div>
         </div>
       </section>
 
       <!-- Budget comune -->
-      <section v-if="members.length > 1" class="px-4 flex flex-col gap-2">
-        <h2 class="text-zinc-500 text-xs font-bold uppercase tracking-widest">Budget comune</h2>
-        <p class="text-zinc-600 text-xs">Tutte le spese condivise del mese. Lo vedete entrambi.</p>
-        <div v-for="r in righeComune" :key="r.id" class="bg-zinc-900 rounded-2xl px-4 py-3 flex flex-col gap-2">
+      <section v-if="members.length > 1" class="px-4 flex flex-col gap-3">
+        <div class="px-1">
+          <h2 class="font-display text-2xl">Budget comune</h2>
+          <p class="text-mute text-sm mt-1">Tutte le spese condivise del mese. Lo vedete entrambi.</p>
+        </div>
+        <div v-for="r in righeComune" :key="r.id" class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex flex-col gap-3">
           <div class="flex items-center gap-3">
-            <div class="text-xl">{{ r.icon || '📦' }}</div>
+            <div class="h-10 w-10 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
             <div class="flex-1 min-w-0 font-medium truncate">{{ r.name }}</div>
             <input :value="bozzaComune[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
-              class="w-24 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-right text-sm outline-none focus:border-white"
+              class="w-24 bg-paper border border-line rounded-full px-3 py-1.5 text-right text-sm text-ink placeholder:text-mute/60 outline-none focus:border-ink"
               @input="bozzaComune[r.id] = ($event.target as HTMLInputElement).value"
               @change="salvaBudget(r.id, null, bozzaComune[r.id])" />
           </div>
           <div class="flex justify-between text-sm">
-            <span class="text-zinc-500">Speso €{{ r.speso.toFixed(2) }}</span>
-            <span v-if="r.budget !== null" :class="r.budget - r.speso < 0 ? 'text-red-400' : 'text-zinc-300'">
-              {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ Math.abs(r.budget - r.speso).toFixed(2) }}
+            <span class="text-mute">Speso €{{ f2(r.speso) }}</span>
+            <span v-if="r.budget !== null" class="flex items-center gap-1.5">
+              <span v-if="r.budget - r.speso < 0" class="h-2 w-2 rounded-full bg-over" />
+              {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ f2(Math.abs(r.budget - r.speso)) }}
             </span>
           </div>
-          <div v-if="r.budget !== null && r.budget > 0" class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-            <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-red-400' : 'bg-white'"
+          <div v-if="r.budget !== null && r.budget > 0" class="h-2 bg-sand/60 rounded-full overflow-hidden">
+            <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-over' : 'bg-ink'"
               :style="{ width: Math.min(100, (r.speso / r.budget) * 100) + '%' }" />
           </div>
         </div>
       </section>
 
-      <p v-if="errore" class="px-4 text-red-400 text-sm">{{ errore }}</p>
+      <p v-if="errore" class="px-5 text-ink text-sm flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
+      </p>
     </div>
   </div>
 </template>
@@ -78,6 +86,8 @@ definePageMeta({ middleware: 'auth' })
 const supabase = useSupabaseClient()
 const { household, members, loading, loadHousehold } = useHousehold()
 const { percentualeAllaData } = useSaldo()
+
+const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
 const now = new Date()

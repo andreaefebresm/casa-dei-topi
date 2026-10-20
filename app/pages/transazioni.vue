@@ -1,169 +1,182 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white pb-24">
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
 
     <div v-if="loading" class="flex items-center justify-center p-12">
-      <div class="text-zinc-500">Caricamento…</div>
+      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
     <div v-else class="flex flex-col gap-4 py-6">
 
       <!-- Mese nav -->
       <div class="flex items-center justify-between px-4">
-        <button class="text-zinc-500 text-xl" @click="prevMese">←</button>
-        <span class="font-semibold">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
-        <button class="text-zinc-500 text-xl" @click="nextMese">→</button>
+        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese precedente" @click="prevMese">←</button>
+        <span class="font-display text-2xl">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
+        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese successivo" @click="nextMese">→</button>
       </div>
 
       <!-- Ricerca + filtri -->
-      <div class="px-4 flex flex-col gap-2">
+      <div class="px-4 flex flex-col gap-3">
         <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico…"
-          class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white placeholder-zinc-600 outline-none focus:border-white" />
-        <button class="text-zinc-500 text-sm text-left" @click="filtriAperti = !filtriAperti">
+          class="w-full bg-card border border-line rounded-full px-5 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
+        <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left px-2" @click="filtriAperti = !filtriAperti">
           {{ filtriAperti ? '− Nascondi filtri' : '+ Filtri' }}{{ filtriAttivi ? ' (attivi)' : '' }}
         </button>
-        <div v-if="filtriAperti" class="bg-zinc-900 rounded-2xl px-4 py-4 flex flex-col gap-3">
+        <div v-if="filtriAperti" class="bg-card rounded-[28px] shadow-float px-4 py-4 flex flex-col gap-3">
           <div class="flex flex-wrap gap-2">
             <button v-for="o in opzioniTipo" :key="o.v"
-              :class="fTipo === o.v ? 'bg-white text-zinc-950' : 'bg-zinc-800 border border-zinc-700 text-zinc-400'"
-              class="rounded-full px-3 py-1.5 text-sm" @click="fTipo = o.v">{{ o.l }}</button>
+              :class="fTipo === o.v ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
+              class="rounded-full px-3.5 py-1.5 text-sm" @click="fTipo = o.v">{{ o.l }}</button>
           </div>
           <div v-if="members.length > 1" class="flex flex-wrap gap-2">
             <button
-              :class="fChi === '' ? 'bg-white text-zinc-950' : 'bg-zinc-800 border border-zinc-700 text-zinc-400'"
-              class="rounded-full px-3 py-1.5 text-sm" @click="fChi = ''">Tutti</button>
+              :class="fChi === '' ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
+              class="rounded-full px-3.5 py-1.5 text-sm" @click="fChi = ''">Tutti</button>
             <button v-for="m in members" :key="m.user_id"
-              :class="fChi === m.user_id ? 'bg-white text-zinc-950' : 'bg-zinc-800 border border-zinc-700 text-zinc-400'"
-              class="rounded-full px-3 py-1.5 text-sm" @click="fChi = m.user_id">{{ m.display_name }}</button>
+              :class="fChi === m.user_id ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
+              class="rounded-full px-3.5 py-1.5 text-sm" @click="fChi = m.user_id">{{ m.display_name }}</button>
           </div>
           <div v-if="members.length > 1" class="flex flex-wrap gap-2">
             <button v-for="o in opzioniAmbito" :key="o.v"
-              :class="fAmbito === o.v ? 'bg-white text-zinc-950' : 'bg-zinc-800 border border-zinc-700 text-zinc-400'"
-              class="rounded-full px-3 py-1.5 text-sm" @click="fAmbito = o.v">{{ o.l }}</button>
+              :class="fAmbito === o.v ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
+              class="rounded-full px-3.5 py-1.5 text-sm" @click="fAmbito = o.v">{{ o.l }}</button>
           </div>
           <select v-model="fCategoria"
-            class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white outline-none focus:border-white">
+            class="bg-paper border border-line rounded-2xl px-4 py-3 text-ink outline-none focus:border-ink">
             <option value="">Tutte le categorie</option>
             <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
           </select>
-          <button class="text-zinc-400 text-sm text-left" @click="resetFiltri">Azzera filtri</button>
+          <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="resetFiltri">Azzera filtri</button>
         </div>
       </div>
 
       <!-- Totali -->
-      <div class="px-4 grid grid-cols-2 gap-2">
-        <div class="bg-zinc-900 rounded-2xl px-4 py-3">
-          <div class="text-zinc-500 text-xs uppercase tracking-widest">Uscite</div>
-          <div class="font-bold text-lg">€{{ totaleUscite.toFixed(2) }}</div>
+      <div class="px-4 grid grid-cols-2 gap-3">
+        <div class="bg-card rounded-[28px] shadow-float px-5 py-4">
+          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-uscite" />Uscite
+          </div>
+          <div class="font-display text-3xl mt-1">€{{ f2(totaleUscite) }}</div>
         </div>
-        <div class="bg-zinc-900 rounded-2xl px-4 py-3">
-          <div class="text-zinc-500 text-xs uppercase tracking-widest">Entrate</div>
-          <div class="font-bold text-lg text-green-400">€{{ totaleEntrate.toFixed(2) }}</div>
+        <div class="bg-card rounded-[28px] shadow-float px-5 py-4">
+          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-entrate" />Entrate
+          </div>
+          <div class="font-display text-3xl mt-1">€{{ f2(totaleEntrate) }}</div>
         </div>
       </div>
 
       <!-- Lista -->
-      <div class="px-4 flex flex-col gap-2">
-        <div v-if="vociFiltrate.length === 0" class="text-zinc-600 text-center py-8">Nessuna voce</div>
+      <div class="px-4 flex flex-col gap-2.5">
+        <div v-if="vociFiltrate.length === 0" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center py-10">Nessuna voce</div>
         <button v-for="v in vociFiltrate" :key="v.kind + v.id"
-          class="bg-zinc-900 rounded-2xl px-4 py-3 flex items-center gap-3 text-left w-full"
+          class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex items-center gap-3 text-left w-full"
           @click="apriDettaglio(v)">
-          <div class="text-2xl">{{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}</div>
+          <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-xl shrink-0">
+            {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
+          </div>
           <div class="flex-1 min-w-0">
             <div class="font-medium truncate">{{ v.descrizione || v.categories?.name }}</div>
-            <div class="text-zinc-500 text-sm">
+            <div class="text-mute text-sm truncate">
               {{ formatData(v.data) }} · {{ nomeChi(v) }}
               <span v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
             </div>
           </div>
-          <div class="font-bold text-lg shrink-0" :class="v.kind === 'guadagno' ? 'text-green-400' : ''">
-            {{ v.kind === 'guadagno' ? '+' : '' }}€{{ v.importo.toFixed(2) }}
+          <div class="font-display text-xl shrink-0 flex items-center gap-1.5">
+            <span v-if="v.kind === 'guadagno'" class="h-2 w-2 rounded-full bg-entrate" />
+            {{ v.kind === 'guadagno' ? '+' : '' }}€{{ f2(v.importo) }}
           </div>
         </button>
       </div>
     </div>
 
     <!-- Dettaglio / modifica -->
-    <div v-if="sel" class="fixed inset-0 bg-black/60 z-50 flex items-end" @click.self="chiudi">
-      <div class="bg-zinc-950 border-t border-zinc-800 rounded-t-3xl w-full max-h-[90vh] overflow-y-auto px-4 pt-5 pb-10 flex flex-col gap-5">
+    <div v-if="sel" class="fixed inset-0 bg-black/50 z-50 flex items-end" @click.self="chiudi">
+      <div class="bg-paper rounded-t-[32px] w-full max-h-[90vh] overflow-y-auto px-4 pt-5 pb-10 flex flex-col gap-5 shadow-float">
         <div class="flex justify-between items-center">
-          <h2 class="text-lg font-bold">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
-          <button class="text-zinc-500" @click="chiudi">Chiudi</button>
+          <h2 class="font-display text-2xl">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
+          <button class="h-10 px-4 rounded-full bg-card border border-line font-label text-[11px] uppercase tracking-[0.18em] text-mute" @click="chiudi">Chiudi</button>
         </div>
 
-        <div class="bg-zinc-900 rounded-2xl px-4 py-3 flex items-center gap-2">
-          <span class="text-zinc-500 text-2xl font-bold">€</span>
+        <div class="hero-grad rounded-[28px] px-5 py-4 flex items-center gap-2">
+          <span class="font-display text-3xl text-mute">€</span>
           <input v-model="edit.importo" type="text" inputmode="decimal"
-            class="bg-transparent text-white text-4xl font-black w-full outline-none" />
+            class="bg-transparent text-ink font-display text-5xl leading-none w-full outline-none" />
         </div>
 
         <div v-if="members.length > 1">
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">
             {{ sel.kind === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
           </label>
           <div class="flex flex-wrap gap-2">
             <button v-for="m in members" :key="m.user_id"
-              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-xl px-4 py-3 font-semibold" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
+              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
             <button v-if="sel.kind === 'spesa' && household?.has_conto_comune && edit.ambito === 'condivisa'"
-              :class="edit.pagatoreTipo === 'comune' ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-xl px-4 py-3 font-semibold" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
+              :class="edit.pagatoreTipo === 'comune' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
           </div>
         </div>
 
         <div v-if="sel.kind === 'spesa' && members.length > 1">
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">Ambito</label>
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Ambito</label>
           <div class="flex gap-2">
-            <button :class="edit.ambito === 'condivisa' ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-xl px-4 py-3 font-semibold flex-1" @click="edit.ambito = 'condivisa'">Condivisa</button>
-            <button :class="edit.ambito === 'privata' ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-xl px-4 py-3 font-semibold flex-1" @click="cambiaAPrivata">Privata</button>
+            <button :class="edit.ambito === 'condivisa' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-5 py-3 text-sm font-medium flex-1 flex items-center justify-center gap-2" @click="edit.ambito = 'condivisa'">
+              <span class="h-2 w-2 rounded-full bg-condivisa" />Condivisa
+            </button>
+            <button :class="edit.ambito === 'privata' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-5 py-3 text-sm font-medium flex-1 flex items-center justify-center gap-2" @click="cambiaAPrivata">
+              <span class="h-2 w-2 rounded-full bg-privata" />Privata
+            </button>
           </div>
-          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-zinc-500 text-xs mt-2">
+          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-mute text-xs mt-2 px-1">
             Resa condivisa: resta nel mese della sua data originale, cambia solo come conta nel saldo.
           </p>
         </div>
 
         <div v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1">
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">Per chi</label>
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Per chi</label>
           <div class="flex flex-wrap gap-2">
             <button v-for="m in members" :key="m.user_id"
-              :class="edit.perChi === m.user_id ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-xl px-4 py-3 font-semibold text-sm" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
+              :class="edit.perChi === m.user_id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
           </div>
         </div>
 
         <div>
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">Categoria</label>
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Categoria</label>
           <div class="flex flex-wrap gap-2">
             <button v-for="c in categorieEdit" :key="c.id"
-              :class="edit.categoriaId === c.id ? 'bg-white text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-400'"
-              class="rounded-full px-3 py-1.5 text-sm" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
+              :class="edit.categoriaId === c.id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
+              class="rounded-full px-3.5 py-2 text-sm" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
           </div>
         </div>
 
         <div>
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">Descrizione</label>
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Descrizione</label>
           <input v-model="edit.descrizione" type="text"
-            class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white outline-none focus:border-white" />
+            class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink" />
         </div>
 
         <div>
-          <label class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2 block">Data</label>
+          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Data</label>
           <input v-model="edit.data" type="date"
-            class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white outline-none focus:border-white" />
+            class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink" />
         </div>
 
-        <p v-if="editError" class="text-red-400 text-sm">{{ editError }}</p>
+        <p v-if="editError" class="text-ink text-sm flex items-center gap-2 px-1">
+          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ editError }}
+        </p>
 
-        <button :disabled="salvando" class="bg-white text-zinc-950 font-bold py-4 rounded-2xl disabled:opacity-40" @click="salva">
+        <button :disabled="salvando" class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full disabled:opacity-40" @click="salva">
           {{ salvando ? 'Salvataggio…' : 'Salva modifiche' }}
         </button>
 
-        <button v-if="puoRivelare" class="bg-zinc-900 border border-zinc-700 text-white font-semibold py-3 rounded-2xl" @click="rivela">
+        <button v-if="puoRivelare" class="bg-card border border-line text-ink font-medium py-3.5 rounded-full" @click="rivela">
           Rivela al partner (irreversibile)
         </button>
 
-        <button class="text-red-400 text-sm text-center" @click="elimina">Elimina</button>
+        <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center underline underline-offset-4" @click="elimina">Elimina</button>
       </div>
     </div>
   </div>
@@ -174,6 +187,8 @@ definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient()
 const { household, members, loading, loadHousehold } = useHousehold()
+
+const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
 const now = new Date()

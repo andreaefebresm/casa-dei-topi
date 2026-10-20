@@ -1,12 +1,15 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white pb-24">
-    <div class="max-w-md mx-auto p-4 flex flex-col gap-3">
-      <h1 class="text-xl font-semibold mb-2">Altro</h1>
-      <NuxtLink v-for="l in links" :key="l.to" :to="l.to"
-        class="bg-zinc-900 rounded-2xl p-4 flex items-center gap-3">
-        <span class="text-xl">{{ l.icona }}</span>
-        <span class="flex-1">{{ l.nome }}</span>
-        <span class="text-zinc-600">›</span>
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
+    <div class="max-w-md mx-auto px-4 pt-6 flex flex-col gap-3">
+      <h1 class="font-display text-3xl px-1 mb-2">Altro</h1>
+
+      <NuxtLink v-for="v in voci" :key="v.to" :to="v.to"
+        class="bg-card rounded-[28px] shadow-float px-5 py-4 flex items-center gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="font-display text-xl">{{ v.titolo }}</div>
+          <div class="text-mute text-sm">{{ v.descrizione }}</div>
+        </div>
+        <span class="h-9 w-9 rounded-full bg-paper flex items-center justify-center text-mute shrink-0">→</span>
       </NuxtLink>
     </div>
   </div>
@@ -14,9 +17,10 @@
 
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
-const links = [
-  { to: '/report', icona: '📊', nome: 'Report' },
-  { to: '/saldo', icona: '⚖️', nome: 'Saldo e regolamenti' },
-  { to: '/impostazioni', icona: '⚙️', nome: 'Impostazioni' }
+
+const voci = [
+  { to: '/report', titolo: 'Report', descrizione: 'Entrate, uscite e categorie nel tempo' },
+  { to: '/saldo', titolo: 'Saldo', descrizione: 'Chi deve cosa e i pagamenti registrati' },
+  { to: '/impostazioni', titolo: 'Impostazioni', descrizione: 'Profilo, divisione, aspetto' }
 ]
 </script>

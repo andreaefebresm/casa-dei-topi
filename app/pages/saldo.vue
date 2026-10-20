@@ -1,63 +1,71 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white pb-24">
-    <header class="px-4 py-4 flex justify-between items-center border-b border-zinc-800">
-      <button class="text-zinc-500" @click="router.push('/')">← Indietro</button>
-      <h1 class="text-lg font-bold">Saldo</h1>
-      <div class="w-12" />
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
+    <header class="px-5 pt-5 pb-2 flex justify-between items-center">
+      <button
+        class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center"
+        aria-label="Indietro"
+        @click="router.push('/')"
+      >←</button>
+      <h1 class="font-display text-2xl">Saldo</h1>
+      <div class="w-11" />
     </header>
 
     <div v-if="loading || !pronto" class="flex items-center justify-center p-12">
-      <div class="text-zinc-500">Caricamento…</div>
+      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
-    <div v-else-if="members.length !== 2" class="px-4 py-12 text-center text-zinc-500">
+    <div v-else-if="members.length !== 2" class="px-6 py-12 text-center text-mute">
       Il regolamento è disponibile per household da due persone.
     </div>
 
-    <div v-else class="px-4 py-6 flex flex-col gap-6">
+    <div v-else class="px-4 py-4 flex flex-col gap-8">
 
       <!-- Saldo attuale -->
-      <div class="bg-zinc-900 rounded-2xl px-4 py-5 text-center">
-        <div v-if="debito" class="flex flex-col gap-1">
-          <div class="text-zinc-400 text-sm">
-            <span class="text-white font-semibold">{{ debito.da }}</span> deve a
-            <span class="text-white font-semibold">{{ debito.a }}</span>
+      <div class="hero-grad rounded-[32px] shadow-float px-6 py-8 text-center">
+        <div v-if="debito" class="flex flex-col gap-2">
+          <div class="text-mute text-sm">
+            <span class="text-ink font-medium">{{ debito.da }}</span> deve a
+            <span class="text-ink font-medium">{{ debito.a }}</span>
           </div>
-          <div class="text-4xl font-black">€{{ debito.importo.toFixed(2) }}</div>
+          <div class="font-display text-[56px] leading-none">€{{ f2(debito.importo) }}</div>
         </div>
-        <div v-else class="text-zinc-400">Siete pari 🎉</div>
+        <div v-else class="font-display text-3xl">Siete pari 🎉</div>
       </div>
 
       <!-- Registra pagamento -->
       <div>
-        <h2 class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-3">Registra un pagamento</h2>
-        <div class="bg-zinc-900 rounded-2xl px-4 py-4 flex flex-col gap-3">
-          <div class="flex flex-col gap-1">
-            <span class="text-zinc-400 text-sm">Chi ha pagato</span>
+        <h2 class="font-display text-2xl mb-3 px-1">Registra un pagamento</h2>
+        <div class="bg-card rounded-[28px] shadow-float px-4 py-5 flex flex-col gap-4">
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Chi ha pagato</span>
             <div class="flex gap-2">
               <button v-for="m in members" :key="m.user_id"
-                :class="daUser === m.user_id ? 'bg-white text-zinc-950' : 'bg-zinc-800 border border-zinc-700 text-zinc-400'"
-                class="rounded-xl py-3 font-semibold flex-1" @click="daUser = m.user_id">{{ m.display_name }}</button>
+                :class="daUser === m.user_id ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
+                class="rounded-full py-3 text-sm font-medium flex-1 truncate px-3" @click="daUser = m.user_id">{{ m.display_name }}</button>
             </div>
-            <span class="text-zinc-600 text-xs">A {{ nomeAltro }}</span>
+            <span class="text-mute text-xs px-1">A {{ nomeAltro }}</span>
           </div>
-          <label class="flex flex-col gap-1">
-            <span class="text-zinc-400 text-sm">Importo</span>
+          <label class="flex flex-col gap-2">
+            <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Importo</span>
             <input v-model="importo" type="text" inputmode="decimal" placeholder="0,00"
-              class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white" />
+              class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
           </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-zinc-400 text-sm">Data</span>
+          <label class="flex flex-col gap-2">
+            <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Data</span>
             <input v-model="data" type="date"
-              class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white" />
+              class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink" />
           </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-zinc-400 text-sm">Nota (facoltativa)</span>
+          <label class="flex flex-col gap-2">
+            <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Nota (facoltativa)</span>
             <input v-model="nota" type="text" placeholder="es. bonifico"
-              class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:border-white" />
+              class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
           </label>
-          <p v-if="errore" class="text-red-400 text-sm">{{ errore }}</p>
-          <button :disabled="salvando" class="bg-white text-zinc-950 font-bold py-3 rounded-xl disabled:opacity-40" @click="registra">
+          <p v-if="errore" class="text-ink text-sm flex items-center gap-2 px-1">
+            <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
+          </p>
+          <button :disabled="salvando"
+            class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full disabled:opacity-40"
+            @click="registra">
             {{ salvando ? 'Salvataggio…' : 'Registra pagamento' }}
           </button>
         </div>
@@ -65,16 +73,17 @@
 
       <!-- Storico -->
       <div>
-        <h2 class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-3">Storico regolamenti</h2>
-        <div v-if="regolamenti.length === 0" class="text-zinc-600 text-sm text-center py-4">Nessun pagamento registrato</div>
-        <div class="flex flex-col gap-2">
-          <div v-for="r in regolamenti" :key="r.id" class="bg-zinc-900 rounded-2xl px-4 py-3 flex items-center gap-3">
+        <h2 class="font-display text-2xl mb-3 px-1">Storico regolamenti</h2>
+        <div v-if="regolamenti.length === 0" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center py-6">Nessun pagamento registrato</div>
+        <div class="flex flex-col gap-2.5">
+          <div v-for="r in regolamenti" :key="r.id" class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex items-center gap-3">
             <div class="flex-1 min-w-0">
-              <div class="font-medium">{{ nome(r.da_user) }} → {{ nome(r.a_user) }}</div>
-              <div class="text-zinc-500 text-sm truncate">{{ formatData(r.data) }}<span v-if="r.nota"> · {{ r.nota }}</span></div>
+              <div class="font-medium truncate">{{ nome(r.da_user) }} → {{ nome(r.a_user) }}</div>
+              <div class="text-mute text-sm truncate">{{ formatData(r.data) }}<span v-if="r.nota"> · {{ r.nota }}</span></div>
             </div>
-            <div class="font-bold text-lg shrink-0">€{{ Number(r.importo).toFixed(2) }}</div>
-            <button class="text-zinc-600 text-sm ml-1" @click="elimina(r.id)">✕</button>
+            <div class="font-display text-xl shrink-0">€{{ f2(Number(r.importo)) }}</div>
+            <button class="h-8 w-8 rounded-full bg-paper text-mute text-sm flex items-center justify-center shrink-0"
+              aria-label="Elimina pagamento" @click="elimina(r.id)">✕</button>
           </div>
         </div>
       </div>
@@ -89,6 +98,8 @@ const supabase = useSupabaseClient()
 const router = useRouter()
 const { household, members, loading, loadHousehold } = useHousehold()
 const { calcola } = useSaldo()
+
+const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const pronto = ref(false)
 const regolamenti = ref<any[]>([])
