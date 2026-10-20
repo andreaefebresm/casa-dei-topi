@@ -2,18 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face { font-family: 'Aujournuit'; src: url('/fonts/Aujournuit-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Oblique.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-MediumOblique.woff2') format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('/fonts/Ronzino-BoldOblique.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Absans';
+  src: url('/fonts/Absans-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --font-display: 'Aujournuit', Georgia, serif;   /* numeri grandi e titoli */
-  --font-label: 'Ronzino', ui-monospace, monospace; /* etichette in maiuscolo spaziato */
-  --font-sans: 'Ronzino', system-ui, sans-serif;    /* testo */
+  --font-display: 'Messapia', Georgia, serif;
+  --font-label: 'Absans', system-ui, sans-serif;
+  --font-sans: 'Absans', system-ui, sans-serif;
+}
+
+body {
+  font-synthesis: style; /* niente grassetto finto: Absans ha solo Regular */
 }
 
 :root,

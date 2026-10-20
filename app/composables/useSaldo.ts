@@ -33,7 +33,9 @@ export const useSaldo = () => {
   }
 
   // totals: positivo = creditore, negativo = debitore.
-  // Debiti: solo spese condivise pagate da una persona. Pagamenti: tabella regolamenti.
+  // Debiti: (1) spese condivise pagate da una persona, divise per percentuale;
+  //         (2) spese private pagate da una persona per un'altra: il beneficiario deve l'intero importo.
+  // Pagamenti: tabella regolamenti.
   const calcola = async (spese: any[], members: any[], householdId: string) => {
     if (members.length < 2) return null
 
@@ -53,18 +55,27 @@ export const useSaldo = () => {
 
     for (const s of spese) {
       if (s.arch) continue
-      if (s.ambito !== 'condivisa') continue
       if (s.pagatore_tipo !== 'membro' || !s.chi_paga) continue
+      const importo = Number(s.importo)
 
-      const percPagante = percentualeAllaData(percentuali, s.chi_paga, s.categoria_id, s.data)
-      const quotaAltri = s.importo - s.importo * (percPagante / 100)
+      if (s.ambito === 'condivisa') {
+        const percPagante = percentualeAllaData(percentuali, s.chi_paga, s.categoria_id, s.data)
+        const quotaAltri = importo - importo * (percPagante / 100)
 
-      members.forEach(m => {
-        if (m.user_id !== s.chi_paga) {
-          totals[s.chi_paga] = (totals[s.chi_paga] ?? 0) + quotaAltri
-          totals[m.user_id] = (totals[m.user_id] ?? 0) - quotaAltri
-        }
-      })
+        members.forEach(m => {
+          if (m.user_id !== s.chi_paga) {
+            totals[s.chi_paga] = (totals[s.chi_paga] ?? 0) + quotaAltri
+            totals[m.user_id] = (totals[m.user_id] ?? 0) - quotaAltri
+          }
+        })
+      } else if (s.ambito === 'privata') {
+        // privata pagata per un altro membro: debito intero del beneficiario
+        const beneficiario: string | undefined = s.spesa_per
+        if (!beneficiario || beneficiario === 'comune' || beneficiario === s.chi_paga) continue
+        if (!(beneficiario in totals)) continue
+        totals[s.chi_paga] = (totals[s.chi_paga] ?? 0) + importo
+        totals[beneficiario] = (totals[beneficiario] ?? 0) - importo
+      }
     }
 
     // chi paga un regolamento riduce il proprio debito: da sale, a scende
