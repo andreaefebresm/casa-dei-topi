@@ -5,178 +5,182 @@
       <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
-    <div v-else class="flex flex-col gap-4 py-6">
+    <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <!-- Mese nav -->
-      <div class="flex items-center justify-between px-4">
-        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese precedente" @click="prevMese">←</button>
-        <span class="font-display text-2xl">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
-        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese successivo" @click="nextMese">→</button>
-      </div>
+      <h1 class="font-display text-[32px] leading-none pb-6">Movimenti</h1>
 
-      <!-- Ricerca + filtri -->
-      <div class="px-4 flex flex-col gap-3">
-        <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico…"
-          class="w-full bg-card border border-line rounded-full px-5 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
-        <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left px-2" @click="filtriAperti = !filtriAperti">
-          {{ filtriAperti ? '− Nascondi filtri' : '+ Filtri' }}{{ filtriAttivi ? ' (attivi)' : '' }}
+      <!-- mese -->
+      <div class="flex items-center justify-between">
+        <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
         </button>
-        <div v-if="filtriAperti" class="bg-card rounded-[28px] shadow-float px-4 py-4 flex flex-col gap-3">
-          <div class="flex flex-wrap gap-2">
-            <button v-for="o in opzioniTipo" :key="o.v"
-              :class="fTipo === o.v ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
-              class="rounded-full px-3.5 py-1.5 text-sm" @click="fTipo = o.v">{{ o.l }}</button>
-          </div>
-          <div v-if="members.length > 1" class="flex flex-wrap gap-2">
-            <button
-              :class="fChi === '' ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
-              class="rounded-full px-3.5 py-1.5 text-sm" @click="fChi = ''">Tutti</button>
-            <button v-for="m in members" :key="m.user_id"
-              :class="fChi === m.user_id ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
-              class="rounded-full px-3.5 py-1.5 text-sm" @click="fChi = m.user_id">{{ m.display_name }}</button>
-          </div>
-          <div v-if="members.length > 1" class="flex flex-wrap gap-2">
-            <button v-for="o in opzioniAmbito" :key="o.v"
-              :class="fAmbito === o.v ? 'bg-nav text-navfg' : 'bg-paper border border-line text-mute'"
-              class="rounded-full px-3.5 py-1.5 text-sm" @click="fAmbito = o.v">{{ o.l }}</button>
-          </div>
-          <select v-model="fCategoria"
-            class="bg-paper border border-line rounded-2xl px-4 py-3 text-ink outline-none focus:border-ink">
-            <option value="">Tutte le categorie</option>
-            <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
-          </select>
-          <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="resetFiltri">Azzera filtri</button>
-        </div>
+        <span class="font-label text-[13px] uppercase tracking-[0.08em]">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
+        <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
 
-      <!-- Totali -->
-      <div class="px-4 grid grid-cols-2 gap-3">
-        <div class="bg-card rounded-[28px] shadow-float px-5 py-4">
-          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-uscite" />Uscite
-          </div>
-          <div class="font-display text-3xl mt-1">€{{ f2(totaleUscite) }}</div>
-        </div>
-        <div class="bg-card rounded-[28px] shadow-float px-5 py-4">
-          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-entrate" />Entrate
-          </div>
-          <div class="font-display text-3xl mt-1">€{{ f2(totaleEntrate) }}</div>
-        </div>
+      <!-- ricerca + filtri -->
+      <div class="flex gap-[3px]">
+        <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico" aria-label="Cerca in tutto lo storico"
+          class="h-[54px] min-w-0 flex-1 bg-card rounded-[20px] px-5 text-[15px] text-ink placeholder:text-mute outline-none" />
+        <button type="button" :aria-expanded="filtriAperti"
+          class="h-[54px] px-5 rounded-[20px] text-[15px]"
+          :class="filtriAttivi ? 'bg-giallo text-black' : 'bg-card text-ink'"
+          @click="filtriAperti = !filtriAperti">Filtri</button>
       </div>
 
-      <!-- Lista -->
-      <div class="px-4 flex flex-col gap-2.5">
-        <div v-if="vociFiltrate.length === 0" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center py-10">Nessuna voce</div>
-        <button v-for="v in vociFiltrate" :key="v.kind + v.id"
-          class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex items-center gap-3 text-left w-full"
+      <section v-if="filtriAperti" class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap gap-2">
+          <button v-for="o in opzioniTipo" :key="o.v" type="button"
+            :class="fTipo === o.v ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full px-4 py-2.5 text-[14px]" @click="fTipo = o.v">{{ o.l }}</button>
+        </div>
+        <div v-if="members.length > 1" class="flex flex-wrap gap-2">
+          <button type="button"
+            :class="fChi === '' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = ''">Tutti</button>
+          <button v-for="m in members" :key="m.user_id" type="button"
+            :class="fChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = m.user_id">{{ m.display_name }}</button>
+        </div>
+        <div v-if="members.length > 1" class="flex flex-wrap gap-2">
+          <button v-for="o in opzioniAmbito" :key="o.v" type="button"
+            :class="fAmbito === o.v ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full px-4 py-2.5 text-[14px]" @click="fAmbito = o.v">{{ o.l }}</button>
+        </div>
+        <select v-model="fCategoria" aria-label="Categoria"
+          class="bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink">
+          <option value="">Tutte le categorie</option>
+          <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
+        </select>
+        <button type="button" class="text-left text-[13px] uppercase tracking-[0.04em] underline underline-offset-4" @click="resetFiltri">Azzera filtri</button>
+      </section>
+
+      <!-- totali -->
+      <div class="grid grid-cols-2 gap-[3px]">
+        <section class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Uscite</div>
+          <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
+        </section>
+        <section class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Entrate</div>
+          <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
+        </section>
+      </div>
+
+      <!-- lista -->
+      <section class="bg-card rounded-[28px] px-5 py-2">
+        <p v-if="errore" class="py-4 text-[14px] flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
+        </p>
+        <p v-else-if="vociFiltrate.length === 0" class="py-8 text-center text-[14px] text-mute">Nessuna voce</p>
+        <button v-for="(v, i) in vociFiltrate" :key="v.kind + v.id" type="button"
+          class="w-full text-left flex items-center gap-3 py-3.5"
+          :class="i < vociFiltrate.length - 1 ? 'border-b border-line' : ''"
           @click="apriDettaglio(v)">
           <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-xl shrink-0">
             {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
           </div>
           <div class="flex-1 min-w-0">
-            <div class="font-medium truncate">{{ v.descrizione || v.categories?.name }}</div>
-            <div class="text-mute text-sm truncate">
-              {{ formatData(v.data) }} · {{ nomeChi(v) }}
-              <span v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
+            <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
+            <div class="text-mute text-[13px] truncate">
+              {{ formatData(v.data) }} · {{ nomeChi(v) }}<template v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</template>
             </div>
           </div>
-          <div class="font-display text-xl shrink-0 flex items-center gap-1.5">
-            <span v-if="v.kind === 'guadagno'" class="h-2 w-2 rounded-full bg-entrate" />
+          <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
             {{ v.kind === 'guadagno' ? '+' : '' }}€{{ f2(v.importo) }}
           </div>
         </button>
-      </div>
+      </section>
     </div>
 
-    <!-- Dettaglio / modifica -->
-    <div v-if="sel" class="fixed inset-0 bg-black/50 z-50 flex items-end" @click.self="chiudi">
-      <div class="bg-paper rounded-t-[32px] w-full max-h-[90vh] overflow-y-auto px-4 pt-5 pb-10 flex flex-col gap-5 shadow-float">
-        <div class="flex justify-between items-center">
-          <h2 class="font-display text-2xl">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
-          <button class="h-10 px-4 rounded-full bg-card border border-line font-label text-[11px] uppercase tracking-[0.18em] text-mute" @click="chiudi">Chiudi</button>
+    <!-- dettaglio / modifica -->
+    <div v-if="sel" class="fixed inset-0 bg-black/50 z-[60] flex items-end justify-center" @click.self="chiudi">
+      <div class="bg-paper rounded-t-[32px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto px-2 pt-5 pb-10 flex flex-col gap-[3px]">
+
+        <div class="flex justify-between items-center px-3 pb-3">
+          <h2 class="font-display text-[28px] leading-none">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
+          <button type="button" class="h-11 px-5 rounded-full bg-card text-[14px]" @click="chiudi">Chiudi</button>
         </div>
 
-        <div class="hero-grad rounded-[28px] px-5 py-4 flex items-center gap-2">
-          <span class="font-display text-3xl text-mute">€</span>
-          <input v-model="edit.importo" type="text" inputmode="decimal"
-            class="bg-transparent text-ink font-display text-5xl leading-none w-full outline-none" />
-        </div>
+        <section class="bg-card rounded-[28px] p-5 flex items-center gap-2">
+          <span class="font-display text-[32px] text-mute">€</span>
+          <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
+            class="bg-transparent text-ink font-display text-[44px] leading-none w-full outline-none" />
+        </section>
 
-        <div v-if="members.length > 1">
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">
+        <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
             {{ sel.kind === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
-          </label>
+          </div>
           <div class="flex flex-wrap gap-2">
-            <button v-for="m in members" :key="m.user_id"
-              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
-            <button v-if="sel.kind === 'spesa' && household?.has_conto_comune && edit.ambito === 'condivisa'"
-              :class="edit.pagatoreTipo === 'comune' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
+            <button v-for="m in members" :key="m.user_id" type="button"
+              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
+            <button v-if="sel.kind === 'spesa' && household?.has_conto_comune && edit.ambito === 'condivisa'" type="button"
+              :class="edit.pagatoreTipo === 'comune' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
           </div>
-        </div>
+        </section>
 
-        <div v-if="sel.kind === 'spesa' && members.length > 1">
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Ambito</label>
+        <section v-if="sel.kind === 'spesa' && members.length > 1" class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
           <div class="flex gap-2">
-            <button :class="edit.ambito === 'condivisa' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-5 py-3 text-sm font-medium flex-1 flex items-center justify-center gap-2" @click="edit.ambito = 'condivisa'">
-              <span class="h-2 w-2 rounded-full bg-condivisa" />Condivisa
-            </button>
-            <button :class="edit.ambito === 'privata' ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-5 py-3 text-sm font-medium flex-1 flex items-center justify-center gap-2" @click="cambiaAPrivata">
-              <span class="h-2 w-2 rounded-full bg-privata" />Privata
-            </button>
+            <button type="button" :class="edit.ambito === 'condivisa' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-5 py-3 text-[14px] flex-1" @click="edit.ambito = 'condivisa'">Condivisa</button>
+            <button type="button" :class="edit.ambito === 'privata' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-5 py-3 text-[14px] flex-1" @click="cambiaAPrivata">Privata</button>
           </div>
-          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-mute text-xs mt-2 px-1">
+          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-mute text-[13px] mt-3">
             Resa condivisa: resta nel mese della sua data originale, cambia solo come conta nel saldo.
           </p>
-        </div>
+        </section>
 
-        <div v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1">
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Per chi</label>
+        <section v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1" class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
           <div class="flex flex-wrap gap-2">
-            <button v-for="m in members" :key="m.user_id"
-              :class="edit.perChi === m.user_id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-5 py-3 text-sm font-medium" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
+            <button v-for="m in members" :key="m.user_id" type="button"
+              :class="edit.perChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-5 py-3 text-[14px]" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
           </div>
-        </div>
+        </section>
 
-        <div>
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Categoria</label>
+        <section class="bg-card rounded-[28px] p-5">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
           <div class="flex flex-wrap gap-2">
-            <button v-for="c in categorieEdit" :key="c.id"
-              :class="edit.categoriaId === c.id ? 'bg-nav text-navfg' : 'bg-card border border-line text-mute'"
-              class="rounded-full px-3.5 py-2 text-sm" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
+            <button v-for="c in categorieEdit" :key="c.id" type="button"
+              :class="edit.categoriaId === c.id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              class="rounded-full px-4 py-2.5 text-[14px]" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
           </div>
-        </div>
+        </section>
 
-        <div>
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Descrizione</label>
-          <input v-model="edit.descrizione" type="text"
-            class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink" />
-        </div>
+        <section class="bg-card rounded-[28px] p-5">
+          <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-desc">Descrizione</label>
+          <input id="mv-desc" v-model="edit.descrizione" type="text"
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
+        </section>
 
-        <div>
-          <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Data</label>
-          <input v-model="edit.data" type="date"
-            class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink" />
-        </div>
+        <section class="bg-card rounded-[28px] p-5">
+          <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-data">Data</label>
+          <input id="mv-data" v-model="edit.data" type="date"
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
+        </section>
 
-        <p v-if="editError" class="text-ink text-sm flex items-center gap-2 px-1">
+        <p v-if="editError" class="text-[14px] flex items-center gap-2 px-3 py-3">
           <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ editError }}
         </p>
 
-        <button :disabled="salvando" class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full disabled:opacity-40" @click="salva">
+        <button type="button" :disabled="salvando"
+          class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40" @click="salva">
           {{ salvando ? 'Salvataggio…' : 'Salva modifiche' }}
         </button>
 
-        <button v-if="puoRivelare" class="bg-card border border-line text-ink font-medium py-3.5 rounded-full" @click="rivela">
+        <button v-if="puoRivelare" type="button" class="h-14 rounded-full bg-card text-ink text-[14px]" @click="rivela">
           Rivela al partner (irreversibile)
         </button>
 
-        <button class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center underline underline-offset-4" @click="elimina">Elimina</button>
+        <button type="button" class="py-4 text-center text-[13px] uppercase tracking-[0.04em] underline underline-offset-4" @click="elimina">Elimina</button>
       </div>
     </div>
   </div>
@@ -186,6 +190,7 @@
 definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient()
+const route = useRoute()
 const { household, members, loading, loadHousehold } = useHousehold()
 
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -199,6 +204,7 @@ const meseLabel = computed(() => `${MESI[viewMonth.value]} ${viewYear.value}`)
 const voci = ref<any[]>([])
 const categorie = ref<any[]>([])
 const miaId = ref('')
+const errore = ref('')
 
 // filtri
 const cercaTesto = ref('')
@@ -261,17 +267,49 @@ const vociFiltrate = computed(() => {
 const totaleUscite = computed(() => vociFiltrate.value.filter(v => v.kind === 'spesa').reduce((s, v) => s + v.importo, 0))
 const totaleEntrate = computed(() => vociFiltrate.value.filter(v => v.kind === 'guadagno').reduce((s, v) => s + v.importo, 0))
 
+// Supabase restituisce al massimo 1000 righe per richiesta: si legge a blocchi
+async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<any[]> {
+  const righe: any[] = []
+  const PAGINA = 1000
+  for (let da = 0; ; da += PAGINA) {
+    const { data, error } = await (supabase as any).from(tabella)
+      .select('*, categories(name, icon)')
+      .eq('household_id', hid).eq('arch', false)
+      .order('data', { ascending: false }).order('id')
+      .range(da, da + PAGINA - 1)
+    if (error) { errore.value = error.message; break }
+    if (!data) break
+    righe.push(...data)
+    if (data.length < PAGINA) break
+  }
+  return righe
+}
+
 async function loadDati() {
   if (!household.value) return
   const hid = household.value.id
-  const { data: s } = await supabase.from('spese').select('*, categories(name, icon)')
-    .eq('household_id', hid).eq('arch', false).order('data', { ascending: false }) as any
-  const { data: g } = await supabase.from('guadagni').select('*, categories(name, icon)')
-    .eq('household_id', hid).eq('arch', false).order('data', { ascending: false }) as any
-
-  const spese = (s || []).map((x: any) => ({ ...x, kind: 'spesa', chi: x.chi_paga }))
-  const guadagni = (g || []).map((x: any) => ({ ...x, kind: 'guadagno', chi: x.chi_guadagna, pagatore_tipo: 'membro' }))
+  errore.value = ''
+  const [s, g] = await Promise.all([leggiTutto('spese', hid), leggiTutto('guadagni', hid)])
+  const spese = s.map((x: any) => ({ ...x, kind: 'spesa', chi: x.chi_paga }))
+  const guadagni = g.map((x: any) => ({ ...x, kind: 'guadagno', chi: x.chi_guadagna, pagatore_tipo: 'membro' }))
   voci.value = [...spese, ...guadagni].sort((a, b) => b.data.localeCompare(a.data))
+}
+
+// parametri dall'indirizzo: ?mese=2026-10&categoria=<id>&ambito=condivisa
+function applicaQuery() {
+  const m = typeof route.query.mese === 'string' ? /^(\d{4})-(\d{2})$/.exec(route.query.mese) : null
+  if (m) {
+    viewYear.value = Number(m[1])
+    viewMonth.value = Number(m[2]) - 1
+  }
+  const cat = typeof route.query.categoria === 'string' ? route.query.categoria : ''
+  if (cat) {
+    fCategoria.value = cat
+    fTipo.value = 'spesa'
+  }
+  const amb = route.query.ambito
+  if (amb === 'condivisa' || amb === 'privata') fAmbito.value = amb
+  if (cat || amb) filtriAperti.value = true
 }
 
 onMounted(async () => {
@@ -281,6 +319,7 @@ onMounted(async () => {
   const { data: cats } = await supabase.from('categories').select('*')
     .eq('household_id', household.value?.id) as any
   categorie.value = (cats || []).filter((c: any) => !c.is_hidden)
+  applicaQuery()
   await loadDati()
 })
 
@@ -328,8 +367,8 @@ function cambiaAPrivata() {
 }
 
 async function salva() {
-  const amt = parseFloat(edit.importo.replace(',', '.').replace(/[^0-9.]/g, ''))
-  if (!amt || amt <= 0) { editError.value = 'Importo non valido'; return }
+  const amt = parseFloat(edit.importo.replace(',', '.').replace(/[^0-9.-]/g, ''))
+  if (!amt) { editError.value = 'Importo non valido'; return }
   if (edit.pagatoreTipo === 'membro' && !edit.chi) { editError.value = 'Seleziona chi'; return }
   if (!edit.categoriaId) { editError.value = 'Seleziona una categoria'; return }
   salvando.value = true

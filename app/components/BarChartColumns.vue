@@ -1,13 +1,13 @@
 <template>
   <div class="relative">
     <div class="flex items-center gap-4 mb-3 min-h-5">
-      <div v-if="serie.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
+      <div v-if="serie.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-mute">
         <span v-for="s in serie" :key="s.nome" class="flex items-center gap-1.5">
           <span class="inline-block w-2.5 h-2.5 rounded-sm" :style="{ background: s.colore }" />
           {{ s.nome }}
         </span>
       </div>
-      <button class="font-label text-[10px] uppercase tracking-[0.18em] text-mute underline underline-offset-4 ml-auto" @click="tabella = !tabella">
+      <button type="button" class="font-label text-[11px] uppercase tracking-[0.04em] text-mute underline underline-offset-4 ml-auto" @click="tabella = !tabella">
         {{ tabella ? 'Grafico' : 'Tabella' }}
       </button>
     </div>
@@ -53,28 +53,28 @@
 
     <!-- tooltip -->
     <div v-if="tip && !tabella"
-      class="pointer-events-none absolute z-10 bg-card border border-line rounded-2xl px-3 py-2 shadow-float"
+      class="pointer-events-none absolute z-10 bg-paper border border-line rounded-2xl px-3 py-2"
       :style="{ top: '28px', left: `min(max(${(slotCx(tip.i) / W) * 100}%, 76px), calc(100% - 76px))`, transform: 'translateX(-50%)' }">
-      <div class="text-xs text-mute mb-1 whitespace-nowrap">{{ etichetteLunghe[tip.i] || categorie[tip.i] }}</div>
+      <div class="text-[13px] text-mute mb-1 whitespace-nowrap">{{ etichetteLunghe[tip.i] || categorie[tip.i] }}</div>
       <div v-for="s in serie" :key="s.nome" class="flex items-center gap-2 whitespace-nowrap">
         <span class="inline-block w-3 h-0.5 rounded" :style="{ background: s.colore }" />
-        <span class="text-sm font-medium text-ink">{{ eur(s.valori[tip.i]) }}</span>
-        <span class="text-xs text-mute">{{ s.nome }}</span>
+        <span class="text-[14px] text-ink">{{ eur(s.valori[tip.i]) }}</span>
+        <span class="text-[13px] text-mute">{{ s.nome }}</span>
       </div>
     </div>
 
     <!-- vista tabella -->
-    <table v-else-if="tabella" class="w-full text-sm">
+    <table v-else-if="tabella" class="w-full text-[14px]">
       <thead>
-        <tr class="text-mute text-xs text-left">
-          <th class="font-medium py-1">Mese</th>
-          <th v-for="s in serie" :key="s.nome" class="font-medium py-1 text-right">{{ s.nome }}</th>
+        <tr class="text-mute text-[13px] text-left">
+          <th class="font-normal py-1">Mese</th>
+          <th v-for="s in serie" :key="s.nome" class="font-normal py-1 text-right">{{ s.nome }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(c, i) in categorie" :key="i" class="border-t border-line">
-          <td class="py-1.5 text-mute">{{ etichetteLunghe[i] || c }}</td>
-          <td v-for="s in serie" :key="s.nome" class="py-1.5 text-right tabular-nums">{{ eur(s.valori[i]) }}</td>
+          <td class="py-2 text-mute">{{ etichetteLunghe[i] || c }}</td>
+          <td v-for="s in serie" :key="s.nome" class="py-2 text-right tabular-nums">{{ eur(s.valori[i]) }}</td>
         </tr>
       </tbody>
     </table>

@@ -1,210 +1,125 @@
 <template>
-  <div class="app-bg min-h-screen text-ink font-sans pb-32">
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
 
-    <div v-if="loading" class="flex items-center justify-center p-12">
-      <div class="text-mute">Caricamento…</div>
+    <div v-if="loading || !pronto" class="flex items-center justify-center p-12">
+      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
-    <div v-else class="max-w-md mx-auto px-4 pt-5 flex flex-col gap-4">
+    <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <!-- Testata: titolo + switcher Io / Noi -->
-      <header class="flex items-center justify-between">
-        <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute pl-1">Casa dei Topi</span>
-        <div v-if="hasPartner" class="flex bg-card/80 backdrop-blur rounded-full p-1 text-[13px] shadow-float">
-          <button v-for="v in (['io', 'noi'] as const)" :key="v" class="px-4 py-1.5 rounded-full"
-            :class="vista === v ? 'bg-nav text-navfg font-medium' : 'text-mute'"
-            @click="vista = v; sel = null">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
-        </div>
-      </header>
-
-      <!-- Mese -->
-      <div class="flex items-center justify-center gap-2">
-        <button aria-label="Mese precedente" class="w-9 h-9 rounded-full bg-card/80 shadow-float text-mute" @click="prevMese(); sel = null">‹</button>
-        <span class="px-4 h-9 rounded-full bg-card/80 shadow-float flex items-center font-label text-[11px] uppercase tracking-[0.18em]">{{ meseLabel }}</span>
-        <button aria-label="Mese successivo" class="w-9 h-9 rounded-full bg-card/80 shadow-float text-mute" @click="nextMese(); sel = null">›</button>
+      <!-- intestazione -->
+      <div class="flex items-center justify-between pb-6">
+        <h1 class="font-display text-[32px] leading-none">Home</h1>
+        <NuxtLink to="/impostazioni" aria-label="Impostazioni"
+          class="h-11 w-11 rounded-full bg-avatar text-paper flex items-center justify-center text-[17px]">
+          {{ iniziale }}
+        </NuxtLink>
       </div>
 
-      <!-- ===================== VISTA IO ===================== -->
-      <template v-if="vista === 'io'">
+      <!-- mese + Io/Noi -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-1 items-center justify-between">
+          <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <span class="font-label text-[13px] uppercase tracking-[0.08em]">{{ meseLabel }}</span>
+          <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div v-if="members.length > 1" class="flex gap-[3px]" role="group" aria-label="Vista">
+          <button v-for="o in OPZIONI" :key="o.v" type="button" :aria-pressed="modo === o.v"
+            class="h-[54px] min-w-[54px] px-4 rounded-[20px] text-[15px]"
+            :class="modo === o.v ? 'bg-giallo text-black' : 'bg-card text-ink'"
+            @click="cambiaModo(o.v)">{{ o.l }}</button>
+        </div>
+      </div>
 
-        <section class="rounded-[32px] p-6 shadow-float hero-grad">
-          <template v-if="io.budgetTotale > 0">
-            <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Residuo del mese</div>
-            <div class="font-display leading-none mt-3 flex items-baseline">
-              <span class="text-[56px] tracking-tight">{{ io.residuo < 0 ? '−' : '' }}€{{ parti(Math.abs(io.residuo)).i }}</span>
-              <span class="text-2xl text-mute ml-0.5">,{{ parti(Math.abs(io.residuo)).d }}</span>
-            </div>
-            <p class="text-sm text-mute mt-3">
-              speso <span class="text-ink font-medium">€{{ f2(io.spesoInBudget) }}</span>
-              su <span class="text-ink font-medium">€{{ f2(io.budgetTotale) }}</span> di budget
-            </p>
+      <!-- residuo -->
+      <section class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">{{ haBudget ? 'Residuo del mese' : 'Speso nel mese' }}</div>
+        <div class="font-display leading-none mt-5 whitespace-nowrap" :class="grande.length > 9 ? 'text-[44px]' : 'text-[52px]'">{{ grande }}</div>
+        <p class="mt-4 text-[14px]">
+          Speso {{ eur0(totaleSpeso) }}<template v-if="haBudget"> su {{ eur0(budgetTot) }}</template>
+        </p>
+      </section>
 
-            <div class="relative mt-6 h-4 rounded-full bg-paper/70">
-              <div class="absolute inset-y-0 left-0 rounded-full"
-                :class="io.spesoInBudget > io.budgetTotale ? 'bg-uscite' : 'bg-ink'"
-                :style="{ width: Math.min(100, (io.spesoInBudget / io.budgetTotale) * 100) + '%' }" />
-              <div v-if="io.attesoPct !== null" class="absolute -top-1.5 -bottom-1.5 w-[3px] rounded bg-ink/60 ring-2 ring-card/60"
-                :style="{ left: io.attesoPct + '%' }" />
-            </div>
-            <div v-if="io.attesoPct !== null" class="relative mt-2 h-4 font-label text-[10px] uppercase tracking-[0.14em] text-mute">
-              <span class="absolute" :style="{ left: io.attesoPct + '%', transform: 'translateX(-50%)' }">Ritmo</span>
-            </div>
-            <p v-if="io.ritmo !== null" class="text-xs text-mute mt-2">
-              <span class="text-ink font-medium">
-                {{ io.ritmo > 0.5 ? 'Sopra il ritmo di €' + f2(io.ritmo)
-                  : io.ritmo < -0.5 ? 'Sotto il ritmo di €' + f2(Math.abs(io.ritmo))
-                  : 'In linea con il ritmo' }}
-              </span>
-            </p>
-            <p v-if="io.fuoriBudget > 0.005" class="text-xs text-mute mt-1">Fuori budget: €{{ f2(io.fuoriBudget) }}</p>
-          </template>
-          <template v-else>
-            <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Speso questo mese</div>
-            <div class="font-display leading-none mt-3 flex items-baseline">
-              <span class="text-[56px] tracking-tight">€{{ parti(io.totale).i }}</span>
-              <span class="text-2xl text-mute ml-0.5">,{{ parti(io.totale).d }}</span>
-            </div>
-            <p class="text-sm text-mute mt-3">
-              <NuxtLink to="/budget" class="text-ink underline">Imposta un budget</NuxtLink> per vedere il residuo.
-            </p>
-          </template>
-        </section>
+      <!-- ritmo -->
+      <section v-if="haBudget" class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Ritmo</div>
+        <div class="relative mt-5 h-6 rounded-full bg-paper" role="img" :aria-label="ritmoTesto">
+          <div class="absolute inset-y-0 left-0 rounded-full bg-over" :style="{ width: pctSpeso + '%' }" />
+          <div v-if="pctTempo !== null" class="absolute top-1/2 -translate-y-1/2 h-3 w-1 rounded-full"
+            :class="pctTempo <= pctSpeso ? 'bg-paper' : 'bg-ink'"
+            :style="{ left: `calc(${pctTempo}% - 2px)` }" />
+        </div>
+        <p class="mt-3 text-[13px] text-mute">{{ ritmoTesto }}</p>
+      </section>
 
-        <!-- Come si divide: condivisa / privata -->
-        <section v-if="hasPartner && io.totale > 0" class="rounded-[28px] bg-card p-5 shadow-float">
-          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Come si divide</div>
-          <div class="flex gap-0.5 h-4 mt-3.5">
-            <div v-if="io.condivisa > 0" class="bg-condivisa" :class="io.privata > 0 ? 'rounded-l-full' : 'rounded-full'" :style="{ flex: io.condivisa + ' 1 0' }" />
-            <div v-if="io.privata > 0" class="bg-privata" :class="io.condivisa > 0 ? 'rounded-r-full' : 'rounded-full'" :style="{ flex: io.privata + ' 1 0' }" />
+      <!-- come si divide -->
+      <section v-if="modo === 'noi' && members.length > 1" class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Come si divide</div>
+        <div v-if="totaleCondiviso > 0" class="mt-5">
+          <div class="flex gap-[3px] h-7 text-[13px]">
+            <div v-for="(p, i) in pagatori" :key="p.id"
+              class="flex items-center px-3 text-black overflow-hidden whitespace-nowrap rounded"
+              :class="[i === 0 ? 'rounded-l-full' : '', i === pagatori.length - 1 ? 'rounded-r-full' : '']"
+              :style="{ flex: Math.max(p.importo, 0.0001), background: p.colore }">
+              €{{ f0(p.importo) }}
+            </div>
           </div>
-          <div class="flex justify-between mt-3 text-sm">
-            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-condivisa inline-block" />Condivisa <b class="font-display font-normal text-base">€{{ f0(io.condivisa) }}</b></span>
-            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-privata inline-block" />Privata <b class="font-display font-normal text-base">€{{ f0(io.privata) }}</b></span>
-          </div>
-        </section>
-      </template>
-
-      <!-- ===================== VISTA NOI ===================== -->
-      <template v-else>
-
-        <section class="rounded-[32px] p-6 shadow-float hero-grad">
-          <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Spesa condivisa</div>
-          <div class="font-display leading-none mt-3 flex items-baseline">
-            <span class="text-[56px] tracking-tight">€{{ parti(noi.totale).i }}</span>
-            <span class="text-2xl text-mute ml-0.5">,{{ parti(noi.totale).d }}</span>
-          </div>
-          <template v-if="noi.budgetTotale > 0">
-            <div class="relative mt-6 h-4 rounded-full bg-paper/70">
-              <div class="absolute inset-y-0 left-0 rounded-full"
-                :class="noi.spesoInBudget > noi.budgetTotale ? 'bg-uscite' : 'bg-ink'"
-                :style="{ width: Math.min(100, (noi.spesoInBudget / noi.budgetTotale) * 100) + '%' }" />
-            </div>
-            <div class="flex justify-between text-sm mt-3">
-              <span class="text-mute">Budget comune €{{ f2(noi.budgetTotale) }}</span>
-              <span class="text-ink font-medium">{{ noi.residuo < 0 ? 'Oltre di' : 'Resta' }} €{{ f2(Math.abs(noi.residuo)) }}</span>
-            </div>
-          </template>
-          <p v-else class="text-sm text-mute mt-3">
-            <NuxtLink to="/budget" class="text-ink underline">Imposta un budget comune</NuxtLink> per confrontarlo con la spesa.
-          </p>
-        </section>
-
-        <!-- Saldo reciproco -->
-        <section class="flex flex-col gap-2.5">
-          <NuxtLink v-for="s in saldoDescrizione" :key="s.da" to="/saldo"
-            class="rounded-[24px] bg-card shadow-float px-5 py-4 flex justify-between items-center">
-            <div class="text-mute text-sm">
-              <span class="text-ink font-medium">{{ s.da }}</span> deve a <span class="text-ink font-medium">{{ s.a }}</span>
-            </div>
-            <div class="font-display text-2xl">€{{ f2(s.importo) }}</div>
-          </NuxtLink>
-          <NuxtLink v-if="saldoDescrizione.length === 0" to="/saldo"
-            class="rounded-[24px] bg-card shadow-float px-5 py-4 text-center text-mute">
-            Siete pari 🎉
-          </NuxtLink>
-        </section>
-      </template>
-
-      <!-- Nuvola di pallini: area ∝ importo. Arancione = oltre il budget della categoria -->
-      <section class="rounded-[28px] bg-card p-4 shadow-float">
-        <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Dove vanno i soldi</div>
-
-        <div v-if="bolle.length === 0" class="text-mute text-sm text-center py-10">Nessuna spesa in questo mese</div>
-        <svg v-else :viewBox="`0 0 ${CW} ${CH}`" class="w-full h-auto block mt-2" role="img" aria-label="Spesa per categoria">
-          <defs>
-            <radialGradient id="gSand" cx="35%" cy="30%" r="85%">
-              <stop offset="0" style="stop-color: rgb(var(--sand-hi))" /><stop offset="1" style="stop-color: rgb(var(--sand))" />
-            </radialGradient>
-            <radialGradient id="gOver" cx="35%" cy="30%" r="85%">
-              <stop offset="0" style="stop-color: rgb(var(--over-hi))" /><stop offset="1" style="stop-color: rgb(var(--over))" />
-            </radialGradient>
-            <!-- grana: rumore fine ritagliato sul pallino. Scuro nel tema chiaro, chiaro nello scuro (classe .grana) -->
-            <filter id="grana" x="0" y="0" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
-              <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0 0.05  0 0 0 0.9 -0.4" result="g" />
-              <feComposite in="g" in2="SourceAlpha" operator="in" result="gg" />
-              <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="gg" /></feMerge>
-            </filter>
-            <filter id="granaChiara" x="0" y="0" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
-              <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.95  0 0 0 0 0.92  0 0 0 0 0.85  0 0 0 0.9 -0.55" result="g" />
-              <feComposite in="g" in2="SourceAlpha" operator="in" result="gg" />
-              <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="gg" /></feMerge>
-            </filter>
-          </defs>
-          <g v-for="b in bolle" :key="b.id" class="cursor-pointer" @click="sel = sel === b.id ? null : b.id">
-            <circle :cx="b.x" :cy="b.y" :r="b.r" :fill="b.sopra ? 'url(#gOver)' : 'url(#gSand)'" class="grana" />
-            <circle v-if="sel === b.id" :cx="b.x" :cy="b.y" :r="b.r + 2.5" fill="none" class="stroke-ink" stroke-width="1.5" />
-            <template v-if="b.r >= 26">
-              <text :x="b.x" :y="b.y - 2" text-anchor="middle" font-size="10" letter-spacing="1.2"
-                :class="b.sopra ? 'fill-solid' : 'fill-ink'" style="text-transform:uppercase;font-family:var(--font-label)">{{ etichetta(b) }}</text>
-              <text :x="b.x" :y="b.y + 15" text-anchor="middle" font-size="16"
-                :class="b.sopra ? 'fill-solid' : 'fill-ink'" style="font-family:var(--font-display)">€{{ Math.round(b.v) }}</text>
-            </template>
-          </g>
-        </svg>
-
-        <!-- dettaglio del pallino toccato (funziona anche al tocco, senza hover) -->
-        <div v-if="bollaSel" class="mt-2 mx-1 rounded-2xl bg-paper px-4 py-3 flex items-baseline justify-between gap-3">
-          <span class="text-[15px]">{{ bollaSel.icona }} {{ bollaSel.nome }}</span>
-          <span class="text-right">
-            <span class="font-display text-lg">€{{ f2(bollaSel.v) }}</span>
-            <span v-if="bollaSel.b !== null" class="block font-label text-[10px] uppercase tracking-[0.14em] text-mute">
-              {{ bollaSel.sopra ? 'Oltre di €' + f2((bollaSel.v - bollaSel.b)) : 'Resta €' + f2((bollaSel.b - bollaSel.v)) }} · budget €{{ f0(bollaSel.b) }}
+          <div class="mt-3 flex gap-5 text-[13px] text-mute">
+            <span v-for="p in pagatori" :key="p.id" class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full" :style="{ background: p.colore }" />{{ p.nome }}
             </span>
-          </span>
+          </div>
         </div>
-        <div v-else-if="bolle.length" class="px-1 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-label text-[10px] uppercase tracking-[0.14em] text-mute">
-          <span>Tocca un pallino</span>
-          <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-full bg-over" />Oltre budget</span>
-          <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-full bg-sand" />Nel budget</span>
+        <p v-else class="mt-4 text-[14px] text-mute">Nessuna spesa condivisa questo mese.</p>
+      </section>
+
+      <!-- dove vanno i soldi -->
+      <section class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Dove vanno i soldi</div>
+        <p v-if="bolle.length === 0" class="mt-4 text-[14px] text-mute">Nessuna spesa questo mese.</p>
+        <template v-else>
+          <svg :viewBox="`0 0 ${LARGH} ${altezza}`" class="mt-4 w-full" role="group" aria-label="Spesa per categoria">
+            <g v-for="b in bolle" :key="b.id" role="link" tabindex="0" class="cursor-pointer"
+              :aria-label="`${b.nome}, ${eur0(b.valore)}${b.over ? ', oltre il budget' : ''}`"
+              @click="apriCategoria(b.id)" @keydown.enter="apriCategoria(b.id)">
+              <circle :cx="b.x" :cy="b.y" :r="b.r" :fill="b.colore" />
+              <text v-if="b.r >= 30" :x="b.x" :y="b.y - 4" text-anchor="middle" fill="#000"
+                class="font-label" font-size="10" letter-spacing="1">{{ b.etichetta }}</text>
+              <text :x="b.x" :y="b.r >= 30 ? b.y + 18 : b.y + 4" text-anchor="middle" fill="#000"
+                class="font-display" :font-size="b.corpo">€{{ f0(b.valore) }}</text>
+            </g>
+          </svg>
+          <div v-if="haOver" class="mt-3 flex items-center gap-2 text-[13px] text-mute">
+            <span class="h-2.5 w-2.5 rounded-full bg-over" />Oltre il budget
+          </div>
+        </template>
+      </section>
+
+      <!-- ultime spese -->
+      <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+        <div class="flex items-center justify-between">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Ultime spese</div>
+          <NuxtLink to="/transazioni" class="text-[13px] underline underline-offset-4">Tutte</NuxtLink>
+        </div>
+        <p v-if="ultime.length === 0" class="py-4 text-[14px] text-mute">Ancora nessuna spesa.</p>
+        <div v-for="(u, i) in ultime" :key="u.id" class="flex items-center gap-3 py-3.5"
+          :class="i < ultime.length - 1 ? 'border-b border-line' : ''">
+          <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ u.icona }}</div>
+          <div class="flex-1 min-w-0">
+            <div class="truncate">{{ u.titolo }}</div>
+            <div class="text-[13px] text-mute truncate">{{ u.sotto }}</div>
+          </div>
+          <div class="font-display text-[20px] whitespace-nowrap">{{ u.importo }}</div>
         </div>
       </section>
 
-      <!-- Ultime spese -->
-      <section>
-        <div class="px-1 mb-2 flex items-baseline justify-between">
-          <h2 class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">
-            {{ vista === 'io' ? 'Ultime spese' : 'Ultime spese condivise' }}
-          </h2>
-          <NuxtLink to="/transazioni" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Tutte →</NuxtLink>
-        </div>
-        <div v-if="ultime.length === 0" class="text-mute text-center py-4 text-sm">Nessuna spesa</div>
-        <ul v-else class="rounded-[28px] bg-card shadow-float px-5 divide-y divide-line">
-          <li v-for="s in ultime" :key="s.id" class="py-3.5 flex items-center gap-3">
-            <div class="text-xl w-8 h-8 rounded-full bg-paper flex items-center justify-center shrink-0">{{ s.categories?.icon || '📦' }}</div>
-            <div class="flex-1 min-w-0">
-              <div class="text-[15px] truncate">{{ s.descrizione || s.categories?.name }}</div>
-              <div class="font-label text-[10px] uppercase tracking-[0.14em] text-mute mt-0.5">
-                {{ formatData(s.data) }}
-                <template v-if="vista === 'noi'"> · {{ pagatore(s) }}</template>
-                <template v-else-if="hasPartner"> · {{ s.ambito === 'privata' ? 'privata' : 'condivisa' }}</template>
-              </div>
-            </div>
-            <div class="font-display text-lg shrink-0">€{{ f2(Number(s.importo)) }}</div>
-          </li>
-        </ul>
-      </section>
+      <p v-if="errore" class="px-1 text-sm flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
+      </p>
     </div>
   </div>
 </template>
@@ -212,18 +127,26 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
 
-const supabase = useSupabaseClient()
+const supabase = useSupabaseClient() as any
+const router = useRouter()
 const { household, members, loading, loadHousehold } = useHousehold()
-const { calcola, descrizione, percentualeAllaData } = useSaldo()
+const { percentualeAllaData } = useSaldo()
 
-const vista = ref<'io' | 'noi'>('io')
-const hasPartner = computed(() => members.value.length > 1)
+const f0 = (n: number) => Math.round(n).toLocaleString('it-IT')
+const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const eur0 = (n: number) => `${n < 0 ? '−' : ''}€${f0(Math.abs(n))}`
+const eur2 = (n: number) => `${n < 0 ? '−' : ''}€${f2(Math.abs(n))}`
+const pad = (n: number) => String(n).padStart(2, '0')
 
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
+const OPZIONI = [{ v: 'io', l: 'Io' }, { v: 'noi', l: 'Noi' }] as const
+type Modo = 'io' | 'noi'
+
 const now = new Date()
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
-const meseLabel = computed(() => `${MESI[viewMonth.value] ?? ''} ${viewYear.value}`)
+const meseLabel = computed(() => `${MESI[viewMonth.value]} ${viewYear.value}`)
+const èMeseCorrente = computed(() => viewMonth.value === now.getMonth() && viewYear.value === now.getFullYear())
 
 function prevMese() {
   if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value-- } else viewMonth.value--
@@ -232,182 +155,255 @@ function nextMese() {
   if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ } else viewMonth.value++
 }
 
-const miaId = ref('')
-const spese = ref<any[]>([])
-const percentuali = ref<any[]>([])
+const pronto = ref(false)
+const errore = ref('')
+const mioId = ref('')
+const modo = ref<Modo>('noi')
+const categorie = ref<any[]>([])
 const budgetRows = ref<any[]>([])
-const sel = ref<string | null>(null)
+const percentuali = ref<any[]>([])
+const speseMese = ref<any[]>([])
+const recenti = ref<any[]>([])
 
-const formatData = (d: string) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
-const pagatore = (s: any) =>
-  s.pagatore_tipo === 'comune' ? 'Comune' : (members.value.find(m => m.user_id === s.chi_paga)?.display_name || '—')
+const nomeMio = computed(() => members.value.find((m: any) => m.user_id === mioId.value)?.display_name || '')
+const iniziale = computed(() => (nomeMio.value || '?').charAt(0).toUpperCase())
 
-const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const f0 = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 0 })
-
-// 1284.5 -> { i: '1.284', d: '50' }
-const parti = (n: number) => {
-  const [i = '0', d = '00'] = n.toFixed(2).split('.')
-  return { i: Number(i).toLocaleString('it-IT'), d }
+function cambiaModo(m: Modo) {
+  modo.value = m
+  try { localStorage.setItem('homeModo', m) } catch { /* ignora */ }
 }
 
-const speseDelMese = computed(() =>
-  spese.value.filter(s => {
-    const d = new Date(s.data)
-    return d.getMonth() === viewMonth.value && d.getFullYear() === viewYear.value
-  })
-)
+// ---------- calcoli (stesse regole di Budget) ----------
+const budgetDi = (catId: string, userId: string | null) => {
+  const r = budgetRows.value.find((b: any) => b.categoria_id === catId && (userId ? b.user_id === userId : b.user_id === null))
+  return r ? Number(r.importo) : null
+}
 
-const budgetMap = (userId: string | null) => {
-  const m: Record<string, number> = {}
-  for (const b of budgetRows.value) {
-    if (userId ? b.user_id === userId : b.user_id === null) m[b.categoria_id] = Number(b.importo)
+// quota di una spesa nella vista corrente
+function quota(s: any): number {
+  const imp = Number(s.importo)
+  if (modo.value === 'noi') return s.ambito === 'condivisa' ? imp : 0
+  if (s.ambito === 'privata') return s.chi_paga === mioId.value ? imp : 0
+  const perc = members.value.length < 2
+    ? 100
+    : percentualeAllaData(percentuali.value, mioId.value, s.categoria_id, s.data)
+  return imp * (perc / 100)
+}
+
+const spesoPerCategoria = computed(() => {
+  const m = new Map<string, number>()
+  for (const s of speseMese.value) {
+    const q = quota(s)
+    if (q === 0) continue
+    const k = s.categoria_id || 'none'
+    m.set(k, (m.get(k) ?? 0) + q)
   }
   return m
-}
+})
 
-// --- Vista Io: spese private pagate da me + mia quota delle condivise ---
-const io = computed(() => {
-  const perCat: Record<string, number> = {}
-  let totale = 0, condivisa = 0, privata = 0
-  for (const s of speseDelMese.value) {
-    let v = 0
-    if (s.ambito === 'privata') {
-      if (s.chi_paga === miaId.value) { v = Number(s.importo); privata += v }
-    } else if (s.ambito === 'condivisa') {
-      const perc = members.value.length === 1
-        ? 100
-        : percentualeAllaData(percentuali.value, miaId.value, s.categoria_id, s.data)
-      v = Number(s.importo) * (perc / 100)
-      condivisa += v
+const totaleSpeso = computed(() => {
+  let t = 0
+  spesoPerCategoria.value.forEach(v => { t += v })
+  return t
+})
+
+const budgetTot = computed(() => {
+  const uid = modo.value === 'io' ? mioId.value : null
+  return categorie.value.reduce((a: number, c: any) => a + (budgetDi(c.id, uid) ?? 0), 0)
+})
+const haBudget = computed(() => budgetTot.value > 0)
+const residuo = computed(() => budgetTot.value - totaleSpeso.value)
+const grande = computed(() => eur2(haBudget.value ? residuo.value : totaleSpeso.value))
+
+// ---------- ritmo ----------
+const pctSpesoReale = computed(() => haBudget.value ? (totaleSpeso.value / budgetTot.value) * 100 : 0)
+const pctSpeso = computed(() => Math.max(0, Math.min(100, pctSpesoReale.value)))
+const pctTempo = computed<number | null>(() => {
+  if (!èMeseCorrente.value) return null
+  const giorni = new Date(viewYear.value, viewMonth.value + 1, 0).getDate()
+  return Math.min(100, (now.getDate() / giorni) * 100)
+})
+const ritmoTesto = computed(() =>
+  `Speso ${Math.round(pctSpesoReale.value)}% del budget` +
+  (pctTempo.value !== null ? ` · mese trascorso ${Math.round(pctTempo.value)}%` : ''))
+
+// ---------- come si divide (solo Noi) ----------
+const totaleCondiviso = computed(() =>
+  speseMese.value.filter((s: any) => s.ambito === 'condivisa').reduce((a: number, s: any) => a + Number(s.importo), 0))
+
+const pagatori = computed(() => {
+  const colori = ['rgb(var(--io))', 'rgb(var(--partner))', 'rgb(var(--cat3))', 'rgb(var(--cat4))']
+  const ordinati = [...members.value].sort((a: any, b: any) =>
+    (a.user_id === mioId.value ? 0 : 1) - (b.user_id === mioId.value ? 0 : 1))
+  return ordinati.map((m: any, i: number) => ({
+    id: m.user_id as string,
+    nome: m.user_id === mioId.value ? 'Io' : (m.display_name || '—'),
+    colore: colori[i] ?? colori[0],
+    importo: speseMese.value
+      .filter((s: any) => s.ambito === 'condivisa' && s.pagatore_tipo === 'membro' && s.chi_paga === m.user_id)
+      .reduce((a: number, s: any) => a + Number(s.importo), 0)
+  })).filter(p => p.importo > 0)
+})
+
+// ---------- nuvola ----------
+const LARGH = 340
+interface Cerchio { x: number; y: number; r: number }
+
+function impacchetta(valori: number[]): { cerchi: Cerchio[]; altezza: number } {
+  const vmax = Math.max(...valori, 1)
+  const gap = 5
+  let rmax = LARGH * 0.3
+  for (let t = 0; t < 20; t++) {
+    const piazzati: Cerchio[] = []
+    let ok = true
+    for (const v of valori) {
+      const r = Math.max(20, rmax * Math.sqrt(v / vmax))
+      if (piazzati.length === 0) { piazzati.push({ x: LARGH / 2, y: r, r }); continue }
+      const cy = piazzati.reduce((a, c) => a + c.y, 0) / piazzati.length
+      let best: Cerchio | null = null
+      let bestScore = Infinity
+      for (const c of piazzati) {
+        for (let a = 0; a < 360; a += 10) {
+          const rad = (a * Math.PI) / 180
+          const x = c.x + Math.cos(rad) * (c.r + r + gap)
+          const y = c.y + Math.sin(rad) * (c.r + r + gap)
+          if (x - r < 0 || x + r > LARGH || y - r < 0) continue
+          if (piazzati.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + gap - 0.5)) continue
+          const score = (x - LARGH / 2) ** 2 + (y - cy) ** 2
+          if (score < bestScore) { bestScore = score; best = { x, y, r } }
+        }
+      }
+      if (!best) { ok = false; break }
+      piazzati.push(best)
     }
-    if (v) { totale += v; perCat[s.categoria_id] = (perCat[s.categoria_id] ?? 0) + v }
+    const altezza = ok ? Math.max(...piazzati.map(c => c.y + c.r)) : Infinity
+    if (ok && altezza <= 300) return { cerchi: piazzati, altezza: Math.ceil(altezza) }
+    rmax *= 0.9
   }
-
-  const budget = budgetMap(miaId.value)
-  const budgetTotale = Object.values(budget).reduce((a, b) => a + b, 0)
-  const spesoInBudget = Object.keys(budget).reduce((a, cat) => a + (perCat[cat] ?? 0), 0)
-
-  // ritmo: solo per il mese in corso
-  let ritmo: number | null = null
-  let attesoPct: number | null = null
-  const inCorso = viewMonth.value === now.getMonth() && viewYear.value === now.getFullYear()
-  if (inCorso && budgetTotale > 0) {
-    const giorniMese = new Date(viewYear.value, viewMonth.value + 1, 0).getDate()
-    attesoPct = (now.getDate() / giorniMese) * 100
-    ritmo = spesoInBudget - budgetTotale * (now.getDate() / giorniMese)
-  }
-
-  return {
-    totale, condivisa, privata, budget, perCat, budgetTotale, spesoInBudget, ritmo, attesoPct,
-    residuo: budgetTotale - spesoInBudget,
-    fuoriBudget: totale - spesoInBudget
-  }
-})
-
-// --- Vista Noi: tutte le spese condivise del mese ---
-const noi = computed(() => {
-  const perCat: Record<string, number> = {}
-  let totale = 0
-  for (const s of speseDelMese.value) {
-    if (s.ambito !== 'condivisa') continue
-    totale += Number(s.importo)
-    perCat[s.categoria_id] = (perCat[s.categoria_id] ?? 0) + Number(s.importo)
-  }
-  const budget = budgetMap(null)
-  const budgetTotale = Object.values(budget).reduce((a, b) => a + b, 0)
-  const spesoInBudget = Object.keys(budget).reduce((a, cat) => a + (perCat[cat] ?? 0), 0)
-  return { totale, perCat, budget, budgetTotale, spesoInBudget, residuo: budgetTotale - spesoInBudget }
-})
-
-const ultimeMie = computed(() => spese.value.filter(s => s.chi_paga === miaId.value).slice(0, 5))
-const ultimeCondivise = computed(() => spese.value.filter(s => s.ambito === 'condivisa').slice(0, 5))
-const ultime = computed(() => (vista.value === 'io' ? ultimeMie.value : ultimeCondivise.value))
-
-// --- Nuvola di pallini (circle packing greedy, deterministico) ---
-const CW = 326, CH = 250
-
-const catInfo = (id: string) => {
-  const s = spese.value.find(x => (x.categoria_id ?? 'nessuna') === id)
-  return { nome: s?.categories?.name ?? 'Senza categoria', icona: s?.categories?.icon ?? '' }
+  return { cerchi: [], altezza: 0 }
 }
 
-type Bolla = { id: string; nome: string; icona: string; v: number; b: number | null; sopra: boolean; r: number; x: number; y: number }
+const COLORI_BOLLE = ['rgb(var(--cat1))', 'rgb(var(--cat2))', 'rgb(var(--cat3))', 'rgb(var(--cat4))', 'rgb(var(--cat5))']
 
-const bolle = computed<Bolla[]>(() => {
-  const src = vista.value === 'io' ? io.value : noi.value
-  const items = Object.entries(src.perCat)
-    .filter(([, v]) => v > 0.005)
-    .map(([id, v]) => {
-      const b = src.budget[id] ?? null
-      return { id, ...catInfo(id), v, b, sopra: b !== null && v > b, r: Math.sqrt(v), x: 0, y: 0 } as Bolla
+const layout = computed(() => {
+  const uid = modo.value === 'io' ? mioId.value : null
+  const righe = [...spesoPerCategoria.value.entries()]
+    .filter(([, v]) => v > 0)
+    .map(([id, valore]) => {
+      const cat = categorie.value.find((c: any) => c.id === id)
+      const budget = id === 'none' ? null : budgetDi(id, uid)
+      return { id, nome: cat?.name || 'Senza categoria', valore, over: budget !== null && valore > budget }
     })
-    .sort((a, b) => b.v - a.v)
-  if (!items.length) return []
+    .sort((a, b) => b.valore - a.valore)
 
-  const placed: Bolla[] = []
-  for (const it of items) {
-    if (!placed.length) { placed.push(it); continue }
-    let pos: { x: number; y: number } | null = null
-    for (let t = 0; t < 6000 && !pos; t++) {
-      const ang = t * 0.5, rad = 1 + t * 0.35
-      const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad * 0.8
-      if (placed.every(p => Math.hypot(p.x - x, p.y - y) >= p.r + it.r + 1.2)) pos = { x, y }
-    }
-    it.x = pos?.x ?? 0; it.y = pos?.y ?? 0
-    placed.push(it)
+  // massimo 8 bolle: il resto confluisce in "Altro"
+  let voci = righe
+  if (righe.length > 8) {
+    const resto = righe.slice(7).reduce((a, r) => a + r.valore, 0)
+    voci = [...righe.slice(0, 7), { id: 'altro', nome: 'Altro', valore: resto, over: false }]
   }
-  const minX = Math.min(...placed.map(p => p.x - p.r)), maxX = Math.max(...placed.map(p => p.x + p.r))
-  const minY = Math.min(...placed.map(p => p.y - p.r)), maxY = Math.max(...placed.map(p => p.y + p.r))
-  const k = Math.min((CW - 8) / (maxX - minX), (CH - 8) / (maxY - minY))
-  return placed.map(p => ({
-    ...p, r: p.r * k,
-    x: (p.x - (minX + maxX) / 2) * k + CW / 2,
-    y: (p.y - (minY + maxY) / 2) * k + CH / 2
-  }))
+  const { cerchi, altezza } = impacchetta(voci.map(v => v.valore))
+  const bolle = voci.map((v, i) => {
+    const c: Cerchio = cerchi[i] ?? { x: 0, y: 0, r: 0 }
+    const maxCar = Math.max(3, Math.floor((2 * c.r - 14) / 7))
+    return {
+      ...v,
+      x: c.x, y: c.y, r: c.r,
+      colore: v.over ? 'rgb(var(--over))' : (COLORI_BOLLE[i % COLORI_BOLLE.length] ?? COLORI_BOLLE[0]),
+      etichetta: v.nome.length > maxCar ? v.nome.slice(0, maxCar - 1) + '…' : v.nome,
+      corpo: Math.max(11, Math.min(26, Math.round(c.r * 0.34)))
+    }
+  })
+  return { bolle, altezza }
 })
+const bolle = computed(() => layout.value.bolle)
+const altezza = computed(() => layout.value.altezza)
+const haOver = computed(() => bolle.value.some(b => b.over))
 
-const bollaSel = computed(() => bolle.value.find(b => b.id === sel.value) ?? null)
+function apriCategoria(id: string) {
+  const mese = `${viewYear.value}-${pad(viewMonth.value + 1)}`
+  const base: Record<string, string> = id === 'none' || id === 'altro' ? { mese } : { categoria: id, mese }
+  if (modo.value === 'noi') base.ambito = 'condivisa'
+  router.push({ path: '/transazioni', query: base })}
 
-const etichetta = (b: { nome: string; r: number }) => {
-  const max = Math.floor(b.r / 4.3)
-  return b.nome.length > max ? b.nome.slice(0, Math.max(3, max - 1)) + '.' : b.nome
+// ---------- ultime spese ----------
+function etichettaData(d: string): string {
+  const data = new Date(`${d}T12:00:00`)
+  const oggi = new Date(); oggi.setHours(12, 0, 0, 0)
+  const giorni = Math.round((oggi.getTime() - data.getTime()) / 86400000)
+  if (giorni === 0) return 'oggi'
+  if (giorni === 1) return 'ieri'
+  return data.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 }
 
-// --- Saldo reciproco ---
-const saldoDescrizione = ref<any[]>([])
+const ultime = computed(() =>
+  recenti.value
+    .filter((s: any) => modo.value === 'noi'
+      ? s.ambito === 'condivisa'
+      : (s.ambito === 'condivisa' || s.chi_paga === mioId.value))
+    .slice(0, 3)
+    .map((s: any) => {
+      const cat = categorie.value.find((c: any) => c.id === s.categoria_id)
+      const imp = Number(s.importo)
+      return {
+        id: s.id as string,
+        icona: cat?.icon || '📦',
+        titolo: s.descrizione || cat?.name || 'Spesa',
+        sotto: `${cat?.name || 'Senza categoria'} · ${etichettaData(s.data)}`,
+        importo: imp < 0 ? `+${eur2(Math.abs(imp))}` : `−${eur2(imp)}`
+      }
+    })
+)
 
-watch([spese, members], async () => {
-  if (!household.value || members.value.length < 2) { saldoDescrizione.value = []; return }
-  const totals = await calcola(spese.value, members.value, household.value.id)
-  saldoDescrizione.value = descrizione(totals, members.value)
-}, { deep: true })
-
-async function loadDati() {
+// ---------- caricamento ----------
+async function caricaFissi() {
   if (!household.value) return
   const hid = household.value.id
-
-  // tutte le spese (anche archiviate): calcola() salta da sola quelle archiviate per il saldo,
-  // ma per budget e mese corrente contano
-  const { data: s } = await supabase
-    .from('spese')
-    .select('*, categories(name, icon)')
-    .eq('household_id', hid)
-    .order('data', { ascending: false }) as any
-  spese.value = s || []
-
-  const { data: p } = await (supabase as any).from('divisione_percentuali')
+  const { data: cats } = await supabase.from('categories').select('id, name, icon, type, is_hidden').eq('household_id', hid)
+  categorie.value = (cats || []).filter((c: any) => c.type === 'spesa' && !c.is_hidden)
+  const { data: b } = await supabase.from('budget').select('*').eq('household_id', hid)
+  budgetRows.value = b || []
+  const { data: p } = await supabase.from('divisione_percentuali')
     .select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid)
   percentuali.value = p || []
+}
 
-  const { data: b } = await (supabase as any).from('budget').select('*').eq('household_id', hid)
-  budgetRows.value = b || []
+async function caricaSpese() {
+  if (!household.value) return
+  const hid = household.value.id
+  const da = `${viewYear.value}-${pad(viewMonth.value + 1)}-01`
+  const a = viewMonth.value === 11
+    ? `${viewYear.value + 1}-01-01`
+    : `${viewYear.value}-${pad(viewMonth.value + 2)}-01`
+  const { data: s, error } = await supabase.from('spese')
+    .select('id, data, importo, categoria_id, ambito, pagatore_tipo, chi_paga, descrizione')
+    .eq('household_id', hid).gte('data', da).lt('data', a)
+  if (error) { errore.value = error.message; return }
+  errore.value = ''
+  speseMese.value = s || []
+}
+
+async function caricaRecenti() {
+  if (!household.value) return
+  const { data: r } = await supabase.from('spese')
+    .select('id, data, importo, categoria_id, ambito, pagatore_tipo, chi_paga, descrizione')
+    .eq('household_id', household.value.id)
+    .order('data', { ascending: false }).order('created_at', { ascending: false }).limit(15)
+  recenti.value = r || []
 }
 
 onMounted(async () => {
   await loadHousehold()
   const { data: { session } } = await supabase.auth.getSession()
-  miaId.value = session?.user?.id || ''
-  await loadDati()
+  mioId.value = session?.user?.id || ''
+
+  let salvato: string | null = null
+  try { salvato = localStorage.getItem('homeModo') } catch { /* ignora */ }
+  modo.value = members.value.length < 2 ? 'io' : (salvato === 'io' ? 'io' : 'noi')
+
+  await Promise.all([caricaFissi(), caricaSpese(), caricaRecenti()])
+  pronto.value = true
 })
+
+watch([viewMonth, viewYear], () => { if (pronto.value) caricaSpese() })
 </script>

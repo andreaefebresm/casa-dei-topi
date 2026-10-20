@@ -1,9 +1,11 @@
 <template>
-  <section class="rounded-[28px] bg-card shadow-float p-5">
-    <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Aspetto</div>
-    <div class="mt-3 grid grid-cols-3 gap-1 bg-paper rounded-full p-1 text-[13px]">
-      <button v-for="o in opzioni" :key="o.valore" class="py-2 rounded-full"
-        :class="pref === o.valore ? 'bg-nav text-navfg font-medium' : 'text-mute'"
+  <section class="rounded-[28px] bg-card p-5">
+    <div class="font-label text-[13px] uppercase tracking-[0.04em]">Aspetto</div>
+    <div class="mt-4 grid grid-cols-3 gap-[3px]">
+      <button v-for="o in opzioni" :key="o.valore" type="button"
+        class="py-3 rounded-full text-[14px]"
+        :class="pref === o.valore ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+        :aria-pressed="pref === o.valore"
         @click="imposta(o.valore)">{{ o.nome }}</button>
     </div>
   </section>

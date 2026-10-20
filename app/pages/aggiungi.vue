@@ -1,156 +1,107 @@
 <template>
-  <div class="min-h-screen app-bg text-ink font-sans">
-    <header class="px-5 pt-5 pb-2 flex justify-between items-center">
-      <button
-        class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center text-ink"
-        aria-label="Indietro"
-        @click="router.push('/')"
-      >←</button>
-      <h1 class="font-display text-2xl">Aggiungi</h1>
-      <div class="w-11" />
-    </header>
+  <div class="min-h-screen app-bg text-ink font-sans pb-40">
+    <div class="flex flex-col gap-[3px] px-2 pt-4">
 
-    <div class="px-4 pt-4 pb-40 flex flex-col gap-5">
-      <!-- Tipo -->
-      <div class="grid grid-cols-2 gap-2 p-1.5 rounded-full bg-card shadow-float">
-        <button
-          :class="tipo === 'spesa' ? 'bg-nav text-navfg' : 'text-mute'"
-          class="rounded-full py-3 font-label text-[12px] uppercase tracking-[0.14em] flex items-center justify-center gap-2"
-          @click="tipo = 'spesa'"
-        >
-          <span class="h-2 w-2 rounded-full bg-uscite" />
-          Uscita
-        </button>
-        <button
-          :class="tipo === 'guadagno' ? 'bg-nav text-navfg' : 'text-mute'"
-          class="rounded-full py-3 font-label text-[12px] uppercase tracking-[0.14em] flex items-center justify-center gap-2"
-          @click="tipo = 'guadagno'"
-        >
-          <span class="h-2 w-2 rounded-full bg-entrate" />
-          Entrata
+      <!-- intestazione -->
+      <div class="flex items-center justify-between pb-6">
+        <h1 class="font-display text-[32px] leading-none">Aggiungi</h1>
+        <button type="button" aria-label="Chiudi" class="h-11 w-11 rounded-full bg-card flex items-center justify-center" @click="router.push('/')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
 
-      <!-- Importo -->
-      <div class="hero-grad rounded-[32px] shadow-float px-6 py-6">
-        <p class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2">Importo</p>
+      <!-- tipo -->
+      <div class="grid grid-cols-2 gap-[3px]" role="group" aria-label="Tipo">
+        <button type="button" :aria-pressed="tipo === 'spesa'"
+          :class="tipo === 'spesa' ? 'bg-giallo text-black' : 'bg-card text-ink'"
+          class="h-[54px] rounded-[20px] text-[15px]" @click="tipo = 'spesa'">Uscita</button>
+        <button type="button" :aria-pressed="tipo === 'guadagno'"
+          :class="tipo === 'guadagno' ? 'bg-giallo text-black' : 'bg-card text-ink'"
+          class="h-[54px] rounded-[20px] text-[15px]" @click="tipo = 'guadagno'">Entrata</button>
+      </div>
+
+      <!-- importo -->
+      <section class="bg-card rounded-[28px] p-5">
+        <label for="ag-importo" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-4">Importo</label>
         <div class="flex items-center gap-2">
-          <span class="font-display text-4xl text-mute">€</span>
-          <input
-            v-model="importo"
-            type="text"
-            inputmode="decimal"
-            placeholder="0,00"
-            class="bg-transparent text-ink font-display text-[56px] leading-none w-full outline-none placeholder:text-mute/40"
-          />
+          <span class="font-display text-[36px] text-mute">€</span>
+          <input id="ag-importo" v-model="importo" type="text" inputmode="decimal" placeholder="0,00"
+            class="bg-transparent text-ink font-display text-[52px] leading-none w-full outline-none placeholder:text-mute/40" />
         </div>
-      </div>
+      </section>
 
-      <!-- Chi paga (solo se più di un membro) -->
-      <div v-if="members.length > 1">
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">
+      <!-- chi paga (solo se più di un membro) -->
+      <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
           {{ tipo === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
-        </label>
+        </div>
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${colonnePagatore}, minmax(0, 1fr))` }">
-          <button
-            v-for="m in members"
-            :key="m.user_id"
-            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full py-3 text-sm font-medium truncate px-3"
-            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id"
-          >{{ m.display_name }}</button>
-          <button
-            v-if="mostraComune"
-            :class="pagatoreTipo === 'comune' ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full py-3 text-sm font-medium"
-            @click="pagatoreTipo = 'comune'; chiPaga = ''"
-          >Comune</button>
+          <button v-for="m in members" :key="m.user_id" type="button"
+            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full py-3 text-[14px] truncate px-3"
+            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.display_name }}</button>
+          <button v-if="mostraComune" type="button"
+            :class="pagatoreTipo === 'comune' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full py-3 text-[14px]"
+            @click="pagatoreTipo = 'comune'; chiPaga = ''">Comune</button>
         </div>
-      </div>
+      </section>
 
-      <!-- Ambito (solo se più di un membro e tipo spesa) -->
-      <div v-if="tipo === 'spesa' && members.length > 1">
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Ambito</label>
+      <!-- ambito (solo se più di un membro e tipo spesa) -->
+      <section v-if="tipo === 'spesa' && members.length > 1" class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
         <div class="grid grid-cols-2 gap-2">
-          <button
-            :class="ambito === 'condivisa' ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full py-3 text-sm font-medium flex items-center justify-center gap-2"
-            @click="ambito = 'condivisa'"
-          >
-            <span class="h-2 w-2 rounded-full bg-condivisa" />
-            Condivisa
-          </button>
-          <button
-            :class="ambito === 'privata' ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full py-3 text-sm font-medium flex items-center justify-center gap-2"
-            @click="ambito = 'privata'"
-          >
-            <span class="h-2 w-2 rounded-full bg-privata" />
-            Privata
-          </button>
+          <button type="button" :class="ambito === 'condivisa' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full py-3 text-[14px]" @click="ambito = 'condivisa'">Condivisa</button>
+          <button type="button" :class="ambito === 'privata' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full py-3 text-[14px]" @click="ambito = 'privata'">Privata</button>
         </div>
-      </div>
+      </section>
 
-      <!-- Per chi (solo sulle spese private) -->
-      <div v-if="tipo === 'spesa' && ambito === 'privata' && members.length > 1">
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Per chi</label>
+      <!-- per chi (solo sulle spese private) -->
+      <section v-if="tipo === 'spesa' && ambito === 'privata' && members.length > 1" class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${members.length}, minmax(0, 1fr))` }">
-          <button
-            v-for="m in members"
-            :key="m.user_id"
-            :class="perChi === m.user_id ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full py-3 text-sm font-medium truncate px-3"
-            @click="perChi = m.user_id"
-          >{{ m.display_name }}</button>
+          <button v-for="m in members" :key="m.user_id" type="button"
+            :class="perChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full py-3 text-[14px] truncate px-3"
+            @click="perChi = m.user_id">{{ m.display_name }}</button>
         </div>
-      </div>
+      </section>
 
-      <!-- Categoria -->
-      <div>
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Categoria</label>
+      <!-- categoria -->
+      <section class="bg-card rounded-[28px] p-5">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
         <div class="flex flex-wrap gap-2">
-          <button
-            v-for="c in categorieFiltrate"
-            :key="c.id"
-            :class="categoriaId === c.id ? 'bg-nav text-navfg' : 'bg-card text-mute border border-line'"
-            class="rounded-full px-3.5 py-2 text-sm flex items-center gap-1.5"
-            @click="categoriaId = c.id"
-          >{{ c.icon }} {{ c.name }}</button>
+          <button v-for="c in categorieFiltrate" :key="c.id" type="button"
+            :class="categoriaId === c.id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            class="rounded-full px-4 py-2.5 text-[14px]"
+            @click="categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
         </div>
-      </div>
+      </section>
 
-      <!-- Descrizione -->
-      <div>
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Descrizione</label>
-        <input
-          v-model="descrizione"
-          type="text"
-          placeholder="es. cena da Mario, stipendio…"
-          class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink"
-        />
-      </div>
+      <!-- descrizione -->
+      <section class="bg-card rounded-[28px] p-5">
+        <label for="ag-desc" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Descrizione</label>
+        <input id="ag-desc" v-model="descrizione" type="text" placeholder="es. cena da Mario, stipendio…"
+          class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+      </section>
 
-      <!-- Data -->
-      <div>
-        <label class="font-label text-[11px] uppercase tracking-[0.18em] text-mute mb-2 block px-1">Data</label>
-        <input
-          v-model="data"
-          type="date"
-          class="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink outline-none focus:border-ink"
-        />
-      </div>
+      <!-- data -->
+      <section class="bg-card rounded-[28px] p-5">
+        <label for="ag-data" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Data</label>
+        <input id="ag-data" v-model="data" type="date"
+          class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
+      </section>
 
-      <p v-if="error" class="text-ink text-sm flex items-center gap-2 px-1">
-        <span class="h-2 w-2 rounded-full bg-over shrink-0" />
-        {{ error }}
+      <p v-if="error" class="text-[14px] flex items-center gap-2 px-3 py-3">
+        <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
       </p>
 
-      <button
-        :disabled="loading"
-        class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full disabled:opacity-40"
-        @click="submit"
-      >
-        {{ loading ? 'Salvataggio…' : tipo === 'guadagno' ? '+ Aggiungi entrata' : '+ Aggiungi spesa' }}
+      <button type="button" :disabled="loading"
+        class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+        @click="submit">
+        {{ loading ? 'Salvataggio…' : tipo === 'guadagno' ? 'Aggiungi entrata' : 'Aggiungi spesa' }}
       </button>
     </div>
   </div>
@@ -171,7 +122,8 @@ const ambito = ref<'condivisa' | 'privata'>('condivisa')
 const perChi = ref('')
 const categoriaId = ref('')
 const descrizione = ref('')
-const data = ref(new Date().toISOString().split('T')[0])
+// data locale (toISOString dà la data UTC: tra mezzanotte e le 2 in Italia risultava ieri)
+const data = ref(new Date().toLocaleDateString('sv-SE'))
 const loading = ref(false)
 const error = ref('')
 

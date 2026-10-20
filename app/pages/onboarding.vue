@@ -1,67 +1,84 @@
 <template>
-  <div class="min-h-screen app-bg text-ink font-sans flex items-center justify-center px-4 py-10">
-    <div class="w-full max-w-sm">
+  <div class="min-h-screen app-bg text-ink font-sans flex flex-col justify-center px-2 py-10">
+    <div class="w-full max-w-[480px] mx-auto flex flex-col gap-[3px]">
 
-      <!-- nuvola di pallini decorativa -->
-      <div class="relative mx-auto mb-6 h-28 w-44" aria-hidden="true">
-        <span class="plus-grad absolute rounded-full" style="left:6px; top:38px; width:44px; height:44px" />
-        <span class="hero-grad absolute rounded-full shadow-float" style="left:52px; top:6px; width:64px; height:64px" />
-        <span class="plus-grad absolute rounded-full" style="left:108px; top:46px; width:56px; height:56px" />
-        <span class="hero-grad absolute rounded-full shadow-float" style="left:70px; top:68px; width:30px; height:30px" />
-        <span class="plus-grad absolute rounded-full" style="left:132px; top:8px; width:22px; height:22px" />
-        <span class="hero-grad absolute rounded-full" style="left:30px; top:4px; width:16px; height:16px" />
+      <!-- nuvola decorativa -->
+      <div class="relative mx-auto mb-8 h-28 w-44" aria-hidden="true">
+        <span class="absolute rounded-full" style="left:6px; top:38px; width:44px; height:44px; background:rgb(var(--cat2))" />
+        <span class="absolute rounded-full" style="left:52px; top:6px; width:64px; height:64px; background:rgb(var(--cat3))" />
+        <span class="absolute rounded-full" style="left:108px; top:46px; width:56px; height:56px; background:rgb(var(--cat4))" />
+        <span class="absolute rounded-full" style="left:70px; top:68px; width:30px; height:30px; background:rgb(var(--cat1))" />
+        <span class="absolute rounded-full" style="left:132px; top:8px; width:22px; height:22px; background:rgb(var(--cat5))" />
+        <span class="absolute rounded-full" style="left:30px; top:4px; width:16px; height:16px; background:rgb(var(--partner))" />
       </div>
 
-      <h1 class="font-display text-4xl mb-2 text-center">Casa dei Topi</h1>
-      <p class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center mb-8">Configura il tuo spazio</p>
+      <h1 class="font-display text-[40px] leading-none text-center">Casa dei Topi</h1>
+      <p class="font-label text-[13px] uppercase tracking-[0.04em] text-mute text-center mt-3 mb-8">Configura il tuo spazio</p>
 
-      <div v-if="!mode" class="flex flex-col gap-3">
-        <button class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full" @click="mode = 'create'">
+      <!-- scelta -->
+      <template v-if="!mode">
+        <button type="button" class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em]" @click="mode = 'create'">
           Crea un household
         </button>
-        <button class="bg-card border border-line text-ink shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full" @click="mode = 'join'">
+        <button type="button" class="h-14 rounded-full bg-card text-ink text-[14px] uppercase tracking-[0.08em]" @click="mode = 'join'">
           Entra con un codice
         </button>
-      </div>
+      </template>
 
-      <form v-else-if="mode === 'create'" class="bg-card rounded-[28px] shadow-float px-4 py-5 flex flex-col gap-4" @submit.prevent="createHousehold">
-        <button type="button" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="mode = null">← Indietro</button>
-        <label class="flex flex-col gap-2">
-          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Nome del tuo household</span>
-          <input v-model="householdName" type="text" placeholder="es. Casa dei Topi" required
-            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
-        </label>
-        <label class="flex flex-col gap-2">
-          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Il tuo nome nell'app</span>
-          <input v-model="displayName" type="text" placeholder="es. Bini" required
-            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
-        </label>
-        <p v-if="error" class="text-ink text-sm flex items-center gap-2 px-1">
+      <!-- crea -->
+      <form v-else-if="mode === 'create'" class="flex flex-col gap-[3px]" @submit.prevent="createHousehold">
+        <button type="button" class="self-start flex items-center gap-2 px-3 py-2 mb-2 font-label text-[13px] uppercase tracking-[0.04em] text-mute" @click="mode = null">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Indietro
+        </button>
+
+        <section class="bg-card rounded-[28px] p-5">
+          <label for="ob-casa" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Nome del tuo household</label>
+          <input id="ob-casa" v-model="householdName" type="text" placeholder="es. Casa dei Topi" required
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+        </section>
+
+        <section class="bg-card rounded-[28px] p-5">
+          <label for="ob-nome" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Il tuo nome nell'app</label>
+          <input id="ob-nome" v-model="displayName" type="text" placeholder="es. Bini" required
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+        </section>
+
+        <p v-if="error" class="text-[14px] flex items-center gap-2 px-3 py-3">
           <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
         </p>
+
         <button type="submit" :disabled="loading"
-          class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full mt-1 disabled:opacity-40">
+          class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40">
           {{ loading ? 'Creazione…' : 'Crea household' }}
         </button>
       </form>
 
-      <form v-else-if="mode === 'join'" class="bg-card rounded-[28px] shadow-float px-4 py-5 flex flex-col gap-4" @submit.prevent="joinHousehold">
-        <button type="button" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-left" @click="mode = null">← Indietro</button>
-        <label class="flex flex-col gap-2">
-          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Codice invito</span>
-          <input v-model="inviteCode" type="text" placeholder="es. ABC123" required
-            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink uppercase font-label tracking-[0.2em]" />
-        </label>
-        <label class="flex flex-col gap-2">
-          <span class="font-label text-[11px] uppercase tracking-[0.18em] text-mute px-1">Il tuo nome nell'app</span>
-          <input v-model="displayName" type="text" placeholder="es. Baxi" required
-            class="bg-paper border border-line rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute/60 outline-none focus:border-ink" />
-        </label>
-        <p v-if="error" class="text-ink text-sm flex items-center gap-2 px-1">
+      <!-- entra -->
+      <form v-else-if="mode === 'join'" class="flex flex-col gap-[3px]" @submit.prevent="joinHousehold">
+        <button type="button" class="self-start flex items-center gap-2 px-3 py-2 mb-2 font-label text-[13px] uppercase tracking-[0.04em] text-mute" @click="mode = null">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Indietro
+        </button>
+
+        <section class="bg-card rounded-[28px] p-5">
+          <label for="ob-codice" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Codice invito</label>
+          <input id="ob-codice" v-model="inviteCode" type="text" placeholder="ABC123" required autocapitalize="characters"
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink uppercase tracking-[0.2em]" />
+        </section>
+
+        <section class="bg-card rounded-[28px] p-5">
+          <label for="ob-nome2" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Il tuo nome nell'app</label>
+          <input id="ob-nome2" v-model="displayName" type="text" placeholder="es. Baxi" required
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+        </section>
+
+        <p v-if="error" class="text-[14px] flex items-center gap-2 px-3 py-3">
           <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
         </p>
+
         <button type="submit" :disabled="loading"
-          class="plus-grad text-solid shadow-float font-label text-[12px] uppercase tracking-[0.18em] py-4 rounded-full mt-1 disabled:opacity-40">
+          class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40">
           {{ loading ? 'Accesso…' : 'Entra' }}
         </button>
       </form>

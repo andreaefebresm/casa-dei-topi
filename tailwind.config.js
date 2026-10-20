@@ -17,7 +17,16 @@ export default {
         entrate: 'rgb(var(--entrate) / <alpha-value>)',
         uscite: 'rgb(var(--uscite) / <alpha-value>)',
         condivisa: 'rgb(var(--condivisa) / <alpha-value>)',
-        privata: 'rgb(var(--privata) / <alpha-value>)'
+        privata: 'rgb(var(--privata) / <alpha-value>)',
+        giallo: 'rgb(var(--giallo) / <alpha-value>)',
+        avatar: 'rgb(var(--avatar) / <alpha-value>)',
+        io: 'rgb(var(--io) / <alpha-value>)',
+        partner: 'rgb(var(--partner) / <alpha-value>)',
+        cat1: 'rgb(var(--cat1) / <alpha-value>)',
+        cat2: 'rgb(var(--cat2) / <alpha-value>)',
+        cat3: 'rgb(var(--cat3) / <alpha-value>)',
+        cat4: 'rgb(var(--cat4) / <alpha-value>)',
+        cat5: 'rgb(var(--cat5) / <alpha-value>)'
       },
       fontFamily: {
         display: ['var(--font-display)', 'Georgia', 'serif'],

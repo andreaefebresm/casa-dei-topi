@@ -25,45 +25,55 @@
 }
 
 :root {
-  --font-display: 'Messapia', Georgia, serif;
+  --font-display: 'Absans', system-ui, sans-serif;
   --font-label: 'Absans', system-ui, sans-serif;
   --font-sans: 'Absans', system-ui, sans-serif;
 }
 
 body {
   font-synthesis: style; /* niente grassetto finto: Absans ha solo Regular */
+  background: rgb(var(--paper));
 }
 
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --paper: 244 238 227;   --card: 251 248 242;   --ink: 28 27 24;
-  --mute: 107 102 91;     --line: 230 223 207;
-  --nav: 28 27 24;        --navfg: 244 238 227;  --solid: 28 27 24;
-  --shadow: 70 45 10;
-  --sand: 203 192 166;    --sand-hi: 228 220 200;  --over: 226 96 47;  --over-hi: 242 141 99;
+  --paper: 255 255 255;   --card: 243 242 237;   --ink: 0 0 0;
+  --mute: 102 101 95;     --line: 225 224 217;
+  --nav: 30 30 30;        --navfg: 255 255 255;  --solid: 255 255 255;
+  --shadow: 0 0 0;
+  --sand: 206 205 196;    --sand-hi: 235 234 228;  --over: 236 98 45;  --over-hi: 244 147 108;
   --entrate: 42 120 214;  --uscite: 235 104 52;
   --condivisa: 27 175 122; --privata: 74 58 167;
-  --bg-a: 244 238 227;    --bg-b: 239 229 213;   --bg-c: 236 227 220;
-  --hero-a: 248 228 212;  --hero-b: 241 227 234; --hero-c: 225 232 242;
+  --giallo: 225 226 178;  --avatar: 70 62 161;
+  --io: 194 198 106;      --partner: 233 187 232;
+  --cat1: 184 176 171;    --cat2: 218 171 153;   --cat3: 237 215 165;
+  --cat4: 212 225 239;    --cat5: 193 192 177;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: 24 22 20;      --card: 30 28 26;      --ink: 242 237 226;
-  --mute: 163 157 144;    --line: 52 48 43;
-  --nav: 58 54 48;        --navfg: 242 237 226;  --solid: 28 27 24;
+  --paper: 20 20 19;      --card: 32 32 30;      --ink: 243 242 237;
+  --mute: 168 166 158;    --line: 47 46 43;
+  --nav: 58 58 54;        --navfg: 243 242 237;  --solid: 20 20 19;
   --shadow: 0 0 0;
-  --sand: 74 69 60;       --sand-hi: 98 92 80;   --over: 226 96 47;  --over-hi: 242 141 99;
+  --sand: 74 74 69;       --sand-hi: 58 58 54;   --over: 236 98 45;  --over-hi: 244 147 108;
   --entrate: 57 135 229;  --uscite: 217 89 38;
   --condivisa: 25 158 112; --privata: 144 133 233;
-  --bg-a: 20 18 16;       --bg-b: 24 22 20;      --bg-c: 27 24 24;
-  --hero-a: 64 44 36;     --hero-b: 50 40 50;    --hero-c: 38 44 60;
+  --giallo: 225 226 178;  --avatar: 143 134 230;
+  --io: 194 198 106;      --partner: 233 187 232;
+  --cat1: 184 176 171;    --cat2: 218 171 153;   --cat3: 237 215 165;
+  --cat4: 212 225 239;    --cat5: 193 192 177;
 }
 
 @layer components {
-  .app-bg { background: linear-gradient(180deg, rgb(var(--bg-a)) 0%, rgb(var(--bg-b)) 55%, rgb(var(--bg-c)) 100%); }
-  .hero-grad { background: linear-gradient(140deg, rgb(var(--hero-a)) 0%, rgb(var(--hero-b)) 52%, rgb(var(--hero-c)) 100%); }
-  .plus-grad { background: linear-gradient(135deg, #f8cdb0 0%, #e6c9ea 55%, #bcd3f1 100%); }
+  /* tutto piatto: i nomi restano, così le pagine non cambiano */
+  .app-bg { background: rgb(var(--paper)); }
+  .hero-grad { background: rgb(var(--card)); }
+  .plus-grad { background: rgb(var(--ink)); } /* con text-solid: pillola a massimo contrasto in chiaro e scuro */
   .grana { filter: url(#grana); }
   :root[data-theme='dark'] .grana { filter: url(#granaChiara); }
 }
+
+/* niente ombre: specificità più alta, vince sulle utility */
+:root .shadow-float,
+:root .shadow-nav { box-shadow: none; }

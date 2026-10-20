@@ -5,75 +5,81 @@
       <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
     </div>
 
-    <div v-else class="flex flex-col gap-8 py-6">
+    <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <!-- Mese nav -->
-      <div class="flex items-center justify-between px-4">
-        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese precedente" @click="prevMese">←</button>
-        <span class="font-display text-2xl">{{ meseLabel }}</span>
-        <button class="h-11 w-11 rounded-full bg-card shadow-float flex items-center justify-center" aria-label="Mese successivo" @click="nextMese">→</button>
+      <h1 class="font-display text-[32px] leading-none pb-6">Budget</h1>
+
+      <!-- mese -->
+      <div class="flex items-center justify-between pb-3">
+        <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </button>
+        <span class="font-label text-[13px] uppercase tracking-[0.08em]">{{ meseLabel }}</span>
+        <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
 
-      <!-- Budget personale -->
-      <section class="px-4 flex flex-col gap-3">
-        <div class="px-1">
-          <h2 class="font-display text-2xl">Il mio budget</h2>
-          <p class="text-mute text-sm mt-1">Spese private pagate da te + la tua quota delle condivise. Lo vedi solo tu.</p>
-        </div>
-        <div v-if="righeMie.length === 0" class="font-label text-[11px] uppercase tracking-[0.18em] text-mute text-center py-6">Nessuna categoria</div>
-        <div v-for="r in righeMie" :key="r.id" class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex flex-col gap-3">
+      <!-- budget personale -->
+      <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Il mio budget</div>
+        <p class="text-mute text-[13px] mt-2">Spese private pagate da te + la tua quota delle condivise. Lo vedi solo tu.</p>
+        <p v-if="righeMie.length === 0" class="py-6 text-center text-[14px] text-mute">Nessuna categoria</p>
+        <div v-for="(r, i) in righeMie" :key="r.id" class="py-3.5"
+          :class="i < righeMie.length - 1 ? 'border-b border-line' : ''">
           <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
-            <div class="flex-1 min-w-0 font-medium truncate">{{ r.name }}</div>
+            <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
+            <div class="flex-1 min-w-0 truncate">{{ r.name }}</div>
             <input :value="bozzaMio[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
-              class="w-24 bg-paper border border-line rounded-full px-3 py-1.5 text-right text-sm text-ink placeholder:text-mute/60 outline-none focus:border-ink"
+              :aria-label="`Budget personale ${r.name}`"
+              class="w-24 bg-paper rounded-full px-4 py-2 text-right text-[14px] text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink"
               @input="bozzaMio[r.id] = ($event.target as HTMLInputElement).value"
               @change="salvaBudget(r.id, mioId, bozzaMio[r.id])" />
           </div>
-          <div class="flex justify-between text-sm">
+          <div class="flex justify-between text-[13px] mt-3">
             <span class="text-mute">Speso €{{ f2(r.speso) }}</span>
             <span v-if="r.budget !== null" class="flex items-center gap-1.5">
               <span v-if="r.budget - r.speso < 0" class="h-2 w-2 rounded-full bg-over" />
               {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ f2(Math.abs(r.budget - r.speso)) }}
             </span>
           </div>
-          <div v-if="r.budget !== null && r.budget > 0" class="h-2 bg-sand/60 rounded-full overflow-hidden">
+          <div v-if="r.budget !== null && r.budget > 0" class="mt-2 h-2.5 bg-paper rounded-full overflow-hidden">
             <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-over' : 'bg-ink'"
               :style="{ width: Math.min(100, (r.speso / r.budget) * 100) + '%' }" />
           </div>
         </div>
       </section>
 
-      <!-- Budget comune -->
-      <section v-if="members.length > 1" class="px-4 flex flex-col gap-3">
-        <div class="px-1">
-          <h2 class="font-display text-2xl">Budget comune</h2>
-          <p class="text-mute text-sm mt-1">Tutte le spese condivise del mese. Lo vedete entrambi.</p>
-        </div>
-        <div v-for="r in righeComune" :key="r.id" class="bg-card rounded-[24px] shadow-float px-4 py-3.5 flex flex-col gap-3">
+      <!-- budget comune -->
+      <section v-if="members.length > 1" class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget comune</div>
+        <p class="text-mute text-[13px] mt-2">Tutte le spese condivise del mese. Lo vedete entrambi.</p>
+        <div v-for="(r, i) in righeComune" :key="r.id" class="py-3.5"
+          :class="i < righeComune.length - 1 ? 'border-b border-line' : ''">
           <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
-            <div class="flex-1 min-w-0 font-medium truncate">{{ r.name }}</div>
+            <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
+            <div class="flex-1 min-w-0 truncate">{{ r.name }}</div>
             <input :value="bozzaComune[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
-              class="w-24 bg-paper border border-line rounded-full px-3 py-1.5 text-right text-sm text-ink placeholder:text-mute/60 outline-none focus:border-ink"
+              :aria-label="`Budget comune ${r.name}`"
+              class="w-24 bg-paper rounded-full px-4 py-2 text-right text-[14px] text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink"
               @input="bozzaComune[r.id] = ($event.target as HTMLInputElement).value"
               @change="salvaBudget(r.id, null, bozzaComune[r.id])" />
           </div>
-          <div class="flex justify-between text-sm">
+          <div class="flex justify-between text-[13px] mt-3">
             <span class="text-mute">Speso €{{ f2(r.speso) }}</span>
             <span v-if="r.budget !== null" class="flex items-center gap-1.5">
               <span v-if="r.budget - r.speso < 0" class="h-2 w-2 rounded-full bg-over" />
               {{ r.budget - r.speso < 0 ? 'Oltre di' : 'Resta' }} €{{ f2(Math.abs(r.budget - r.speso)) }}
             </span>
           </div>
-          <div v-if="r.budget !== null && r.budget > 0" class="h-2 bg-sand/60 rounded-full overflow-hidden">
+          <div v-if="r.budget !== null && r.budget > 0" class="mt-2 h-2.5 bg-paper rounded-full overflow-hidden">
             <div class="h-full rounded-full" :class="r.speso > r.budget ? 'bg-over' : 'bg-ink'"
               :style="{ width: Math.min(100, (r.speso / r.budget) * 100) + '%' }" />
           </div>
         </div>
       </section>
 
-      <p v-if="errore" class="px-5 text-ink text-sm flex items-center gap-2">
+      <p v-if="errore" class="text-[14px] flex items-center gap-2 px-3 py-3">
         <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
       </p>
     </div>
@@ -88,6 +94,7 @@ const { household, members, loading, loadHousehold } = useHousehold()
 const { percentualeAllaData } = useSaldo()
 
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const pad = (n: number) => String(n).padStart(2, '0')
 
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
 const now = new Date()
@@ -112,12 +119,8 @@ const budgetRows = ref<any[]>([])
 const bozzaMio = reactive<Record<string, string>>({})
 const bozzaComune = reactive<Record<string, string>>({})
 
-const speseDelMese = computed(() =>
-  spese.value.filter(s => {
-    const d = new Date(s.data)
-    return d.getMonth() === viewMonth.value && d.getFullYear() === viewYear.value
-  })
-)
+// le spese caricate sono già solo quelle del mese visualizzato
+const speseDelMese = computed(() => spese.value)
 
 const budgetDi = (catId: string, userId: string | null) => {
   const r = budgetRows.value.find(b => b.categoria_id === catId && (userId ? b.user_id === userId : b.user_id === null))
@@ -162,11 +165,6 @@ async function carica() {
     .eq('household_id', hid) as any
   categorie.value = (cats || []).filter((c: any) => c.type === 'spesa' && !c.is_hidden)
 
-  const { data: s } = await supabase.from('spese')
-    .select('id, data, importo, categoria_id, ambito, pagatore_tipo, chi_paga')
-    .eq('household_id', hid) as any
-  spese.value = s || []
-
   const { data: p } = await (supabase as any).from('divisione_percentuali')
     .select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid)
   percentuali.value = p || []
@@ -182,13 +180,30 @@ async function carica() {
   }
 }
 
+// solo le spese del mese visualizzato (Supabase taglia a 1000 righe per richiesta)
+async function caricaSpese() {
+  if (!household.value) return
+  const da = `${viewYear.value}-${pad(viewMonth.value + 1)}-01`
+  const a = viewMonth.value === 11
+    ? `${viewYear.value + 1}-01-01`
+    : `${viewYear.value}-${pad(viewMonth.value + 2)}-01`
+  const { data: s, error } = await supabase.from('spese')
+    .select('id, data, importo, categoria_id, ambito, pagatore_tipo, chi_paga')
+    .eq('household_id', household.value.id)
+    .gte('data', da).lt('data', a) as any
+  if (error) { errore.value = error.message; return }
+  spese.value = s || []
+}
+
 onMounted(async () => {
   await loadHousehold()
   const { data: { session } } = await supabase.auth.getSession()
   mioId.value = session?.user?.id || ''
-  await carica()
+  await Promise.all([carica(), caricaSpese()])
   pronto.value = true
 })
+
+watch([viewMonth, viewYear], () => { if (pronto.value) caricaSpese() })
 
 // userId null = budget comune. Valore vuoto = rimuove il budget.
 async function salvaBudget(categoriaId: string, userId: string | null, valore: string | undefined) {
