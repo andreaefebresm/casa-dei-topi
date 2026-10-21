@@ -2,7 +2,7 @@
   <div class="min-h-screen app-bg text-ink font-sans pb-40">
     <div class="flex flex-col gap-[3px] px-2 pt-4">
 
-        <AppHeader title="Impostazioni" indietro="/" :avatar="false" />
+      <AppHeader title="Impostazioni" indietro="/" :avatar="false" />
 
       <!-- profilo -->
       <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
@@ -47,6 +47,7 @@
         </button>
       </section>
 
+      <!-- budget -->
       <NuxtLink to="/budget" class="bg-card rounded-[28px] px-5 py-5 flex items-center gap-4">
         <div class="flex-1 min-w-0">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget</div>
@@ -56,6 +57,48 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </span>
       </NuxtLink>
+
+      <!-- tasse e risparmio -->
+      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Tasse e risparmio</div>
+        <p class="text-mute text-[14px]">
+          Serve a calcolare quanto puoi spendere davvero. L'IVA e una parte dell'imponibile non sono soldi tuoi.
+        </p>
+
+        <div>
+          <label for="im-imposte" class="text-mute text-[13px] block mb-2">Imposte sull'imponibile (IRPEF + INPS), in %</label>
+          <input id="im-imposte" v-model="impostePct" type="text" inputmode="decimal" placeholder="es. 25"
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+          <p class="text-mute text-[13px] mt-2">Chiedi a Fiscozen la percentuale prevista per quest'anno.</p>
+        </div>
+
+        <div>
+          <label for="im-risp" class="text-mute text-[13px] block mb-2">Quanto vuoi mettere da parte ogni mese (€)</label>
+          <input id="im-risp" v-model="risparmioMese" type="text" inputmode="decimal" placeholder="es. 400"
+            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+        </div>
+
+        <p v-if="taxError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ taxError }}</p>
+        <p v-if="taxOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Salvato</p>
+        <button type="button" :disabled="loadingTax"
+          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          @click="salvaTasse">
+          {{ loadingTax ? 'Salvataggio…' : 'Salva' }}
+        </button>
+
+        <div v-if="fondo" class="border-t border-line pt-4 flex flex-col gap-2 text-[14px]">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-1">Fondo tasse</div>
+          <div class="flex justify-between"><span class="text-mute">IVA incassata</span><span>{{ eur(fondo.iva) }}</span></div>
+          <div class="flex justify-between"><span class="text-mute">Imposte accantonate</span><span>{{ eur(fondo.imposte) }}</span></div>
+          <div class="flex justify-between"><span class="text-mute">Pagato in Tasse</span><span>{{ eur(fondo.pagato) }}</span></div>
+          <div class="flex justify-between items-center border-t border-line pt-3 mt-1">
+            <span>Fondo</span>
+            <span class="font-display text-[22px]">{{ eur(fondo.iva + fondo.imposte - fondo.pagato) }}</span>
+          </div>
+          <p v-if="fondo.iva === 0" class="text-mute text-[13px]">Nessuna entrata ha l'IVA indicata: il Fondo non è affidabile.</p>
+          <p class="text-mute text-[13px]">Calcolato su tutte le tue entrate registrate. Se è negativo, hai pagato più di quanto avevi messo da parte.</p>
+        </div>
+      </section>
 
       <!-- come gestite le spese -->
       <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5 flex flex-col gap-5">
@@ -245,6 +288,7 @@ const { suggerisciPercentuale, getPercentualeEffettiva, salvaPercentuale, getRed
 // data locale (toISOString darebbe la data UTC)
 const oggi = () => new Date().toLocaleDateString('sv-SE')
 const parseNum = (v: string) => parseFloat(v.replace(',', '.').replace(/[^0-9.]/g, ''))
+const eur = (n: number) => `${n < 0 ? '−' : ''}€${Math.abs(n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const session = ref<any>(null)
 const mioDisplayName = ref('')
@@ -279,6 +323,14 @@ const categorieSpesa = ref<any[]>([])
 const categoriaOverride = ref('')
 const percCategoria = ref(50)
 const percOverride = ref('')
+
+// tasse e risparmio
+const impostePct = ref('')
+const risparmioMese = ref('')
+const taxOk = ref(false)
+const taxError = ref('')
+const loadingTax = ref(false)
+const fondo = ref<{ iva: number; imposte: number; pagato: number } | null>(null)
 
 const codice = ref('')
 const copiato = ref(false)
@@ -317,13 +369,84 @@ async function caricaPercCategoria() {
   percCategoria.value = p ?? 50
 }
 
+// ---- tasse e risparmio ----
+// Supabase restituisce al massimo 1000 righe per richiesta
+async function leggiPagine(costruisci: (da: number, a: number) => any): Promise<any[]> {
+  const righe: any[] = []
+  for (let da = 0; ; da += 1000) {
+    const { data, error } = await costruisci(da, da + 999)
+    if (error || !data) break
+    righe.push(...data)
+    if (data.length < 1000) break
+  }
+  return righe
+}
+
+async function calcolaFondo() {
+  const hid = household.value?.id
+  if (!hid || !miaId.value) return
+  const pct = parseNum(impostePct.value) || 0
+
+  const g = await leggiPagine((da, a) => (supabase as any).from('guadagni')
+    .select('id, importo, iva').eq('household_id', hid).eq('chi_guadagna', miaId.value)
+    .order('id').range(da, a))
+
+  let iva = 0, imponibile = 0
+  for (const r of g) {
+    const i = Number(r.iva) || 0
+    iva += i
+    imponibile += Number(r.importo) - i
+  }
+
+  const cat = categorieSpesa.value.find((c: any) => c.name === 'Tasse')
+  let pagato = 0
+  if (cat) {
+    const s = await leggiPagine((da, a) => (supabase as any).from('spese')
+      .select('id, importo').eq('household_id', hid).eq('chi_paga', miaId.value)
+      .eq('categoria_id', cat.id).order('id').range(da, a))
+    pagato = s.reduce((t: number, r: any) => t + Number(r.importo), 0)
+  }
+
+  fondo.value = { iva, imposte: imponibile * (pct / 100), pagato }
+}
+
+async function caricaTasse() {
+  if (!household.value || !miaId.value) return
+  const { data: me } = await (supabase as any).from('household_members')
+    .select('accantonamento_pct, risparmio_mensile')
+    .eq('household_id', household.value.id).eq('user_id', miaId.value).maybeSingle()
+  impostePct.value = me?.accantonamento_pct != null ? String(me.accantonamento_pct).replace('.', ',') : ''
+  risparmioMese.value = me?.risparmio_mensile != null ? String(me.risparmio_mensile).replace('.', ',') : ''
+  await calcolaFondo()
+}
+
+async function salvaTasse() {
+  taxError.value = ''
+  taxOk.value = false
+  const pct = impostePct.value.trim() === '' ? null : parseNum(impostePct.value)
+  const risp = risparmioMese.value.trim() === '' ? null : parseNum(risparmioMese.value)
+  if ((pct !== null && (isNaN(pct) || pct < 0 || pct > 100)) || (risp !== null && (isNaN(risp) || risp < 0))) {
+    taxError.value = 'Controlla i valori: la percentuale va da 0 a 100'
+    return
+  }
+  loadingTax.value = true
+  const { data, error } = await (supabase as any).from('household_members')
+    .update({ accantonamento_pct: pct, risparmio_mensile: risp })
+    .eq('household_id', household.value.id).eq('user_id', miaId.value)
+    .select('user_id')
+  loadingTax.value = false
+  if (error) { taxError.value = error.message; return }
+  if (!data?.length) { taxError.value = 'Non sono riuscita a salvare'; return }
+  taxOk.value = true
+  await calcolaFondo()
+}
+
 onMounted(async () => {
   await loadHousehold()
   const { data: { session: s } } = await supabase.auth.getSession()
   session.value = s
   const me = members.value.find(m => m.user_id === s?.user?.id)
   mioDisplayName.value = me?.display_name || ''
-  useState<string>('mioNome', () => '').value = mioDisplayName.value
   nomeHousehold.value = household.value?.name || ''
 
   const { data: cats } = await (supabase as any)
@@ -336,6 +459,7 @@ onMounted(async () => {
 
   await caricaRedditi()
   await caricaPercAttuale()
+  await caricaTasse()
 })
 
 async function salvaImpostazioneHousehold(campi: Record<string, any>) {
@@ -403,6 +527,7 @@ async function aggiornaDisplayName() {
     displayNameError.value = error.message
   } else {
     mioDisplayName.value = nuovoDisplayName.value.trim()
+    useState<string>('mioNome', () => '').value = mioDisplayName.value
     nuovoDisplayName.value = ''
     displayNameOk.value = true
     await loadHousehold()

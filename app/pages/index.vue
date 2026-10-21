@@ -36,6 +36,21 @@
         <p class="mt-4 text-[14px]">
           Speso {{ eur0(totaleSpeso) }}<template v-if="haBudget"> su {{ eur0(budgetTot) }}</template>
         </p>
+        <p v-if="totaleAParte > 0" class="mt-1 text-[13px] text-mute">
+          A parte (tasse e risparmio): {{ eur0(totaleAParte) }}
+        </p>
+      </section>
+
+      <!-- nessun budget -->
+      <section v-if="!haBudget" class="bg-card rounded-[28px] p-5 flex items-center gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget</div>
+          <p class="text-mute text-[14px] mt-2">Con un budget vedi quanto ti resta, non solo quanto hai speso.</p>
+        </div>
+        <NuxtLink to="/budget"
+          class="h-11 px-5 rounded-full bg-ink text-paper text-[13px] uppercase tracking-[0.08em] flex items-center shrink-0">
+          Imposta
+        </NuxtLink>
       </section>
 
       <!-- ritmo -->
@@ -50,9 +65,9 @@
         <p class="mt-3 text-[13px] text-mute">{{ ritmoTesto }}</p>
       </section>
 
-      <!-- come si divide -->
+      <!-- chi ha messo quanto -->
       <section v-if="modo === 'noi' && members.length > 1" class="bg-card rounded-[28px] p-5">
-        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Come si divide</div>
+        <div class="font-label text-[13px] uppercase tracking-[0.04em]">Chi ha messo quanto</div>
         <div v-if="totaleCondiviso > 0" class="mt-5">
           <div class="flex gap-[3px] h-7 text-[13px]">
             <div v-for="(p, i) in pagatori" :key="p.id"
@@ -159,9 +174,6 @@ const percentuali = ref<any[]>([])
 const speseMese = ref<any[]>([])
 const recenti = ref<any[]>([])
 
-const nomeMio = computed(() => members.value.find((m: any) => m.user_id === mioId.value)?.display_name || '')
-const iniziale = computed(() => (nomeMio.value || '?').charAt(0).toUpperCase())
-
 function cambiaModo(m: Modo) {
   modo.value = m
   try { localStorage.setItem('homeModo', m) } catch { /* ignora */ }
@@ -195,15 +207,27 @@ const spesoPerCategoria = computed(() => {
   return m
 })
 
+// categorie fuori dal Residuo (tasse, risparmio): contano come spese altrove, non qui
+const fuoriResiduo = computed(() =>
+  new Set(categorie.value.filter((c: any) => c.escludi_residuo).map((c: any) => c.id as string)))
+
 const totaleSpeso = computed(() => {
   let t = 0
-  spesoPerCategoria.value.forEach(v => { t += v })
+  spesoPerCategoria.value.forEach((v, k) => { if (!fuoriResiduo.value.has(k)) t += v })
+  return t
+})
+
+const totaleAParte = computed(() => {
+  let t = 0
+  spesoPerCategoria.value.forEach((v, k) => { if (fuoriResiduo.value.has(k)) t += v })
   return t
 })
 
 const budgetTot = computed(() => {
   const uid = modo.value === 'io' ? mioId.value : null
-  return categorie.value.reduce((a: number, c: any) => a + (budgetDi(c.id, uid) ?? 0), 0)
+  return categorie.value
+    .filter((c: any) => !c.escludi_residuo)
+    .reduce((a: number, c: any) => a + (budgetDi(c.id, uid) ?? 0), 0)
 })
 const haBudget = computed(() => budgetTot.value > 0)
 const residuo = computed(() => budgetTot.value - totaleSpeso.value)
@@ -221,7 +245,7 @@ const ritmoTesto = computed(() =>
   `Speso ${Math.round(pctSpesoReale.value)}% del budget` +
   (pctTempo.value !== null ? ` · mese trascorso ${Math.round(pctTempo.value)}%` : ''))
 
-// ---------- come si divide (solo Noi) ----------
+// ---------- chi ha messo quanto (solo Noi, solo spese condivise) ----------
 const totaleCondiviso = computed(() =>
   speseMese.value.filter((s: any) => s.ambito === 'condivisa').reduce((a: number, s: any) => a + Number(s.importo), 0))
 
@@ -318,7 +342,8 @@ function apriCategoria(id: string) {
   const mese = `${viewYear.value}-${pad(viewMonth.value + 1)}`
   const base: Record<string, string> = id === 'none' || id === 'altro' ? { mese } : { categoria: id, mese }
   if (modo.value === 'noi') base.ambito = 'condivisa'
-  router.push({ path: '/transazioni', query: base })}
+  router.push({ path: '/transazioni', query: base })
+}
 
 // ---------- ultime spese ----------
 function etichettaData(d: string): string {
@@ -353,7 +378,13 @@ const ultime = computed(() =>
 async function caricaFissi() {
   if (!household.value) return
   const hid = household.value.id
-  const { data: cats } = await supabase.from('categories').select('id, name, icon, type, is_hidden').eq('household_id', hid)
+  let { data: cats, error: errCats } = await supabase.from('categories')
+    .select('id, name, icon, type, is_hidden, escludi_residuo').eq('household_id', hid)
+  if (errCats) {
+    // colonna escludi_residuo non ancora creata: si riprova senza
+    ;({ data: cats } = await supabase.from('categories')
+      .select('id, name, icon, type, is_hidden').eq('household_id', hid))
+  }
   categorie.value = (cats || []).filter((c: any) => c.type === 'spesa' && !c.is_hidden)
   const { data: b } = await supabase.from('budget').select('*').eq('household_id', hid)
   budgetRows.value = b || []

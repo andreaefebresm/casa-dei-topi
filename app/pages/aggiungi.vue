@@ -30,6 +30,19 @@
         </div>
       </section>
 
+      <!-- di cui IVA (solo entrate) -->
+      <section v-if="tipo === 'guadagno'" class="bg-card rounded-[28px] p-5">
+        <label for="ag-iva" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Di cui IVA</label>
+        <div class="flex items-center gap-2">
+          <input id="ag-iva" v-model="iva" type="text" inputmode="decimal" placeholder="0,00"
+            class="flex-1 min-w-0 bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+          <button type="button" class="h-[52px] shrink-0 rounded-full bg-paper px-5 text-[14px]" @click="calcolaIva22">22%</button>
+        </div>
+        <p class="mt-3 text-[13px] text-mute">
+          Se l'importo è quello della fattura con l'IVA inclusa, "22%" calcola la parte di IVA. Lascia vuoto se non c'è IVA (es. importi senza fattura).
+        </p>
+      </section>
+
       <!-- chi paga (solo se più di un membro) -->
       <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
@@ -116,6 +129,7 @@ const { members, household, loadHousehold } = useHousehold()
 
 const tipo = ref<'spesa' | 'guadagno'>('spesa')
 const importo = ref('')
+const iva = ref('')
 const pagatoreTipo = ref<'membro' | 'comune'>('membro')
 const chiPaga = ref('')
 const ambito = ref<'condivisa' | 'privata'>('condivisa')
@@ -129,7 +143,9 @@ const error = ref('')
 
 const categorie = ref<any[]>([])
 
-const mostraComune = computed(() => !!household.value?.has_conto_comune && ambito.value === 'condivisa')
+// "Comune" solo per le uscite condivise (non ha senso per le entrate)
+const mostraComune = computed(() =>
+  tipo.value === 'spesa' && !!household.value?.has_conto_comune && ambito.value === 'condivisa')
 
 const colonnePagatore = computed(() => mostraComune.value ? members.value.length + 1 : members.value.length)
 
@@ -154,6 +170,12 @@ onMounted(async () => {
 
 watch(tipo, () => {
   categoriaId.value = categorieFiltrate.value[0]?.id || ''
+  iva.value = ''
+  // passando a entrata, "Comune" non esiste: si torna su una persona
+  if (tipo.value === 'guadagno' && pagatoreTipo.value === 'comune') {
+    pagatoreTipo.value = 'membro'
+    chiPaga.value = members.value[0]?.user_id || ''
+  }
 })
 
 // "Comune" come pagatore ha senso solo sulle spese condivise: se si passa a privata
@@ -168,11 +190,26 @@ watch(ambito, (nuovo) => {
   }
 })
 
+// IVA contenuta in un importo lordo: importo × 22 / 122
+function calcolaIva22() {
+  const amt = parseFloat(importo.value.replace(',', '.').replace(/[^0-9.]/g, ''))
+  if (!amt || amt <= 0) { error.value = "Inserisci prima l'importo"; return }
+  error.value = ''
+  iva.value = (Math.round((amt * 22 / 122) * 100) / 100).toFixed(2).replace('.', ',')
+}
+
 async function submit() {
   const amt = parseFloat(importo.value.replace(',', '.').replace(/[^0-9.]/g, ''))
   if (!amt || amt <= 0) { error.value = 'Importo non valido'; return }
-  if (pagatoreTipo.value === 'membro' && !chiPaga.value) { error.value = 'Seleziona chi ha pagato'; return }
+  if (pagatoreTipo.value === 'membro' && !chiPaga.value) { error.value = tipo.value === 'guadagno' ? 'Seleziona chi ha guadagnato' : 'Seleziona chi ha pagato'; return }
   if (!categoriaId.value) { error.value = 'Seleziona una categoria'; return }
+
+  let ivaVal = 0
+  if (tipo.value === 'guadagno' && iva.value.trim() !== '') {
+    ivaVal = parseFloat(iva.value.replace(',', '.').replace(/[^0-9.]/g, ''))
+    if (isNaN(ivaVal) || ivaVal < 0) { error.value = 'IVA non valida'; return }
+    if (ivaVal > amt) { error.value = "L'IVA non può superare l'importo"; return }
+  }
 
   loading.value = true
   error.value = ''
@@ -207,6 +244,7 @@ async function submit() {
         household_id: household.value.id,
         data: data.value,
         importo: amt,
+        iva: ivaVal,
         categoria_id: categoriaId.value,
         chi_guadagna: chiPaga.value,
         descrizione: descrizione.value,
