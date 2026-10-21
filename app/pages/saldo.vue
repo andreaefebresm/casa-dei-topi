@@ -8,12 +8,7 @@
     <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
       <!-- intestazione -->
-      <div class="flex items-center justify-between pb-6">
-        <h1 class="font-display text-[32px] leading-none">Saldo</h1>
-        <button type="button" aria-label="Indietro" class="h-11 w-11 rounded-full bg-card flex items-center justify-center" @click="router.push('/altro')">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        </button>
-      </div>
+      <AppHeader title="Saldo" />
 
       <p v-if="members.length !== 2" class="bg-card rounded-[28px] p-5 text-[14px] text-mute">
         Il regolamento è disponibile per household da due persone.

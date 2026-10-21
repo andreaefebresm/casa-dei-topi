@@ -2,12 +2,7 @@
   <div class="min-h-screen app-bg text-ink font-sans pb-40">
     <div class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <div class="flex items-center justify-between pb-6">
-        <h1 class="font-display text-[32px] leading-none">Report</h1>
-        <button type="button" aria-label="Indietro" class="h-11 w-11 rounded-full bg-card flex items-center justify-center" @click="router.push('/altro')">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        </button>
-      </div>
+        <AppHeader title="Report" />
 
       <div v-if="loading" class="p-12 text-center font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
       <p v-else-if="!household" class="bg-card rounded-[28px] p-5 text-[14px] text-mute">Nessuna casa trovata.</p>

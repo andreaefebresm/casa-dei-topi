@@ -8,13 +8,7 @@
     <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
       <!-- intestazione -->
-      <div class="flex items-center justify-between pb-6">
-        <h1 class="font-display text-[32px] leading-none">Home</h1>
-        <NuxtLink to="/impostazioni" aria-label="Impostazioni"
-          class="h-11 w-11 rounded-full bg-avatar text-paper flex items-center justify-center text-[17px]">
-          {{ iniziale }}
-        </NuxtLink>
-      </div>
+      <AppHeader title="Home" />
 
       <!-- mese + Io/Noi -->
       <div class="flex items-center justify-between gap-3">

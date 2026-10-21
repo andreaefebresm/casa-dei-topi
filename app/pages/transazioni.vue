@@ -7,7 +7,7 @@
 
     <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <h1 class="font-display text-[32px] leading-none pb-6">Movimenti</h1>
+      <AppHeader title="Movimenti" />
 
       <!-- mese -->
       <div class="flex items-center justify-between">

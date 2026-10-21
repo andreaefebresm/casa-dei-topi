@@ -2,12 +2,7 @@
   <div class="min-h-screen app-bg text-ink font-sans pb-40">
     <div class="flex flex-col gap-[3px] px-2 pt-4">
 
-      <div class="flex items-center justify-between pb-6">
-        <h1 class="font-display text-[32px] leading-none">Impostazioni</h1>
-        <button type="button" aria-label="Indietro" class="h-11 w-11 rounded-full bg-card flex items-center justify-center" @click="router.push('/')">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        </button>
-      </div>
+        <AppHeader title="Impostazioni" indietro="/" :avatar="false" />
 
       <!-- profilo -->
       <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
@@ -51,6 +46,16 @@
           {{ loadingHousehold ? 'Salvataggio…' : 'Aggiorna nome household' }}
         </button>
       </section>
+
+      <NuxtLink to="/budget" class="bg-card rounded-[28px] px-5 py-5 flex items-center gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget</div>
+          <div class="text-mute text-[14px] mt-2">Quanto spendere per ogni categoria, tuo e comune</div>
+        </div>
+        <span class="h-10 w-10 rounded-full bg-paper flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </NuxtLink>
 
       <!-- come gestite le spese -->
       <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5 flex flex-col gap-5">
@@ -318,6 +323,7 @@ onMounted(async () => {
   session.value = s
   const me = members.value.find(m => m.user_id === s?.user?.id)
   mioDisplayName.value = me?.display_name || ''
+  useState<string>('mioNome', () => '').value = mioDisplayName.value
   nomeHousehold.value = household.value?.name || ''
 
   const { data: cats } = await (supabase as any)
