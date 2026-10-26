@@ -23,14 +23,14 @@
         </div>
         <div v-if="members.length > 1" class="flex gap-[3px]" role="group" aria-label="Vista">
           <button v-for="o in OPZIONI" :key="o.v" type="button" :aria-pressed="modo === o.v"
-            class="h-[54px] min-w-[54px] px-4 rounded-[20px] text-[15px]"
-            :class="modo === o.v ? 'bg-giallo text-black' : 'bg-card text-ink'"
+            class="h-[54px] min-w-[54px] px-4 rounded-lg text-[15px]"
+            :class="modo === o.v ? 'bg-primary text-primary-fg' : 'card text-ink'"
             @click="cambiaModo(o.v)">{{ o.l }}</button>
         </div>
       </div>
 
       <!-- residuo -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">{{ haBudget ? 'Residuo del mese' : 'Speso nel mese' }}</div>
         <div class="font-display leading-none mt-5 whitespace-nowrap" :class="grande.length > 9 ? 'text-[44px]' : 'text-[52px]'">{{ grande }}</div>
         <p class="mt-4 text-[14px]">
@@ -42,19 +42,19 @@
       </section>
 
       <!-- nessun budget -->
-      <section v-if="!haBudget" class="bg-card rounded-[28px] p-5 flex items-center gap-4">
+      <section v-if="!haBudget" class="card rounded-xl p-5 flex items-center gap-4">
         <div class="flex-1 min-w-0">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget</div>
           <p class="text-mute text-[14px] mt-2">Con un budget vedi quanto ti resta, non solo quanto hai speso.</p>
         </div>
         <NuxtLink to="/budget"
-          class="h-11 px-5 rounded-full bg-ink text-paper text-[13px] uppercase tracking-[0.08em] flex items-center shrink-0">
+          class="h-11 px-5 rounded-full bg-primary text-primary-fg text-[13px] uppercase tracking-[0.08em] flex items-center shrink-0">
           Imposta
         </NuxtLink>
       </section>
 
       <!-- ritmo -->
-      <section v-if="haBudget" class="bg-card rounded-[28px] p-5">
+      <section v-if="haBudget" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Ritmo</div>
         <div class="relative mt-5 h-6 rounded-full bg-paper" role="img" :aria-label="ritmoTesto">
           <div class="absolute inset-y-0 left-0 rounded-full bg-over" :style="{ width: pctSpeso + '%' }" />
@@ -66,7 +66,7 @@
       </section>
 
       <!-- chi ha messo quanto -->
-      <section v-if="modo === 'noi' && members.length > 1" class="bg-card rounded-[28px] p-5">
+      <section v-if="modo === 'noi' && members.length > 1" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Chi ha messo quanto</div>
         <div v-if="totaleCondiviso > 0" class="mt-5">
           <div class="flex gap-[3px] h-7 text-[13px]">
@@ -87,7 +87,7 @@
       </section>
 
       <!-- dove vanno i soldi -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Dove vanno i soldi</div>
         <p v-if="bolle.length === 0" class="mt-4 text-[14px] text-mute">Nessuna spesa questo mese.</p>
         <template v-else>
@@ -109,7 +109,7 @@
       </section>
 
       <!-- ultime spese -->
-      <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+      <section class="card rounded-xl px-5 pt-5 pb-2">
         <div class="flex items-center justify-between">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Ultime spese</div>
           <NuxtLink to="/transazioni" class="text-[13px] underline underline-offset-4">Tutte</NuxtLink>

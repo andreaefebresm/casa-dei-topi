@@ -1,79 +1,146 @@
+@import '@fontsource-variable/inter';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Messapia';
-  src: url('/fonts/Messapia-Regular.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Messapia';
-  src: url('/fonts/Messapia-Bold.woff') format('woff');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Absans';
-  src: url('/fonts/Absans-Regular.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
-  --font-display: 'Absans', system-ui, sans-serif;
-  --font-label: 'Absans', system-ui, sans-serif;
-  --font-sans: 'Absans', system-ui, sans-serif;
+  --font-display: 'Inter Variable', system-ui, sans-serif;
+  --font-label: 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
 }
 
 body {
-  font-synthesis: style; /* niente grassetto finto: Absans ha solo Regular */
-  background: rgb(var(--paper));
+  background: rgb(var(--background));
+  color: rgb(var(--fg));
+  font-variant-numeric: tabular-nums; /* cifre della stessa larghezza: gli importi si allineano */
+  -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+
+/* ---------------- CHIARO ---------------- */
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --paper: 255 255 255;   --card: 243 242 237;   --ink: 0 0 0;
-  --mute: 102 101 95;     --line: 225 224 217;
-  --nav: 30 30 30;        --navfg: 255 255 255;  --solid: 255 255 255;
+
+  /* token di ruolo */
+  --background: 250 250 250;      /* zinc-50 */
+  --surface: 255 255 255;
+  --surface-muted: 244 244 245;   /* zinc-100 */
+  --border: 228 228 231;          /* zinc-200 */
+  --fg: 24 24 27;                 /* zinc-900 */
+  --fg-muted: 113 113 122;        /* zinc-500 */
+  --primary: 24 24 27;
+  --primary-fg: 255 255 255;
+  --secondary: 244 244 245;
+  --secondary-fg: 24 24 27;
+  --success: 5 150 105;           /* emerald-600 */
+  --warning: 217 119 6;           /* amber-600 */
+  --danger: 220 38 38;            /* red-600 */
   --shadow: 0 0 0;
-  --sand: 206 205 196;    --sand-hi: 235 234 228;  --over: 236 98 45;  --over-hi: 244 147 108;
-  --entrate: 42 120 214;  --uscite: 235 104 52;
-  --condivisa: 27 175 122; --privata: 74 58 167;
-  --giallo: 225 226 178;  --avatar: 70 62 161;
-  --io: 194 198 106;      --partner: 233 187 232;
-  --cat1: 184 176 171;    --cat2: 218 171 153;   --cat3: 237 215 165;
-  --cat4: 212 225 239;    --cat5: 193 192 177;
+
+  /* colori di dati (grafici, categorie) */
+  --sand: 212 212 216;            /* zinc-300: piste delle barre */
+  --over-hi: 248 113 113;
+  --entrate: 37 99 235;           /* blue-600 */
+  --uscite: 234 88 12;            /* orange-600 */
+  --condivisa: 5 150 105;
+  --privata: 124 58 237;          /* violet-600 */
+  --io: 129 140 248;              /* indigo-400 */
+  --partner: 244 114 182;         /* pink-400 */
+  --cat1: 148 163 184;            /* slate-400 */
+  --cat2: 56 189 248;             /* sky-400 */
+  --cat3: 52 211 153;             /* emerald-400 */
+  --cat4: 251 191 36;             /* amber-400 */
+  --cat5: 167 139 250;            /* violet-400 */
+
+  /* alias dei vecchi nomi */
+  --paper: var(--surface-muted);
+  --card: var(--surface);
+  --ink: var(--fg);
+  --mute: var(--fg-muted);
+  --line: var(--border);
+  --nav: var(--primary);
+  --navfg: var(--primary-fg);
+  --solid: var(--primary-fg);
+  --over: var(--danger);
+  --avatar: var(--primary);
+  --giallo: 212 212 216;          /* provvisorio: vedi sostituzioni "bg-giallo text-black" */
 }
+
+/* ---------------- SCURO ---------------- */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: 20 20 19;      --card: 32 32 30;      --ink: 243 242 237;
-  --mute: 168 166 158;    --line: 47 46 43;
-  --nav: 58 58 54;        --navfg: 243 242 237;  --solid: 20 20 19;
+
+  --background: 9 9 11;           /* zinc-950 */
+  --surface: 24 24 27;            /* zinc-900 */
+  --surface-muted: 39 39 42;      /* zinc-800 */
+  --border: 46 46 51;
+  --fg: 250 250 250;
+  --fg-muted: 161 161 170;        /* zinc-400 */
+  --primary: 250 250 250;
+  --primary-fg: 24 24 27;
+  --secondary: 39 39 42;
+  --secondary-fg: 250 250 250;
+  --success: 52 211 153;
+  --warning: 251 191 36;
+  --danger: 248 113 113;          /* red-400 */
   --shadow: 0 0 0;
-  --sand: 74 74 69;       --sand-hi: 58 58 54;   --over: 236 98 45;  --over-hi: 244 147 108;
-  --entrate: 57 135 229;  --uscite: 217 89 38;
-  --condivisa: 25 158 112; --privata: 144 133 233;
-  --giallo: 225 226 178;  --avatar: 143 134 230;
-  --io: 194 198 106;      --partner: 233 187 232;
-  --cat1: 184 176 171;    --cat2: 218 171 153;   --cat3: 237 215 165;
-  --cat4: 212 225 239;    --cat5: 193 192 177;
+
+  --sand: 63 63 70;               /* zinc-700 */
+  --over-hi: 252 165 165;
+  --entrate: 96 165 250;          /* blue-400 */
+  --uscite: 251 146 60;           /* orange-400 */
+  --condivisa: 52 211 153;
+  --privata: 167 139 250;
+  --io: 129 140 248;
+  --partner: 244 114 182;
+  --cat1: 148 163 184;
+  --cat2: 56 189 248;
+  --cat3: 52 211 153;
+  --cat4: 251 191 36;
+  --cat5: 167 139 250;
+
+  --paper: var(--surface-muted);
+  --card: var(--surface);
+  --ink: var(--fg);
+  --mute: var(--fg-muted);
+  --line: var(--border);
+  --nav: var(--primary);
+  --navfg: var(--primary-fg);
+  --solid: var(--primary-fg);
+  --over: var(--danger);
+  --avatar: var(--primary);
+  --giallo: 212 212 216;
 }
 
 @layer components {
-  /* tutto piatto: i nomi restano, così le pagine non cambiano */
-  .app-bg { background: rgb(var(--paper)); }
-  .hero-grad { background: rgb(var(--card)); }
-  .plus-grad { background: rgb(var(--ink)); } /* con text-solid: pillola a massimo contrasto in chiaro e scuro */
+  /* classi già usate nelle pagine */
+  .app-bg { background: rgb(var(--background)); }
+  .hero-grad { background: rgb(var(--surface)); }
+  .plus-grad { background: rgb(var(--primary)); } /* con text-solid */
   .grana { filter: url(#grana); }
   :root[data-theme='dark'] .grana { filter: url(#granaChiara); }
-}
+  .font-label { font-weight: 500; }
 
-/* niente ombre: specificità più alta, vince sulle utility */
-:root .shadow-float,
-:root .shadow-nav { box-shadow: none; }
+  /* componenti per le pagine nuove */
+  .card {
+    @apply rounded-xl border border-border bg-surface shadow-card;
+  }
+  .btn {
+    @apply inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-medium transition-opacity disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-primary-fg hover:opacity-90;
+  }
+  .btn-secondary {
+    @apply btn bg-secondary text-secondary-fg hover:opacity-80;
+  }
+  .field {
+    @apply w-full rounded-lg border border-border bg-surface px-3.5 py-3 text-fg outline-none placeholder:text-fg-muted focus:border-primary;
+  }
+}

@@ -4,6 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
+        // ---- token di ruolo (usa questi nelle pagine nuove) ----
+        background: 'rgb(var(--background) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        'surface-muted': 'rgb(var(--surface-muted) / <alpha-value>)',
+        border: 'rgb(var(--border) / <alpha-value>)',
+        fg: 'rgb(var(--fg) / <alpha-value>)',
+        'fg-muted': 'rgb(var(--fg-muted) / <alpha-value>)',
+        primary: 'rgb(var(--primary) / <alpha-value>)',
+        'primary-fg': 'rgb(var(--primary-fg) / <alpha-value>)',
+        secondary: 'rgb(var(--secondary) / <alpha-value>)',
+        'secondary-fg': 'rgb(var(--secondary-fg) / <alpha-value>)',
+        success: 'rgb(var(--success) / <alpha-value>)',
+        warning: 'rgb(var(--warning) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+
+        // ---- alias dei vecchi nomi (da eliminare man mano) ----
         paper: 'rgb(var(--paper) / <alpha-value>)',
         card: 'rgb(var(--card) / <alpha-value>)',
         ink: 'rgb(var(--ink) / <alpha-value>)',
@@ -29,13 +45,14 @@ export default {
         cat5: 'rgb(var(--cat5) / <alpha-value>)'
       },
       fontFamily: {
-        display: ['var(--font-display)', 'Georgia', 'serif'],
-        label: ['var(--font-label)', 'ui-monospace', 'monospace'],
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        label: ['var(--font-label)', 'system-ui', 'sans-serif'],
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif']
       },
       boxShadow: {
+        card: '0 1px 2px 0 rgb(var(--shadow) / .06), 0 1px 3px 0 rgb(var(--shadow) / .04)',
         float: '0 10px 30px -12px rgb(var(--shadow) / .28), 0 2px 6px -2px rgb(var(--shadow) / .12)',
-        nav: '0 14px 34px -10px rgb(var(--shadow) / .55)'
+        nav: '0 14px 34px -10px rgb(var(--shadow) / .45)'
       }
     },
   },

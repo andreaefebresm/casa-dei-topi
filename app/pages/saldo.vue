@@ -10,14 +10,14 @@
       <!-- intestazione -->
       <AppHeader title="Saldo" />
 
-      <p v-if="members.length !== 2" class="bg-card rounded-[28px] p-5 text-[14px] text-mute">
+      <p v-if="members.length !== 2" class="card rounded-xl p-5 text-[14px] text-mute">
         Il regolamento è disponibile per household da due persone.
       </p>
 
       <template v-else>
 
         <!-- saldo attuale -->
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Saldo attuale</div>
           <template v-if="debito">
             <div class="font-display text-[52px] leading-none mt-5 whitespace-nowrap">€{{ f2(debito.importo) }}</div>
@@ -29,29 +29,29 @@
         </section>
 
         <!-- registra pagamento -->
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Chi ha pagato</div>
           <div class="flex gap-2">
             <button v-for="m in members" :key="m.user_id" type="button"
-              :class="daUser === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="daUser === m.user_id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               class="rounded-full py-3 text-[14px] flex-1 truncate px-3" @click="daUser = m.user_id">{{ m.display_name }}</button>
           </div>
           <p class="text-mute text-[13px] mt-3">A {{ nomeAltro }}</p>
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <label for="sd-importo" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Importo</label>
           <input id="sd-importo" v-model="importo" type="text" inputmode="decimal" placeholder="0,00"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <label for="sd-data" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Data</label>
           <input id="sd-data" v-model="data" type="date"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <label for="sd-nota" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Nota (facoltativa)</label>
           <input id="sd-nota" v-model="nota" type="text" placeholder="es. bonifico"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
@@ -62,13 +62,13 @@
         </p>
 
         <button type="button" :disabled="salvando"
-          class="mt-3 mb-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="mt-3 mb-3 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="registra">
           {{ salvando ? 'Salvataggio…' : 'Registra pagamento' }}
         </button>
 
         <!-- storico -->
-        <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+        <section class="card rounded-xl px-5 pt-5 pb-2">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Storico regolamenti</div>
           <p v-if="regolamenti.length === 0" class="py-6 text-center text-[14px] text-mute">Nessun pagamento registrato</p>
           <div v-for="(r, i) in regolamenti" :key="r.id" class="flex items-center gap-3 py-3.5"

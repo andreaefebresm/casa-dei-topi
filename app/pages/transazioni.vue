@@ -23,14 +23,14 @@
       <!-- ricerca + filtri -->
       <div class="flex gap-[3px]">
         <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico" aria-label="Cerca in tutto lo storico"
-          class="h-[54px] min-w-0 flex-1 bg-card rounded-[20px] px-5 text-[15px] text-ink placeholder:text-mute outline-none" />
+          class="h-[54px] min-w-0 flex-1 card rounded-lg px-5 text-[15px] text-ink placeholder:text-mute outline-none" />
         <button type="button" :aria-expanded="filtriAperti"
-          class="h-[54px] px-5 rounded-[20px] text-[15px]"
-          :class="filtriAttivi ? 'bg-giallo text-black' : 'bg-card text-ink'"
+          class="h-[54px] px-5 rounded-lg text-[15px]"
+          :class="filtriAttivi ? 'bg-giallo text-black' : 'card text-ink'"
           @click="filtriAperti = !filtriAperti">Filtri</button>
       </div>
 
-      <section v-if="filtriAperti" class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section v-if="filtriAperti" class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="flex flex-wrap gap-2">
           <button v-for="o in opzioniTipo" :key="o.v" type="button"
             :class="fTipo === o.v ? 'bg-giallo text-black' : 'bg-paper text-ink'"
@@ -59,18 +59,18 @@
 
       <!-- totali -->
       <div class="grid grid-cols-2 gap-[3px]">
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Uscite</div>
           <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
         </section>
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Entrate</div>
           <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
         </section>
       </div>
 
       <!-- lista -->
-      <section class="bg-card rounded-[28px] px-5 py-2">
+      <section class="card rounded-xl px-5 py-2">
         <p v-if="errore" class="py-4 text-[14px] flex items-center gap-2">
           <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
         </p>
@@ -101,16 +101,16 @@
 
         <div class="flex justify-between items-center px-3 pb-3">
           <h2 class="font-display text-[28px] leading-none">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
-          <button type="button" class="h-11 px-5 rounded-full bg-card text-[14px]" @click="chiudi">Chiudi</button>
+          <button type="button" class="h-11 px-5 rounded-full card text-[14px]" @click="chiudi">Chiudi</button>
         </div>
 
-        <section class="bg-card rounded-[28px] p-5 flex items-center gap-2">
+        <section class="card rounded-xl p-5 flex items-center gap-2">
           <span class="font-display text-[32px] text-mute">€</span>
           <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
             class="bg-transparent text-ink font-display text-[44px] leading-none w-full outline-none" />
         </section>
 
-        <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5">
+        <section v-if="members.length > 1" class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
             {{ sel.kind === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
           </div>
@@ -124,7 +124,7 @@
           </div>
         </section>
 
-        <section v-if="sel.kind === 'spesa' && members.length > 1" class="bg-card rounded-[28px] p-5">
+        <section v-if="sel.kind === 'spesa' && members.length > 1" class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
           <div class="flex gap-2">
             <button type="button" :class="edit.ambito === 'condivisa' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
@@ -137,7 +137,7 @@
           </p>
         </section>
 
-        <section v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1" class="bg-card rounded-[28px] p-5">
+        <section v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1" class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
           <div class="flex flex-wrap gap-2">
             <button v-for="m in members" :key="m.user_id" type="button"
@@ -146,7 +146,7 @@
           </div>
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
           <div class="flex flex-wrap gap-2">
             <button v-for="c in categorieEdit" :key="c.id" type="button"
@@ -155,13 +155,13 @@
           </div>
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-desc">Descrizione</label>
           <input id="mv-desc" v-model="edit.descrizione" type="text"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-data">Data</label>
           <input id="mv-data" v-model="edit.data" type="date"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
@@ -172,11 +172,11 @@
         </p>
 
         <button type="button" :disabled="salvando"
-          class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40" @click="salva">
+          class="mt-3 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40" @click="salva">
           {{ salvando ? 'Salvataggio…' : 'Salva modifiche' }}
         </button>
 
-        <button v-if="puoRivelare" type="button" class="h-14 rounded-full bg-card text-ink text-[14px]" @click="rivela">
+        <button v-if="puoRivelare" type="button" class="h-14 rounded-full card text-ink text-[14px]" @click="rivela">
           Rivela al partner (irreversibile)
         </button>
 

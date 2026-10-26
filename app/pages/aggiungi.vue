@@ -5,7 +5,7 @@
       <!-- intestazione -->
       <div class="flex items-center justify-between pb-6">
         <h1 class="font-display text-[32px] leading-none">Aggiungi</h1>
-        <button type="button" aria-label="Chiudi" class="h-11 w-11 rounded-full bg-card flex items-center justify-center" @click="router.push('/')">
+        <button type="button" aria-label="Chiudi" class="h-11 w-11 rounded-full card flex items-center justify-center" @click="router.push('/')">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
@@ -13,15 +13,15 @@
       <!-- tipo -->
       <div class="grid grid-cols-2 gap-[3px]" role="group" aria-label="Tipo">
         <button type="button" :aria-pressed="tipo === 'spesa'"
-          :class="tipo === 'spesa' ? 'bg-giallo text-black' : 'bg-card text-ink'"
-          class="h-[54px] rounded-[20px] text-[15px]" @click="tipo = 'spesa'">Uscita</button>
+          :class="tipo === 'spesa' ? 'bg-primary text-primary-fg' : 'card text-ink'"
+          class="h-[54px] rounded-lg text-[15px]" @click="tipo = 'spesa'">Uscita</button>
         <button type="button" :aria-pressed="tipo === 'guadagno'"
-          :class="tipo === 'guadagno' ? 'bg-giallo text-black' : 'bg-card text-ink'"
-          class="h-[54px] rounded-[20px] text-[15px]" @click="tipo = 'guadagno'">Entrata</button>
+          :class="tipo === 'guadagno' ? 'bg-primary text-primary-fg' : 'card text-ink'"
+          class="h-[54px] rounded-lg text-[15px]" @click="tipo = 'guadagno'">Entrata</button>
       </div>
 
       <!-- importo -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <label for="ag-importo" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-4">Importo</label>
         <div class="flex items-center gap-2">
           <span class="font-display text-[36px] text-mute">€</span>
@@ -31,7 +31,7 @@
       </section>
 
       <!-- di cui IVA (solo entrate) -->
-      <section v-if="tipo === 'guadagno'" class="bg-card rounded-[28px] p-5">
+      <section v-if="tipo === 'guadagno'" class="card rounded-xl p-5">
         <label for="ag-iva" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Di cui IVA</label>
         <div class="flex items-center gap-2">
           <input id="ag-iva" v-model="iva" type="text" inputmode="decimal" placeholder="0,00"
@@ -44,64 +44,64 @@
       </section>
 
       <!-- chi paga (solo se più di un membro) -->
-      <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5">
+      <section v-if="members.length > 1" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
           {{ tipo === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
         </div>
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${colonnePagatore}, minmax(0, 1fr))` }">
           <button v-for="m in members" :key="m.user_id" type="button"
-            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full py-3 text-[14px] truncate px-3"
             @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.display_name }}</button>
           <button v-if="mostraComune" type="button"
-            :class="pagatoreTipo === 'comune' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            :class="pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full py-3 text-[14px]"
             @click="pagatoreTipo = 'comune'; chiPaga = ''">Comune</button>
         </div>
       </section>
 
       <!-- ambito (solo se più di un membro e tipo spesa) -->
-      <section v-if="tipo === 'spesa' && members.length > 1" class="bg-card rounded-[28px] p-5">
+      <section v-if="tipo === 'spesa' && members.length > 1" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" :class="ambito === 'condivisa' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button type="button" :class="ambito === 'condivisa' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full py-3 text-[14px]" @click="ambito = 'condivisa'">Condivisa</button>
-          <button type="button" :class="ambito === 'privata' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button type="button" :class="ambito === 'privata' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full py-3 text-[14px]" @click="ambito = 'privata'">Privata</button>
         </div>
       </section>
 
       <!-- per chi (solo sulle spese private) -->
-      <section v-if="tipo === 'spesa' && ambito === 'privata' && members.length > 1" class="bg-card rounded-[28px] p-5">
+      <section v-if="tipo === 'spesa' && ambito === 'privata' && members.length > 1" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${members.length}, minmax(0, 1fr))` }">
           <button v-for="m in members" :key="m.user_id" type="button"
-            :class="perChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            :class="perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full py-3 text-[14px] truncate px-3"
             @click="perChi = m.user_id">{{ m.display_name }}</button>
         </div>
       </section>
 
       <!-- categoria -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
         <div class="flex flex-wrap gap-2">
           <button v-for="c in categorieFiltrate" :key="c.id" type="button"
-            :class="categoriaId === c.id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            :class="categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
             class="rounded-full px-4 py-2.5 text-[14px]"
             @click="categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
         </div>
       </section>
 
       <!-- descrizione -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <label for="ag-desc" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Descrizione</label>
         <input id="ag-desc" v-model="descrizione" type="text" placeholder="es. cena da Mario, stipendio…"
           class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
       </section>
 
       <!-- data -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <label for="ag-data" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Data</label>
         <input id="ag-data" v-model="data" type="date"
           class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
@@ -112,7 +112,7 @@
       </p>
 
       <button type="button" :disabled="loading"
-        class="mt-3 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+        class="mt-3 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
         @click="submit">
         {{ loading ? 'Salvataggio…' : tipo === 'guadagno' ? 'Aggiungi entrata' : 'Aggiungi spesa' }}
       </button>

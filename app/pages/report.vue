@@ -5,7 +5,7 @@
         <AppHeader title="Report" />
 
       <div v-if="loading" class="p-12 text-center font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
-      <p v-else-if="!household" class="bg-card rounded-[28px] p-5 text-[14px] text-mute">Nessuna casa trovata.</p>
+      <p v-else-if="!household" class="card rounded-xl p-5 text-[14px] text-mute">Nessuna casa trovata.</p>
 
       <template v-else>
         <!-- mese -->
@@ -22,22 +22,22 @@
         <!-- Io / Noi -->
         <div v-if="hasPartner" class="flex gap-[3px]">
           <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button"
-            class="flex-1 h-[54px] rounded-[20px] text-[14px] uppercase tracking-[0.04em]"
-            :class="vista === v ? 'bg-giallo text-black' : 'bg-card text-ink'"
+            class="flex-1 h-[54px] rounded-lg text-[14px] uppercase tracking-[0.04em]"
+            :class="vista === v ? 'bg-primary text-primary-fg' : 'card text-ink'"
             @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>
 
         <!-- intervallo -->
         <div class="flex gap-[3px]">
           <button v-for="r in [6, 12]" :key="r" type="button"
-            class="flex-1 h-[44px] rounded-[20px] text-[13px] uppercase tracking-[0.04em]"
-            :class="range === r ? 'bg-giallo text-black' : 'bg-card text-ink'"
+            class="flex-1 h-[44px] rounded-lg text-[13px] uppercase tracking-[0.04em]"
+            :class="range === r ? 'bg-primary text-primary-fg' : 'card text-ink'"
             @click="range = r">Ultimi {{ r }} mesi</button>
         </div>
 
         <!-- KPI Io -->
         <div v-if="vista === 'io'" class="grid grid-cols-3 gap-[3px]">
-          <div v-for="k in kpiIo" :key="k.label" class="bg-card rounded-[28px] px-4 py-4 min-w-0">
+          <div v-for="k in kpiIo" :key="k.label" class="card rounded-xl px-4 py-4 min-w-0">
             <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute">{{ k.label }}</div>
             <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ k.valore }}</div>
           </div>
@@ -45,18 +45,18 @@
 
         <!-- KPI Noi -->
         <div v-else class="grid grid-cols-3 gap-[3px]">
-          <div class="bg-card rounded-[28px] px-4 py-4 min-w-0" :class="quote.length ? '' : 'col-span-3'">
+          <div class="card rounded-xl px-4 py-4 min-w-0" :class="quote.length ? '' : 'col-span-3'">
             <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute">Condivisa</div>
             <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ eur(noiMese.condivisa) }}</div>
           </div>
-          <div v-for="q in quote" :key="q.id" class="bg-card rounded-[28px] px-4 py-4 min-w-0">
+          <div v-for="q in quote" :key="q.id" class="card rounded-xl px-4 py-4 min-w-0">
             <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute truncate">Quota {{ q.nome }}</div>
             <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ eur(q.valore) }}</div>
           </div>
         </div>
 
         <!-- serie temporale -->
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <h2 class="font-label text-[13px] uppercase tracking-[0.04em] mb-4">
             {{ vista === 'io' ? 'Entrate e uscite' : 'Spesa condivisa' }}
           </h2>
@@ -66,7 +66,7 @@
         </section>
 
         <!-- per categoria -->
-        <section class="bg-card rounded-[28px] p-5">
+        <section class="card rounded-xl p-5">
           <h2 class="font-label text-[13px] uppercase tracking-[0.04em] mb-4">Per categoria · {{ meseLabel }}</h2>
           <BarChartRows :serie="serieCat" :righe="righeCat" />
         </section>

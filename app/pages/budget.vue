@@ -22,14 +22,14 @@
         </div>
         <div v-if="members.length > 1" class="flex gap-[3px]" role="group" aria-label="Vista">
           <button v-for="o in OPZIONI" :key="o.v" type="button" :aria-pressed="modo === o.v"
-            class="h-[54px] min-w-[54px] px-4 rounded-[20px] text-[15px]"
-            :class="modo === o.v ? 'bg-giallo text-black' : 'bg-card text-ink'"
+            class="h-[54px] min-w-[54px] px-4 rounded-lg text-[15px]"
+            :class="modo === o.v ? 'bg-primary text-primary-fg' : 'card text-ink'"
             @click="cambiaModo(o.v)">{{ o.l }}</button>
         </div>
       </div>
 
       <!-- riepilogo -->
-      <section class="bg-card rounded-[28px] p-5">
+      <section class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">{{ modo === 'io' ? 'Il mio budget' : 'Budget comune' }}</div>
         <div class="font-display text-[44px] leading-none mt-5 whitespace-nowrap">{{ eur0(budgetTot) }}</div>
         <p class="mt-4 text-[14px]">
@@ -44,7 +44,7 @@
       </section>
 
       <!-- budget suggerito -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget suggerito</div>
         <p class="text-mute text-[14px]">
           {{ modo === 'io'
@@ -57,13 +57,13 @@
           <div class="flex flex-wrap gap-[3px]">
             <button v-for="c in categorieGuadagno" :key="c.id" type="button" :aria-pressed="entrateSel.includes(c.id)"
               class="rounded-full px-4 py-2 text-[14px]"
-              :class="entrateSel.includes(c.id) ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="entrateSel.includes(c.id) ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               @click="toggleEntrata(c.id)">{{ c.icon }} {{ c.name }}</button>
           </div>
         </div>
 
         <button type="button" :disabled="suggLoading"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="calcolaSuggerimento">
           {{ suggLoading ? 'Calcolo…' : sugg ? 'Ricalcola' : 'Calcola il mio budget' }}
         </button>
@@ -115,7 +115,7 @@
                 <div class="flex gap-[3px]">
                   <button type="button" class="flex-1 h-14 rounded-full bg-paper text-ink text-[14px] uppercase tracking-[0.08em]" @click="confermaApplica = false">Annulla</button>
                   <button type="button" :disabled="applicando"
-                    class="flex-1 h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+                    class="flex-1 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
                     @click="applicaSuggerimento">{{ applicando ? 'Salvo…' : 'Conferma' }}</button>
                 </div>
               </template>
@@ -125,7 +125,7 @@
       </section>
 
       <!-- categorie -->
-      <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+      <section class="card rounded-xl px-5 pt-5 pb-2">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Per categoria</div>
         <p v-if="righeMostrate.length === 0" class="py-6 text-center text-[14px] text-mute">Nessuna categoria con budget o spese questo mese</p>
 
@@ -160,7 +160,7 @@
       </section>
 
       <!-- tasse e risparmio -->
-      <section v-if="righeFuori.length" class="bg-card rounded-[28px] p-5">
+      <section v-if="righeFuori.length" class="card rounded-xl p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">A parte</div>
         <p class="text-mute text-[14px] mt-2">
           {{ righeFuori.join(' e ') }} non rientrano nel budget: si gestiscono con l'accantonamento e il risparmio mensile, in

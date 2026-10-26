@@ -5,7 +5,7 @@
       <AppHeader title="Impostazioni" indietro="/" :avatar="false" />
 
       <!-- profilo -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Il tuo profilo</div>
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-full bg-avatar text-paper flex items-center justify-center font-display text-[20px] shrink-0">
@@ -24,14 +24,14 @@
         <p v-if="displayNameOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Nome aggiornato</p>
         <p v-if="displayNameError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ displayNameError }}</p>
         <button type="button" :disabled="loadingDisplayName"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="aggiornaDisplayName">
           {{ loadingDisplayName ? 'Salvataggio…' : 'Aggiorna nome' }}
         </button>
       </section>
 
       <!-- household -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Household</div>
         <div>
           <label for="im-casa" class="text-mute text-[13px] block mb-2">Nome</label>
@@ -41,14 +41,14 @@
         <p v-if="householdOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Nome aggiornato</p>
         <p v-if="householdError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ householdError }}</p>
         <button type="button" :disabled="loadingHousehold"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="aggiornaHousehold">
           {{ loadingHousehold ? 'Salvataggio…' : 'Aggiorna nome household' }}
         </button>
       </section>
 
       <!-- budget -->
-      <NuxtLink to="/budget" class="bg-card rounded-[28px] px-5 py-5 flex items-center gap-4">
+      <NuxtLink to="/budget" class="card rounded-xl px-5 py-5 flex items-center gap-4">
         <div class="flex-1 min-w-0">
           <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget</div>
           <div class="text-mute text-[14px] mt-2">Quanto spendere per ogni categoria, tuo e comune</div>
@@ -59,7 +59,7 @@
       </NuxtLink>
 
       <!-- tasse e risparmio -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Tasse e risparmio</div>
         <p class="text-mute text-[14px]">
           Serve a calcolare quanto puoi spendere davvero. L'IVA e una parte dell'imponibile non sono soldi tuoi.
@@ -81,7 +81,7 @@
         <p v-if="taxError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ taxError }}</p>
         <p v-if="taxOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Salvato</p>
         <button type="button" :disabled="loadingTax"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="salvaTasse">
           {{ loadingTax ? 'Salvataggio…' : 'Salva' }}
         </button>
@@ -101,17 +101,17 @@
       </section>
 
       <!-- come gestite le spese -->
-      <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5 flex flex-col gap-5">
+      <section v-if="members.length > 1" class="card rounded-xl p-5 flex flex-col gap-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Come gestite le spese</div>
 
         <div>
           <div class="text-mute text-[13px] mb-2">Avete un conto in comune?</div>
           <div class="grid grid-cols-2 gap-[3px]">
             <button type="button"
-              :class="household?.has_conto_comune ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               class="rounded-full py-3 text-[14px]" @click="salvaImpostazioneHousehold({ has_conto_comune: true })">Sì</button>
             <button type="button"
-              :class="!household?.has_conto_comune ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="!household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               class="rounded-full py-3 text-[14px]" @click="salvaImpostazioneHousehold({ has_conto_comune: false })">No</button>
           </div>
         </div>
@@ -120,10 +120,10 @@
           <div class="text-mute text-[13px] mb-2">Spese private: il partner le vede?</div>
           <div class="grid grid-cols-2 gap-[3px]">
             <button type="button"
-              :class="household?.visibilita_spese_private === 'visibile' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="household?.visibilita_spese_private === 'visibile' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               class="rounded-full py-3 text-[14px]" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'visibile' })">Visibili</button>
             <button type="button"
-              :class="household?.visibilita_spese_private === 'nascosta' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :class="household?.visibilita_spese_private === 'nascosta' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
               class="rounded-full py-3 text-[14px]" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'nascosta' })">Nascoste</button>
           </div>
           <p class="text-mute text-[13px] mt-2">Vale per entrambi.</p>
@@ -132,7 +132,7 @@
       </section>
 
       <!-- reddito -->
-      <section v-if="members.length > 1" class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section v-if="members.length > 1" class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Reddito</div>
         <p class="text-mute text-[14px]">Visibile a entrambi. Serve solo a suggerire la percentuale di divisione.</p>
         <div v-if="partner" class="flex justify-between text-[14px]">
@@ -156,14 +156,14 @@
         <p v-if="redditoError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ redditoError }}</p>
         <p v-if="redditoOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Reddito salvato</p>
         <button type="button" :disabled="loadingReddito"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="salvaMioReddito">
           {{ loadingReddito ? 'Salvataggio…' : 'Salva reddito' }}
         </button>
       </section>
 
       <!-- divisione -->
-      <section v-if="members.length === 2" class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section v-if="members.length === 2" class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Divisione spese condivise</div>
         <div class="flex justify-between gap-3 text-[14px]">
           <span class="text-mute">In vigore ora</span>
@@ -190,7 +190,7 @@
         <p v-if="percError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ percError }}</p>
         <p v-if="percOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Percentuale salvata</p>
         <button type="button" :disabled="loadingPerc"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="salvaDivisione(null)">
           {{ loadingPerc ? 'Salvataggio…' : 'Salva divisione di default' }}
         </button>
@@ -216,7 +216,7 @@
       </section>
 
       <!-- membri -->
-      <section class="bg-card rounded-[28px] px-5 pt-5 pb-2">
+      <section class="card rounded-xl px-5 pt-5 pb-2">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Membri</div>
         <div v-for="(m, i) in members" :key="m.user_id" class="flex items-center justify-between py-3.5"
           :class="i < members.length - 1 ? 'border-b border-line' : ''">
@@ -231,7 +231,7 @@
       </section>
 
       <!-- invita -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Invita qualcuno</div>
         <p class="text-mute text-[14px]">Genera un codice da condividere. Valido 7 giorni.</p>
         <div v-if="codice" class="bg-paper rounded-2xl px-4 py-3.5 flex justify-between items-center">
@@ -239,7 +239,7 @@
           <button type="button" class="text-mute text-[14px] underline underline-offset-4" @click="copia">{{ copiato ? 'Copiato' : 'Copia' }}</button>
         </div>
         <button type="button" :disabled="loadingCodice"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="generaCodice">
           {{ loadingCodice ? 'Generazione…' : codice ? 'Genera nuovo codice' : 'Genera codice' }}
         </button>
@@ -248,7 +248,7 @@
       <ThemeSwitch />
 
       <!-- password -->
-      <section class="bg-card rounded-[28px] p-5 flex flex-col gap-4">
+      <section class="card rounded-xl p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Cambia password</div>
         <div>
           <label for="im-pw" class="text-mute text-[13px] block mb-2">Nuova password</label>
@@ -263,7 +263,7 @@
         <p v-if="passwordError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ passwordError }}</p>
         <p v-if="passwordOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink shrink-0" />Password aggiornata</p>
         <button type="button" :disabled="loadingPassword"
-          class="h-14 rounded-full bg-ink text-paper text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
+          class="h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
           @click="cambiaPassword">
           {{ loadingPassword ? 'Aggiornamento…' : 'Aggiorna password' }}
         </button>
