@@ -1,119 +1,124 @@
 <template>
-  <div class="min-h-screen app-bg text-ink font-sans pb-40">
-    <div class="flex flex-col gap-[3px] px-2 pt-4">
+  <div class="min-h-screen app-bg text-fg font-sans pb-40">
+    <div class="flex flex-col gap-3 px-3 pt-4">
 
       <!-- intestazione -->
-      <div class="flex items-center justify-between pb-6">
-        <h1 class="font-display text-[32px] leading-none">Aggiungi</h1>
-        <button type="button" aria-label="Chiudi" class="h-11 w-11 rounded-full card flex items-center justify-center" @click="router.push('/')">
+      <div class="flex items-center justify-between pb-3">
+        <h1 class="font-display text-[28px] font-semibold leading-none">Aggiungi</h1>
+        <button type="button" aria-label="Chiudi"
+          class="h-11 w-11 rounded-full bg-surface border border-border shadow-card flex items-center justify-center"
+          @click="router.push('/')">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
 
       <!-- tipo -->
-      <div class="grid grid-cols-2 gap-[3px]" role="group" aria-label="Tipo">
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="Tipo">
         <button type="button" :aria-pressed="tipo === 'spesa'"
-          :class="tipo === 'spesa' ? 'bg-primary text-primary-fg' : 'card text-ink'"
-          class="h-[54px] rounded-lg text-[15px]" @click="tipo = 'spesa'">Uscita</button>
+          :class="tipo === 'spesa' ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
+          class="h-12 rounded-lg text-[15px] font-medium" @click="tipo = 'spesa'">Uscita</button>
         <button type="button" :aria-pressed="tipo === 'guadagno'"
-          :class="tipo === 'guadagno' ? 'bg-primary text-primary-fg' : 'card text-ink'"
-          class="h-[54px] rounded-lg text-[15px]" @click="tipo = 'guadagno'">Entrata</button>
+          :class="tipo === 'guadagno' ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
+          class="h-12 rounded-lg text-[15px] font-medium" @click="tipo = 'guadagno'">Entrata</button>
       </div>
 
       <!-- importo -->
-      <section class="card rounded-xl p-5">
-        <label for="ag-importo" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-4">Importo</label>
+      <section class="card p-5">
+        <label for="ag-importo" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-3">Importo</label>
         <div class="flex items-center gap-2">
-          <span class="font-display text-[36px] text-mute">€</span>
+          <span class="font-display text-[32px] text-fg-muted">€</span>
           <input id="ag-importo" v-model="importo" type="text" inputmode="decimal" placeholder="0,00"
-            class="bg-transparent text-ink font-display text-[52px] leading-none w-full outline-none placeholder:text-mute/40" />
+            class="bg-transparent text-fg font-display text-[48px] leading-none w-full outline-none placeholder:text-fg-muted/40" />
+        </div>
+
+        <!-- IVA facoltativa (solo entrate) -->
+        <template v-if="tipo === 'guadagno'">
+          <button v-if="!mostraIva" type="button" class="mt-4 text-[14px] text-fg-muted underline underline-offset-4"
+            @click="mostraIva = true">+ IVA</button>
+          <div v-else class="mt-4">
+            <label for="ag-iva" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Di cui IVA</label>
+            <div class="flex items-center gap-2">
+              <input id="ag-iva" v-model="iva" type="text" inputmode="decimal" placeholder="0,00" class="field flex-1 min-w-0" />
+              <button type="button" class="btn-secondary shrink-0" @click="calcolaIva22">22%</button>
+            </div>
+            <p class="mt-2 text-[13px] text-fg-muted">
+              Se l'importo è quello lordo della fattura, "22%" calcola la parte di IVA. Lascia vuoto se non c'è IVA.
+            </p>
+          </div>
+        </template>
+      </section>
+
+      <!-- per chi è (solo uscite, solo se più di un membro) -->
+      <section v-if="tipo === 'spesa' && members.length > 1" class="card p-5">
+        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">Per chi è</div>
+        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${members.length + 1}, minmax(0, 1fr))` }">
+          <button type="button" :aria-pressed="perChi === 'condivisa'"
+            :class="perChi === 'condivisa' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium truncate px-2" @click="perChi = 'condivisa'">Condivisa</button>
+          <button v-for="m in membriOrdinati" :key="m.user_id" type="button" :aria-pressed="perChi === m.user_id"
+            :class="perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium truncate px-2"
+            @click="perChi = m.user_id">{{ m.user_id === miaId ? 'Per me' : 'Per ' + m.display_name }}</button>
         </div>
       </section>
 
-      <!-- di cui IVA (solo entrate) -->
-      <section v-if="tipo === 'guadagno'" class="card rounded-xl p-5">
-        <label for="ag-iva" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Di cui IVA</label>
-        <div class="flex items-center gap-2">
-          <input id="ag-iva" v-model="iva" type="text" inputmode="decimal" placeholder="0,00"
-            class="flex-1 min-w-0 bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
-          <button type="button" class="h-[52px] shrink-0 rounded-full bg-paper px-5 text-[14px]" @click="calcolaIva22">22%</button>
-        </div>
-        <p class="mt-3 text-[13px] text-mute">
-          Se l'importo è quello della fattura con l'IVA inclusa, "22%" calcola la parte di IVA. Lascia vuoto se non c'è IVA (es. importi senza fattura).
-        </p>
-      </section>
-
-      <!-- chi paga (solo se più di un membro) -->
-      <section v-if="members.length > 1" class="card rounded-xl p-5">
-        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
+      <!-- chi paga / chi ha guadagnato (solo se più di un membro) -->
+      <section v-if="members.length > 1" class="card p-5">
+        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">
           {{ tipo === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
         </div>
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${colonnePagatore}, minmax(0, 1fr))` }">
-          <button v-for="m in members" :key="m.user_id" type="button"
-            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-            class="rounded-full py-3 text-[14px] truncate px-3"
-            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.display_name }}</button>
-          <button v-if="mostraComune" type="button"
-            :class="pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-            class="rounded-full py-3 text-[14px]"
-            @click="pagatoreTipo = 'comune'; chiPaga = ''">Comune</button>
-        </div>
-      </section>
-
-      <!-- ambito (solo se più di un membro e tipo spesa) -->
-      <section v-if="tipo === 'spesa' && members.length > 1" class="card rounded-xl p-5">
-        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" :class="ambito === 'condivisa' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-            class="rounded-full py-3 text-[14px]" @click="ambito = 'condivisa'">Condivisa</button>
-          <button type="button" :class="ambito === 'privata' ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-            class="rounded-full py-3 text-[14px]" @click="ambito = 'privata'">Privata</button>
-        </div>
-      </section>
-
-      <!-- per chi (solo sulle spese private) -->
-      <section v-if="tipo === 'spesa' && ambito === 'privata' && members.length > 1" class="card rounded-xl p-5">
-        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
-        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${members.length}, minmax(0, 1fr))` }">
-          <button v-for="m in members" :key="m.user_id" type="button"
-            :class="perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-            class="rounded-full py-3 text-[14px] truncate px-3"
-            @click="perChi = m.user_id">{{ m.display_name }}</button>
+          <button v-for="m in membriOrdinati" :key="m.user_id" type="button"
+            :aria-pressed="pagatoreTipo === 'membro' && chiPaga === m.user_id"
+            :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium truncate px-3"
+            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.user_id === miaId ? 'Io' : m.display_name }}</button>
+          <button v-if="mostraComune" type="button" :aria-pressed="pagatoreTipo === 'comune'"
+            :class="pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium"
+            @click="pagatoreTipo = 'comune'; chiPaga = ''">Conto comune</button>
         </div>
       </section>
 
       <!-- categoria -->
-      <section class="card rounded-xl p-5">
-        <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
+      <section class="card p-5">
+        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">Categoria</div>
         <div class="flex flex-wrap gap-2">
-          <button v-for="c in categorieFiltrate" :key="c.id" type="button"
-            :class="categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
+          <button v-for="c in categorieFiltrate" :key="c.id" type="button" :aria-pressed="categoriaId === c.id"
+            :class="categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full px-4 py-2.5 text-[14px]"
             @click="categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
         </div>
       </section>
 
       <!-- descrizione -->
-      <section class="card rounded-xl p-5">
-        <label for="ag-desc" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Descrizione</label>
-        <input id="ag-desc" v-model="descrizione" type="text" placeholder="es. cena da Mario, stipendio…"
-          class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
+      <section class="card p-5">
+        <label for="ag-desc" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-3">Descrizione</label>
+        <input id="ag-desc" v-model="descrizione" type="text" placeholder="es. cena da Mario, stipendio…" class="field" />
       </section>
 
       <!-- data -->
-      <section class="card rounded-xl p-5">
-        <label for="ag-data" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Data</label>
-        <input id="ag-data" v-model="data" type="date"
-          class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
+      <section class="card p-5">
+        <label for="ag-data" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-3">Data</label>
+        <input id="ag-data" v-model="data" type="date" class="field" />
       </section>
 
-      <p v-if="error" class="text-[14px] flex items-center gap-2 px-3 py-3">
-        <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ error }}
+      <p v-if="error" class="text-[14px] flex items-center gap-2 px-1 py-1">
+        <span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ error }}
       </p>
 
-      <button type="button" :disabled="loading"
-        class="mt-3 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40"
-        @click="submit">
+            <!-- ripeti ogni mese -->
+      <section class="card p-5">
+        <label class="flex items-center justify-between gap-4 cursor-pointer">
+          <span>
+            <span class="block text-[15px]">Ripeti ogni mese</span>
+            <span class="block text-[13px] text-fg-muted">Il {{ giornoRipetizione }} di ogni mese, in automatico</span>
+          </span>
+          <input v-model="ripeti" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
+        </label>
+      </section>
+
+      <button type="button" :disabled="loading" class="btn-primary h-14 w-full mt-1" @click="submit">
         {{ loading ? 'Salvataggio…' : tipo === 'guadagno' ? 'Aggiungi entrata' : 'Aggiungi spesa' }}
       </button>
     </div>
@@ -123,6 +128,8 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
 
+import { useRicorrenti } from '~/composables/useRicorrenti'
+
 const supabase = useSupabaseClient()
 const router = useRouter()
 const { members, household, loadHousehold } = useHousehold()
@@ -130,10 +137,12 @@ const { members, household, loadHousehold } = useHousehold()
 const tipo = ref<'spesa' | 'guadagno'>('spesa')
 const importo = ref('')
 const iva = ref('')
+const mostraIva = ref(false)
+const miaId = ref('')
 const pagatoreTipo = ref<'membro' | 'comune'>('membro')
 const chiPaga = ref('')
-const ambito = ref<'condivisa' | 'privata'>('condivisa')
-const perChi = ref('')
+// 'condivisa' oppure l'id della persona per cui è la spesa
+const perChi = ref<string>('condivisa')
 const categoriaId = ref('')
 const descrizione = ref('')
 // data locale (toISOString dà la data UTC: tra mezzanotte e le 2 in Italia risultava ieri)
@@ -141,11 +150,20 @@ const data = ref(new Date().toLocaleDateString('sv-SE'))
 const loading = ref(false)
 const error = ref('')
 
+const { dopo, genera } = useRicorrenti()
+const ripeti = ref(false)
+const giornoRipetizione = computed(() => Number(data.value.slice(8, 10)) || 1)
+
 const categorie = ref<any[]>([])
 
-// "Comune" solo per le uscite condivise (non ha senso per le entrate)
+// tu per primo, poi gli altri
+const membriOrdinati = computed(() =>
+  [...members.value].sort((a: any, b: any) =>
+    (a.user_id === miaId.value ? 0 : 1) - (b.user_id === miaId.value ? 0 : 1)))
+
+// "Conto comune" solo per le uscite condivise, e solo se la household ce l'ha
 const mostraComune = computed(() =>
-  tipo.value === 'spesa' && !!household.value?.has_conto_comune && ambito.value === 'condivisa')
+  tipo.value === 'spesa' && !!household.value?.has_conto_comune && perChi.value === 'condivisa')
 
 const colonnePagatore = computed(() => mostraComune.value ? members.value.length + 1 : members.value.length)
 
@@ -155,10 +173,13 @@ const categorieFiltrate = computed(() =>
 
 onMounted(async () => {
   await loadHousehold()
-  if (members.value.length > 0) {
-    chiPaga.value = members.value[0].user_id
-    perChi.value = members.value[0].user_id
-  }
+  const { data: { session } } = await supabase.auth.getSession()
+  miaId.value = session?.user.id || ''
+
+  // chi paga parte da te (se non sei tra i membri, dal primo)
+  chiPaga.value = members.value.some((m: any) => m.user_id === miaId.value)
+    ? miaId.value
+    : (members.value[0]?.user_id || '')
 
   const { data: cats } = await supabase
     .from('categories')
@@ -168,26 +189,23 @@ onMounted(async () => {
   if (categorieFiltrate.value.length > 0) categoriaId.value = categorieFiltrate.value[0].id
 })
 
-watch(tipo, () => {
+function tornaAPersona() {
+  if (pagatoreTipo.value === 'comune') {
+    pagatoreTipo.value = 'membro'
+    chiPaga.value = miaId.value || members.value[0]?.user_id || ''
+  }
+}
+
+watch(tipo, (nuovo) => {
   categoriaId.value = categorieFiltrate.value[0]?.id || ''
   iva.value = ''
-  // passando a entrata, "Comune" non esiste: si torna su una persona
-  if (tipo.value === 'guadagno' && pagatoreTipo.value === 'comune') {
-    pagatoreTipo.value = 'membro'
-    chiPaga.value = members.value[0]?.user_id || ''
-  }
+  mostraIva.value = false
+  if (nuovo === 'guadagno') tornaAPersona()
 })
 
-// "Comune" come pagatore ha senso solo sulle spese condivise: se si passa a privata
-// mentre era selezionato, si torna su un pagatore persona
-watch(ambito, (nuovo) => {
-  if (nuovo === 'privata' && pagatoreTipo.value === 'comune') {
-    pagatoreTipo.value = 'membro'
-    chiPaga.value = members.value[0]?.user_id || ''
-  }
-  if (nuovo === 'privata' && !perChi.value) {
-    perChi.value = chiPaga.value || members.value[0]?.user_id || ''
-  }
+// il conto comune ha senso solo per le spese condivise
+watch(perChi, (nuovo) => {
+  if (nuovo !== 'condivisa') tornaAPersona()
 })
 
 // IVA contenuta in un importo lordo: importo × 22 / 122
@@ -201,7 +219,10 @@ function calcolaIva22() {
 async function submit() {
   const amt = parseFloat(importo.value.replace(',', '.').replace(/[^0-9.]/g, ''))
   if (!amt || amt <= 0) { error.value = 'Importo non valido'; return }
-  if (pagatoreTipo.value === 'membro' && !chiPaga.value) { error.value = tipo.value === 'guadagno' ? 'Seleziona chi ha guadagnato' : 'Seleziona chi ha pagato'; return }
+  if (pagatoreTipo.value === 'membro' && !chiPaga.value) {
+    error.value = tipo.value === 'guadagno' ? 'Seleziona chi ha guadagnato' : 'Seleziona chi ha pagato'
+    return
+  }
   if (!categoriaId.value) { error.value = 'Seleziona una categoria'; return }
 
   let ivaVal = 0
@@ -216,15 +237,14 @@ async function submit() {
 
   const { data: { session } } = await supabase.auth.getSession()
 
+  // stessi valori di sempre: condivisa → spesa_per 'comune'; per una persona → privata con beneficiario
+  const condivisa = members.value.length === 1 || perChi.value === 'condivisa'
+  const spesaPerValue = members.value.length === 1
+    ? members.value[0].user_id
+    : condivisa ? 'comune' : perChi.value
+
   try {
     if (tipo.value === 'spesa') {
-      // spesa_per: 'comune' se condivisa, beneficiario esplicito se privata
-      const spesaPerValue = members.value.length === 1
-        ? members.value[0].user_id
-        : ambito.value === 'condivisa'
-          ? 'comune'
-          : perChi.value
-
       const { error: err } = await supabase.from('spese').insert({
         household_id: household.value.id,
         data: data.value,
@@ -232,7 +252,7 @@ async function submit() {
         categoria_id: categoriaId.value,
         pagatore_tipo: pagatoreTipo.value,
         chi_paga: pagatoreTipo.value === 'membro' ? chiPaga.value : null,
-        ambito: ambito.value,
+        ambito: condivisa ? 'condivisa' : 'privata',
         rivelata: false,
         spesa_per: spesaPerValue,
         descrizione: descrizione.value,
@@ -251,6 +271,31 @@ async function submit() {
         created_by: session?.user.id
       } as any)
       if (err) throw err
+    }
+
+    if (ripeti.value) {
+      const giorno = giornoRipetizione.value
+      const { error: errR } = await supabase.from('ricorrenti').insert({
+        household_id: household.value.id,
+        tipo: tipo.value,
+        importo: amt,
+        iva: tipo.value === 'guadagno' ? ivaVal : 0,
+        categoria_id: categoriaId.value,
+        descrizione: descrizione.value,
+        giorno,
+        prossima: dopo(data.value, giorno),
+        pagatore_tipo: tipo.value === 'spesa' ? pagatoreTipo.value : 'membro',
+        chi_paga: tipo.value === 'spesa' && pagatoreTipo.value === 'comune' ? null : chiPaga.value,
+        ambito: tipo.value === 'spesa' ? (condivisa ? 'condivisa' : 'privata') : null,
+        spesa_per: tipo.value === 'spesa' ? spesaPerValue : null,
+        created_by: session?.user.id
+      } as any)
+      if (errR) {
+        error.value = `Salvata, ma non sono riuscita a renderla ricorrente: ${errR.message}. Non reinviarla: è già registrata.`
+        loading.value = false
+        return
+      }
+      await genera(household.value.id)
     }
 
     router.push('/')
