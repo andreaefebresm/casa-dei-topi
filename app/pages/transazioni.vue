@@ -1,188 +1,209 @@
 <template>
-  <div class="min-h-screen app-bg text-ink font-sans pb-40">
+  <div class="min-h-screen app-bg text-fg font-sans pb-40">
 
     <div v-if="loading" class="flex items-center justify-center p-12">
-      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
+      <div class="font-label text-[11px] uppercase tracking-[0.18em] text-fg-muted">Caricamento…</div>
     </div>
 
-    <div v-else class="flex flex-col gap-[3px] px-2 pt-4">
+    <div v-else class="flex flex-col gap-3 px-3 pt-4">
 
       <AppHeader title="Movimenti" />
 
       <!-- mese -->
       <div class="flex items-center justify-between">
         <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
-        <span class="font-label text-[13px] uppercase tracking-[0.08em]">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
+        <span class="font-label text-[13px] uppercase tracking-[0.06em]">{{ cercaTesto.trim() ? 'Tutto lo storico' : meseLabel }}</span>
         <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
       </div>
 
       <!-- ricerca + filtri -->
-      <div class="flex gap-[3px]">
+      <div class="flex gap-2">
         <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico" aria-label="Cerca in tutto lo storico"
-          class="h-[54px] min-w-0 flex-1 card rounded-lg px-5 text-[15px] text-ink placeholder:text-mute outline-none" />
+          class="field min-w-0 flex-1" />
         <button type="button" :aria-expanded="filtriAperti"
-          class="h-[54px] px-5 rounded-lg text-[15px]"
-          :class="filtriAttivi ? 'bg-giallo text-black' : 'card text-ink'"
+          class="h-12 px-5 rounded-lg text-[15px] font-medium"
+          :class="filtriAttivi ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
           @click="filtriAperti = !filtriAperti">Filtri</button>
       </div>
 
-      <section v-if="filtriAperti" class="card rounded-xl p-5 flex flex-col gap-4">
+      <section v-if="filtriAperti" class="card p-5 flex flex-col gap-4">
         <div class="flex flex-wrap gap-2">
-          <button v-for="o in opzioniTipo" :key="o.v" type="button"
-            :class="fTipo === o.v ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button v-for="o in opzioniTipo" :key="o.v" type="button" :aria-pressed="fTipo === o.v"
+            :class="fTipo === o.v ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full px-4 py-2.5 text-[14px]" @click="fTipo = o.v">{{ o.l }}</button>
         </div>
         <div v-if="members.length > 1" class="flex flex-wrap gap-2">
-          <button type="button"
-            :class="fChi === '' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button type="button" :aria-pressed="fChi === ''"
+            :class="fChi === '' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = ''">Tutti</button>
-          <button v-for="m in members" :key="m.user_id" type="button"
-            :class="fChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button v-for="m in members" :key="m.user_id" type="button" :aria-pressed="fChi === m.user_id"
+            :class="fChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = m.user_id">{{ m.display_name }}</button>
         </div>
         <div v-if="members.length > 1" class="flex flex-wrap gap-2">
-          <button v-for="o in opzioniAmbito" :key="o.v" type="button"
-            :class="fAmbito === o.v ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+          <button v-for="o in opzioniAmbito" :key="o.v" type="button" :aria-pressed="fAmbito === o.v"
+            :class="fAmbito === o.v ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full px-4 py-2.5 text-[14px]" @click="fAmbito = o.v">{{ o.l }}</button>
         </div>
-        <select v-model="fCategoria" aria-label="Categoria"
-          class="bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink">
+        <select v-model="fCategoria" aria-label="Categoria" class="field">
           <option value="">Tutte le categorie</option>
           <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
         </select>
-        <button type="button" class="text-left text-[13px] uppercase tracking-[0.04em] underline underline-offset-4" @click="resetFiltri">Azzera filtri</button>
+        <button type="button" class="text-left text-[13px] underline underline-offset-4 text-fg-muted" @click="resetFiltri">Azzera filtri</button>
       </section>
 
       <!-- totali -->
-      <div class="grid grid-cols-2 gap-[3px]">
-        <section class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Uscite</div>
-          <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
+      <div class="grid grid-cols-2 gap-3">
+        <section class="card p-5">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Uscite</div>
+          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
         </section>
-        <section class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em]">Entrate</div>
-          <div class="font-display text-[28px] leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
+        <section class="card p-5">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Entrate</div>
+          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
         </section>
       </div>
 
       <!-- lista -->
-      <section class="card rounded-xl px-5 py-2">
+      <section class="card px-5 py-2">
         <p v-if="errore" class="py-4 text-[14px] flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ errore }}
+          <span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errore }}
         </p>
-        <p v-else-if="vociFiltrate.length === 0" class="py-8 text-center text-[14px] text-mute">Nessuna voce</p>
-        <button v-for="(v, i) in vociFiltrate" :key="v.kind + v.id" type="button"
-          class="w-full text-left flex items-center gap-3 py-3.5"
-          :class="i < vociFiltrate.length - 1 ? 'border-b border-line' : ''"
-          @click="apriDettaglio(v)">
-          <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-xl shrink-0">
-            {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
-            <div class="text-mute text-[13px] truncate">
-              {{ formatData(v.data) }} · {{ nomeChi(v) }}<template v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</template>
+        <p v-else-if="vociFiltrate.length === 0" class="py-8 text-center text-[14px] text-fg-muted">Nessuna voce</p>
+
+        <template v-for="(v, i) in vociFiltrate" :key="v.kind + v.id">
+          <!-- trasferimenti e rettifiche: solo lettura, fuori dai totali -->
+          <div v-if="v.kind === 'trasferimento' || v.kind === 'rettifica'"
+            class="w-full flex items-center gap-3 py-3.5"
+            :class="i < vociFiltrate.length - 1 ? 'border-b border-border' : ''">
+            <div class="h-11 w-11 rounded-full bg-surface-muted flex items-center justify-center text-fg-muted shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path v-if="v.kind === 'trasferimento'" d="M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4"/>
+                <path v-else d="M12 5v14M5 12h14"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="truncate text-fg-muted">{{ v.titolo }}</div>
+              <div class="text-fg-muted text-[13px] truncate">{{ formatData(v.data) }} · {{ v.kind === 'trasferimento' ? 'tra i tuoi conti' : 'correzione del saldo' }}</div>
+            </div>
+            <div class="font-display text-[20px] shrink-0 whitespace-nowrap text-fg-muted">
+              {{ v.kind === 'rettifica' ? (v.importo > 0 ? '+' : '−') : '' }}€{{ f2(Math.abs(v.importo)) }}
             </div>
           </div>
-          <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
-            {{ v.kind === 'guadagno' ? '+' : '' }}€{{ f2(v.importo) }}
-          </div>
-        </button>
+
+          <button v-else type="button"
+            class="w-full text-left flex items-center gap-3 py-3.5"
+            :class="i < vociFiltrate.length - 1 ? 'border-b border-border' : ''"
+            @click="apriDettaglio(v)">
+            <div class="h-11 w-11 rounded-full bg-surface-muted flex items-center justify-center text-xl shrink-0">
+              {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
+              <div class="text-fg-muted text-[13px] truncate">
+                {{ formatData(v.data) }} · {{ nomeChi(v) }}<template v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</template><template v-if="v.ricorrente_id"> · ricorrente</template>
+              </div>
+            </div>
+            <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
+              {{ v.kind === 'guadagno' ? '+' : '' }}€{{ f2(v.importo) }}
+            </div>
+          </button>
+        </template>
       </section>
     </div>
 
     <!-- dettaglio / modifica -->
-    <div v-if="sel" class="fixed inset-0 bg-black/50 z-[60] flex items-end justify-center" @click.self="chiudi">
-      <div class="bg-paper rounded-t-[32px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto px-2 pt-5 pb-10 flex flex-col gap-[3px]">
+    <BottomSheet :open="!!sel" :title="sel?.kind === 'guadagno' ? 'Entrata' : 'Uscita'" @close="chiudi">
+      <div v-if="sel" class="flex flex-col gap-3">
 
-        <div class="flex justify-between items-center px-3 pb-3">
-          <h2 class="font-display text-[28px] leading-none">{{ sel.kind === 'spesa' ? 'Uscita' : 'Entrata' }}</h2>
-          <button type="button" class="h-11 px-5 rounded-full card text-[14px]" @click="chiudi">Chiudi</button>
+        <div class="flex items-center gap-2">
+          <span class="font-display text-[32px] text-fg-muted">€</span>
+          <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
+            class="bg-transparent text-fg font-display text-[44px] leading-none w-full outline-none" />
         </div>
 
-        <section class="card rounded-xl p-5 flex items-center gap-2">
-          <span class="font-display text-[32px] text-mute">€</span>
-          <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
-            class="bg-transparent text-ink font-display text-[44px] leading-none w-full outline-none" />
-        </section>
+        <p v-if="sel.ricorrente_id" class="text-[13px] text-fg-muted">
+          Questa voce è stata creata da una ricorrenza. Modificarla non cambia le prossime: per quello vai in Ricorrenti.
+        </p>
 
-        <section v-if="members.length > 1" class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">
+        <div v-if="members.length > 1">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2">
             {{ sel.kind === 'guadagno' ? 'Chi ha guadagnato' : 'Chi ha pagato' }}
           </div>
           <div class="flex flex-wrap gap-2">
             <button v-for="m in members" :key="m.user_id" type="button"
-              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :aria-pressed="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id"
+              :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
             <button v-if="sel.kind === 'spesa' && household?.has_conto_comune && edit.ambito === 'condivisa'" type="button"
-              :class="edit.pagatoreTipo === 'comune' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+              :aria-pressed="edit.pagatoreTipo === 'comune'"
+              :class="edit.pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
           </div>
-        </section>
+        </div>
 
-        <section v-if="sel.kind === 'spesa' && members.length > 1" class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Ambito</div>
+        <div v-if="sel.kind === 'spesa' && members.length > 1">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2">Ambito</div>
           <div class="flex gap-2">
-            <button type="button" :class="edit.ambito === 'condivisa' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            <button type="button" :aria-pressed="edit.ambito === 'condivisa'"
+              :class="edit.ambito === 'condivisa' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px] flex-1" @click="edit.ambito = 'condivisa'">Condivisa</button>
-            <button type="button" :class="edit.ambito === 'privata' ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            <button type="button" :aria-pressed="edit.ambito === 'privata'"
+              :class="edit.ambito === 'privata' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px] flex-1" @click="cambiaAPrivata">Privata</button>
           </div>
-          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-mute text-[13px] mt-3">
+          <p v-if="sel.ambito === 'privata' && edit.ambito === 'condivisa'" class="text-fg-muted text-[13px] mt-3">
             Resa condivisa: resta nel mese della sua data originale, cambia solo come conta nel saldo.
           </p>
-        </section>
+        </div>
 
-        <section v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1" class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Per chi</div>
+        <div v-if="sel.kind === 'spesa' && edit.ambito === 'privata' && members.length > 1">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2">Per chi</div>
           <div class="flex flex-wrap gap-2">
-            <button v-for="m in members" :key="m.user_id" type="button"
-              :class="edit.perChi === m.user_id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            <button v-for="m in members" :key="m.user_id" type="button" :aria-pressed="edit.perChi === m.user_id"
+              :class="edit.perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px]" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
           </div>
-        </section>
+        </div>
 
-        <section class="card rounded-xl p-5">
-          <div class="font-label text-[13px] uppercase tracking-[0.04em] mb-3">Categoria</div>
+        <div>
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2">Categoria</div>
           <div class="flex flex-wrap gap-2">
-            <button v-for="c in categorieEdit" :key="c.id" type="button"
-              :class="edit.categoriaId === c.id ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+            <button v-for="c in categorieEdit" :key="c.id" type="button" :aria-pressed="edit.categoriaId === c.id"
+              :class="edit.categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-4 py-2.5 text-[14px]" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
           </div>
-        </section>
+        </div>
 
-        <section class="card rounded-xl p-5">
-          <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-desc">Descrizione</label>
-          <input id="mv-desc" v-model="edit.descrizione" type="text"
-            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
-        </section>
+        <div>
+          <label class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2 block" for="mv-desc">Descrizione</label>
+          <input id="mv-desc" v-model="edit.descrizione" type="text" class="field" />
+        </div>
 
-        <section class="card rounded-xl p-5">
-          <label class="font-label text-[13px] uppercase tracking-[0.04em] mb-3 block" for="mv-data">Data</label>
-          <input id="mv-data" v-model="edit.data" type="date"
-            class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink outline-none border border-transparent focus:border-ink" />
-        </section>
+        <div>
+          <label class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2 block" for="mv-data">Data</label>
+          <input id="mv-data" v-model="edit.data" type="date" class="field" />
+        </div>
 
-        <p v-if="editError" class="text-[14px] flex items-center gap-2 px-3 py-3">
-          <span class="h-2 w-2 rounded-full bg-over shrink-0" />{{ editError }}
+        <p v-if="editError" class="text-[14px] flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ editError }}
         </p>
 
-        <button type="button" :disabled="salvando"
-          class="mt-3 h-14 rounded-full bg-primary text-primary-fg text-[14px] uppercase tracking-[0.08em] disabled:opacity-40" @click="salva">
+        <button type="button" :disabled="salvando" class="btn-primary w-full disabled:opacity-40" @click="salva">
           {{ salvando ? 'Salvataggio…' : 'Salva modifiche' }}
         </button>
 
-        <button v-if="puoRivelare" type="button" class="h-14 rounded-full card text-ink text-[14px]" @click="rivela">
+        <button v-if="puoRivelare" type="button" class="btn-secondary w-full" @click="rivela">
           Rivela al partner (irreversibile)
         </button>
 
-        <button type="button" class="py-4 text-center text-[13px] uppercase tracking-[0.04em] underline underline-offset-4" @click="elimina">Elimina</button>
+        <button type="button" class="py-3 text-center text-[13px] text-fg-muted underline underline-offset-4" @click="elimina">Elimina</button>
       </div>
-    </div>
+    </BottomSheet>
   </div>
 </template>
 
@@ -192,6 +213,7 @@ definePageMeta({ middleware: 'auth' })
 const supabase = useSupabaseClient()
 const route = useRoute()
 const { household, members, loading, loadHousehold } = useHousehold()
+const { caricaConti } = useConti()
 
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -229,7 +251,12 @@ function nextMese() {
   if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ } else viewMonth.value++
 }
 function formatData(d: string) {
-  return new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+  return new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+}
+// "YYYY-MM-DD" → anno e mese senza fusi orari
+const annoMese = (d: string) => {
+  const [y = 0, m = 1] = d.slice(0, 10).split('-').map(Number)
+  return { y, m: m - 1 }
 }
 
 function nomeChi(v: any) {
@@ -248,14 +275,21 @@ const vociVisibili = computed(() =>
 
 const vociFiltrate = computed(() => {
   const q = cercaTesto.value.trim().toLowerCase()
+  // trasferimenti e rettifiche appaiono solo senza filtri che non li riguardano
+  const soloReali = !!(fTipo.value || fChi.value || fAmbito.value || fCategoria.value)
   return vociVisibili.value.filter(v => {
+    const speciale = v.kind === 'trasferimento' || v.kind === 'rettifica'
+    if (speciale && soloReali) return false
     if (q) {
-      const testo = `${v.descrizione || ''} ${v.categories?.name || ''}`.toLowerCase()
+      const testo = speciale
+        ? `${v.titolo} ${v.nota || ''}`.toLowerCase()
+        : `${v.descrizione || ''} ${v.categories?.name || ''}`.toLowerCase()
       if (!testo.includes(q)) return false
     } else {
-      const d = new Date(v.data)
-      if (d.getMonth() !== viewMonth.value || d.getFullYear() !== viewYear.value) return false
+      const { y, m } = annoMese(v.data)
+      if (m !== viewMonth.value || y !== viewYear.value) return false
     }
+    if (speciale) return true
     if (fTipo.value && v.kind !== fTipo.value) return false
     if (fChi.value && v.chi !== fChi.value) return false
     if (fAmbito.value && !(v.kind === 'spesa' && v.ambito === fAmbito.value)) return false
@@ -264,8 +298,9 @@ const vociFiltrate = computed(() => {
   })
 })
 
-const totaleUscite = computed(() => vociFiltrate.value.filter(v => v.kind === 'spesa').reduce((s, v) => s + v.importo, 0))
-const totaleEntrate = computed(() => vociFiltrate.value.filter(v => v.kind === 'guadagno').reduce((s, v) => s + v.importo, 0))
+// i trasferimenti e le rettifiche non sono né spese né guadagni: restano fuori dai totali
+const totaleUscite = computed(() => vociFiltrate.value.filter(v => v.kind === 'spesa').reduce((s, v) => s + Number(v.importo), 0))
+const totaleEntrate = computed(() => vociFiltrate.value.filter(v => v.kind === 'guadagno').reduce((s, v) => s + Number(v.importo), 0))
 
 // Supabase restituisce al massimo 1000 righe per richiesta: si legge a blocchi
 async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<any[]> {
@@ -274,7 +309,7 @@ async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<a
   for (let da = 0; ; da += PAGINA) {
     const { data, error } = await (supabase as any).from(tabella)
       .select('*, categories(name, icon)')
-      .eq('household_id', hid).eq('arch', false)
+      .eq('household_id', hid)
       .order('data', { ascending: false }).order('id')
       .range(da, da + PAGINA - 1)
     if (error) { errore.value = error.message; break }
@@ -285,14 +320,48 @@ async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<a
   return righe
 }
 
+// trasferimenti e rettifiche dei miei conti (se le tabelle mancano, la lista funziona senza)
+async function leggiMovimentiConti(hid: string): Promise<any[]> {
+  try {
+    const conti = await caricaConti(hid, miaId.value)
+    const ids = conti.map((c: any) => c.id)
+    if (!ids.length) return []
+    const ris = conti.find((c: any) => c.tipo === 'risparmio')
+    const [t, r] = await Promise.all([
+      (supabase as any).from('trasferimenti').select('id, da_conto, a_conto, importo, data, nota')
+        .or(ids.map((i: string) => `da_conto.eq.${i},a_conto.eq.${i}`).join(',')),
+      (supabase as any).from('rettifiche').select('id, conto_id, importo, data, nota').in('conto_id', ids)
+    ])
+    const out: any[] = []
+    for (const x of t.data ?? []) {
+      const versoRis = ris && x.a_conto === ris.id
+      out.push({
+        kind: 'trasferimento', id: x.id, data: x.data, importo: Number(x.importo), nota: x.nota,
+        titolo: versoRis ? 'Messo da parte sul risparmio' : 'Dal risparmio a day by day'
+      })
+    }
+    for (const x of r.data ?? []) {
+      out.push({
+        kind: 'rettifica', id: x.id, data: x.data, importo: Number(x.importo), nota: x.nota,
+        titolo: 'Non registrato'
+      })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 async function loadDati() {
   if (!household.value) return
   const hid = household.value.id
   errore.value = ''
-  const [s, g] = await Promise.all([leggiTutto('spese', hid), leggiTutto('guadagni', hid)])
-  const spese = s.map((x: any) => ({ ...x, kind: 'spesa', chi: x.chi_paga }))
-  const guadagni = g.map((x: any) => ({ ...x, kind: 'guadagno', chi: x.chi_guadagna, pagatore_tipo: 'membro' }))
-  voci.value = [...spese, ...guadagni].sort((a, b) => b.data.localeCompare(a.data))
+  const [s, g, extra] = await Promise.all([
+    leggiTutto('spese', hid), leggiTutto('guadagni', hid), leggiMovimentiConti(hid)
+  ])
+  const spese = s.map((x: any) => ({ ...x, kind: 'spesa', chi: x.chi_paga, importo: Number(x.importo) }))
+  const guadagni = g.map((x: any) => ({ ...x, kind: 'guadagno', chi: x.chi_guadagna, pagatore_tipo: 'membro', importo: Number(x.importo) }))
+  voci.value = [...spese, ...guadagni, ...extra].sort((a, b) => b.data.localeCompare(a.data))
 }
 
 // parametri dall'indirizzo: ?mese=2026-10&categoria=<id>&ambito=condivisa
@@ -413,4 +482,7 @@ async function elimina() {
   chiudi()
   await loadDati()
 }
+
+import { useConti } from '~/composables/useConti'
+
 </script>

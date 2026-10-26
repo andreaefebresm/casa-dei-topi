@@ -1,79 +1,162 @@
 <template>
-  <div class="min-h-screen app-bg text-ink font-sans pb-40">
-    <div class="flex flex-col gap-[3px] px-2 pt-4">
+  <div class="min-h-screen app-bg text-fg font-sans pb-40">
+    <div class="flex flex-col gap-3 px-3 pt-4">
 
-        <AppHeader title="Report" />
+      <AppHeader title="Report" />
 
-      <div v-if="loading" class="p-12 text-center font-label text-[11px] uppercase tracking-[0.18em] text-mute">Caricamento…</div>
-      <p v-else-if="!household" class="card rounded-xl p-5 text-[14px] text-mute">Nessuna casa trovata.</p>
+      <div v-if="loading" class="p-12 text-center font-label text-[11px] uppercase tracking-[0.18em] text-fg-muted">Caricamento…</div>
+      <p v-else-if="!household" class="card p-5 text-[14px] text-fg-muted">Nessuna casa trovata.</p>
 
       <template v-else>
         <!-- mese -->
-        <div class="flex items-center justify-between px-3 py-2">
-          <button type="button" aria-label="Mese precedente" class="h-10 w-10 flex items-center justify-center" @click="prevMese">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        <div class="flex items-center justify-between">
+          <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="font-label text-[13px] uppercase tracking-[0.04em]">{{ meseLabel }}</span>
-          <button type="button" aria-label="Mese successivo" class="h-10 w-10 flex items-center justify-center" @click="nextMese">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <span class="font-label text-[13px] uppercase tracking-[0.06em]">{{ meseLabel }}</span>
+          <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
 
         <!-- Io / Noi -->
-        <div v-if="hasPartner" class="flex gap-[3px]">
-          <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button"
-            class="flex-1 h-[54px] rounded-lg text-[14px] uppercase tracking-[0.04em]"
-            :class="vista === v ? 'bg-primary text-primary-fg' : 'card text-ink'"
+        <div v-if="hasPartner" class="grid grid-cols-2 gap-2" role="group" aria-label="Vista">
+          <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button" :aria-pressed="vista === v"
+            class="h-12 rounded-lg text-[15px] font-medium"
+            :class="vista === v ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
             @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>
 
         <!-- intervallo -->
-        <div class="flex gap-[3px]">
-          <button v-for="r in [6, 12]" :key="r" type="button"
-            class="flex-1 h-[44px] rounded-lg text-[13px] uppercase tracking-[0.04em]"
-            :class="range === r ? 'bg-primary text-primary-fg' : 'card text-ink'"
+        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Intervallo">
+          <button v-for="r in [6, 12]" :key="r" type="button" :aria-pressed="range === r"
+            class="h-10 rounded-lg text-[13px] font-medium"
+            :class="range === r ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
             @click="range = r">Ultimi {{ r }} mesi</button>
         </div>
 
-        <!-- KPI Io -->
-        <div v-if="vista === 'io'" class="grid grid-cols-3 gap-[3px]">
-          <div v-for="k in kpiIo" :key="k.label" class="card rounded-xl px-4 py-4 min-w-0">
-            <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute">{{ k.label }}</div>
-            <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ k.valore }}</div>
+        <!-- ================= IO ================= -->
+        <template v-if="vista === 'io'">
+
+          <!-- bilancio -->
+          <section class="card p-5">
+            <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Bilancio del mese</div>
+            <div class="font-display text-[40px] font-semibold leading-none mt-4 whitespace-nowrap">{{ eurSegno(bilancio) }}</div>
+            <div class="mt-4 flex flex-col gap-2 text-[14px]">
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Entrate{{ moduloFiscale ? ' (senza IVA)' : '' }}</span><span>{{ eur(meseCorrente.ent) }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Uscite pagate da te</span><span>−{{ eur(meseCorrente.usc) }}</span>
+              </div>
+            </div>
+            <p class="mt-3 text-[13px] text-fg-muted">
+              Conta quello che hai pagato davvero, anche se era per {{ altroNome }} o per tutti e due.
+              I pagamenti tra voi due sono a parte.
+            </p>
+          </section>
+
+          <!-- conti -->
+          <section v-if="contiOk && contoCor" class="card p-5">
+            <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Come sono cambiati i conti</div>
+
+            <p v-if="!deltaConti" class="mt-3 text-[14px] text-fg-muted">
+              Per questo mese non c'è ancora lo storico dei conti: parte dal {{ formatData(contoCor.data_saldo) }}.
+            </p>
+
+            <template v-else>
+              <div class="font-display text-[40px] font-semibold leading-none mt-4 whitespace-nowrap">{{ eurSegno(deltaConti.totale) }}</div>
+              <div class="mt-4 flex flex-col gap-2 text-[14px]">
+                <div class="flex justify-between"><span class="text-fg-muted">Day by day</span><span>{{ eurSegno(deltaConti.cor) }}</span></div>
+                <div v-if="contoRis" class="flex justify-between"><span class="text-fg-muted">Risparmio</span><span>{{ eurSegno(deltaConti.ris) }}</span></div>
+              </div>
+
+              <div v-if="moduloFiscale" class="mt-4 pt-4 border-t border-border flex flex-col gap-2 text-[14px]">
+                <div class="flex justify-between">
+                  <span class="text-fg-muted">di cui da versare (tasse)</span><span>{{ eurSegno(-deltaConti.fondo) }}</span>
+                </div>
+                <div class="flex justify-between"><span>Variazione tua</span><span class="font-semibold">{{ eurSegno(deltaConti.tua) }}</span></div>
+              </div>
+
+              <p class="mt-4 text-[14px] flex items-center gap-2">
+                <span v-if="deltaConti.tua < 0" class="h-2 w-2 rounded-full bg-danger shrink-0" />
+                {{ deltaConti.tua < 0 ? 'Stai consumando: in questo mese i tuoi soldi sono diminuiti.' : 'I tuoi soldi sono cresciuti o rimasti uguali.' }}
+              </p>
+
+              <div v-if="spiegazioni.length" class="mt-4 pt-4 border-t border-border flex flex-col gap-2 text-[14px]">
+                <div v-for="s in spiegazioni" :key="s.label" class="flex justify-between">
+                  <span class="text-fg-muted">{{ s.label }}</span><span>{{ s.valore }}</span>
+                </div>
+              </div>
+
+              <p v-if="deltaConti.parziale" class="mt-3 text-[13px] text-fg-muted">
+                Mese parziale: i conti partono dal {{ formatData(contoCor.data_saldo) }}.
+              </p>
+            </template>
+          </section>
+
+          <!-- serie temporale -->
+          <section class="card p-5">
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Entrate e uscite</h2>
+            <BarChartColumns titolo="Entrate e uscite per mese"
+              :categorie="etichetteBrevi" :etichette-lunghe="etichetteLunghe" :serie="serieTempo" />
+          </section>
+
+          <!-- per categoria -->
+          <section class="card p-5">
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
+            <BarChartRows :serie="serieCat" :righe="righeCat" />
+            <p class="mt-3 text-[13px] text-fg-muted">Spese pagate da te, divise tra condivise e private.</p>
+          </section>
+        </template>
+
+        <!-- ================= NOI ================= -->
+        <template v-else>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card px-4 py-4 min-w-0" :class="quote.length ? '' : 'col-span-3'">
+              <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted">Condivisa</div>
+              <div class="font-display text-[20px] font-semibold leading-none mt-3 whitespace-nowrap">{{ eur(meseCorrente.cond) }}</div>
+            </div>
+            <div v-for="q in quote" :key="q.id" class="card px-4 py-4 min-w-0">
+              <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted truncate">Quota {{ q.nome }}</div>
+              <div class="font-display text-[20px] font-semibold leading-none mt-3 whitespace-nowrap">{{ eur(q.valore) }}</div>
+            </div>
           </div>
-        </div>
 
-        <!-- KPI Noi -->
-        <div v-else class="grid grid-cols-3 gap-[3px]">
-          <div class="card rounded-xl px-4 py-4 min-w-0" :class="quote.length ? '' : 'col-span-3'">
-            <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute">Condivisa</div>
-            <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ eur(noiMese.condivisa) }}</div>
-          </div>
-          <div v-for="q in quote" :key="q.id" class="card rounded-xl px-4 py-4 min-w-0">
-            <div class="font-label text-[11px] uppercase tracking-[0.04em] text-mute truncate">Quota {{ q.nome }}</div>
-            <div class="font-display text-[20px] leading-none mt-3 tabular-nums whitespace-nowrap">{{ eur(q.valore) }}</div>
-          </div>
-        </div>
+          <section v-if="confrontoNoi" class="card p-5">
+            <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Rispetto al solito</div>
+            <div class="mt-4 flex flex-col gap-2 text-[14px]">
+              <div class="flex justify-between">
+                <span class="text-fg-muted">{{ confrontoNoi.aOggi ? 'Questo mese, finora' : 'Questo mese' }}</span>
+                <span>{{ eur(confrontoNoi.questo) }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-fg-muted">
+                  {{ confrontoNoi.aOggi ? 'Alla stessa data, in media' : 'Media dei mesi precedenti' }}
+                  ({{ confrontoNoi.n }} {{ confrontoNoi.n === 1 ? 'mese' : 'mesi' }})
+                </span>
+                <span>{{ eur(confrontoNoi.media) }}</span>
+              </div>
+            </div>
+            <p v-if="confrontoNoi.diff !== null" class="mt-4 text-[14px]">
+              {{ Math.abs(confrontoNoi.diff) < 3 ? 'In linea con il solito.'
+                : confrontoNoi.diff > 0 ? `Il ${Math.round(confrontoNoi.diff)}% in più del solito.`
+                : `Il ${Math.round(-confrontoNoi.diff)}% in meno del solito.` }}
+            </p>
+          </section>
 
-        <!-- serie temporale -->
-        <section class="card rounded-xl p-5">
-          <h2 class="font-label text-[13px] uppercase tracking-[0.04em] mb-4">
-            {{ vista === 'io' ? 'Entrate e uscite' : 'Spesa condivisa' }}
-          </h2>
-          <BarChartColumns
-            :titolo="vista === 'io' ? 'Entrate e uscite per mese' : 'Spesa condivisa per mese'"
-            :categorie="etichetteBrevi" :etichette-lunghe="etichetteLunghe" :serie="serieTempo" />
-        </section>
+          <section class="card p-5">
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Spesa condivisa</h2>
+            <BarChartColumns titolo="Spesa condivisa per mese"
+              :categorie="etichetteBrevi" :etichette-lunghe="etichetteLunghe" :serie="serieTempo" />
+          </section>
 
-        <!-- per categoria -->
-        <section class="card rounded-xl p-5">
-          <h2 class="font-label text-[13px] uppercase tracking-[0.04em] mb-4">Per categoria · {{ meseLabel }}</h2>
-          <BarChartRows :serie="serieCat" :righe="righeCat" />
-        </section>
-
-        <p v-if="vista === 'io'" class="text-[13px] text-mute px-3 pt-2">
-          Uscite = spese private pagate da te + la tua quota delle condivise. Bilancio = entrate − uscite.
-        </p>
+          <section class="card p-5">
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
+            <BarChartRows :serie="serieCat" :righe="righeCat" />
+            <p class="mt-3 text-[13px] text-fg-muted">Tutte le spese condivise del mese, chiunque le abbia pagate.</p>
+          </section>
+        </template>
       </template>
     </div>
   </div>
@@ -83,9 +166,9 @@
 definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient() as any
-const router = useRouter()
 const { household, members, loadHousehold } = useHousehold()
 const { percentualeAllaData } = useSaldo()
+const { caricaConti } = useConti()
 
 // colori dei dati: variabili del tema, cambiano da sole tra chiaro e scuro
 const ENTRATE = 'rgb(var(--entrate))'
@@ -103,33 +186,46 @@ const miaId = ref('')
 const spese = ref<any[]>([])
 const guadagni = ref<any[]>([])
 const percentuali = ref<any[]>([])
+const regolamenti = ref<any[]>([])
+const trasferimenti = ref<any[]>([])
+const rettifiche = ref<any[]>([])
+const contoCor = ref<any>(null)
+const contoRis = ref<any>(null)
+const contiOk = ref(false)
+const pct = ref(0)
 
 const hasPartner = computed(() => members.value.length > 1)
+const altroNome = computed(() => members.value.find((m: any) => m.user_id !== miaId.value)?.display_name || 'il partner')
 
 const now = new Date()
+const nowKey = now.getFullYear() * 12 + now.getMonth()
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
 const meseLabel = computed(() => `${MESI[viewMonth.value] ?? ''} ${viewYear.value}`)
 function prevMese() { if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value-- } else viewMonth.value-- }
 function nextMese() { if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ } else viewMonth.value++ }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+const iso = (k: number) => `${Math.floor(k / 12)}-${pad((k % 12) + 1)}-01`
 const eur = (n: number) => '€' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const eurSegno = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + eur(Math.abs(n))
+const eurSegno = (n: number) => (Math.abs(n) < 0.005 ? '' : n > 0 ? '+' : '−') + eur(Math.abs(n))
+const formatData = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
 
 // Supabase restituisce al massimo 1000 righe per richiesta: si legge a blocchi
-async function leggiTutto(tabella: string, colonne: string, hid: string): Promise<any[]> {
+async function leggiTutto(tabella: string, colonne: string, hid: string): Promise<{ righe: any[]; errore: boolean }> {
   const righe: any[] = []
-  const PAGINA = 1000
-  for (let da = 0; ; da += PAGINA) {
+  for (let da = 0; ; da += 1000) {
     const { data: blocco, error } = await supabase.from(tabella).select(colonne)
       .eq('household_id', hid)
       .order('data', { ascending: false }).order('id')
-      .range(da, da + PAGINA - 1)
-    if (error || !blocco) break
+      .range(da, da + 999)
+    if (error) return { righe: [], errore: true }
+    if (!blocco) break
     righe.push(...blocco)
-    if (blocco.length < PAGINA) break
+    if (blocco.length < 1000) break
   }
-  return righe
+  return { righe, errore: false }
 }
 
 onMounted(async () => {
@@ -138,15 +234,43 @@ onMounted(async () => {
   await loadHousehold()
   if (household.value) {
     const hid = household.value.id
-    const [s, g, p] = await Promise.all([
+
+    let guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna', hid)
+    if (guad.errore) guad = await leggiTutto('guadagni', 'id, importo, data, chi_guadagna', hid) // colonna iva assente
+    const [s, p, reg] = await Promise.all([
       leggiTutto('spese', '*, categories(name, icon)', hid),
-      leggiTutto('guadagni', 'id, importo, data, chi_guadagna', hid),
       supabase.from('divisione_percentuali')
-        .select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid)
+        .select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid),
+      supabase.from('regolamenti').select('id, da_user, a_user, importo, data').eq('household_id', hid)
     ])
-    spese.value = s
-    guadagni.value = g
+    spese.value = s.righe
+    guadagni.value = guad.righe
     percentuali.value = p.data ?? []
+    regolamenti.value = reg.data ?? []
+
+    const { data: me } = await supabase.from('household_members').select('accantonamento_pct')
+      .eq('household_id', hid).eq('user_id', miaId.value).maybeSingle()
+    pct.value = Number(me?.accantonamento_pct) || 0
+
+    // conti (se le tabelle non ci sono, il Report funziona lo stesso senza quella scheda)
+    try {
+      const lista = await caricaConti(hid, miaId.value)
+      contoCor.value = lista.find(c => c.tipo === 'corrente') ?? null
+      contoRis.value = lista.find(c => c.tipo === 'risparmio') ?? null
+      const ids = [contoCor.value?.id, contoRis.value?.id].filter(Boolean) as string[]
+      if (ids.length) {
+        const [t, r] = await Promise.all([
+          supabase.from('trasferimenti').select('id, da_conto, a_conto, importo, data')
+            .or(ids.map(i => `da_conto.eq.${i},a_conto.eq.${i}`).join(',')),
+          supabase.from('rettifiche').select('id, conto_id, importo, data').in('conto_id', ids)
+        ])
+        trasferimenti.value = t.data ?? []
+        rettifiche.value = r.data ?? []
+      }
+      contiOk.value = true
+    } catch {
+      contiOk.value = false
+    }
   }
   loading.value = false
 })
@@ -161,43 +285,124 @@ const viewKey = computed(() => viewYear.value * 12 + viewMonth.value)
 const percDi = (userId: string, s: any): number =>
   members.value.length === 1 ? 100 : percentualeAllaData(percentuali.value, userId, s.categoria_id, s.data)
 
-// valore (€) di una SPESA per l'utente: private pagate da lui + sua quota delle condivise
-function quotaSpesa(s: any, userId: string): number {
-  if (s.ambito === 'privata') return s.pagatore_tipo === 'membro' && s.chi_paga === userId ? Number(s.importo) : 0
-  if (s.ambito === 'condivisa') return Number(s.importo) * (percDi(userId, s) / 100)
-  return 0
-}
+const pagataDaMe = (s: any) => s.pagatore_tipo === 'membro' && s.chi_paga === miaId.value
+const eTasse = (s: any) => (s.categories?.name || '').trim().toLowerCase() === 'tasse'
 
-type Mese = { ent: number; usc: number; cond: number }
-
+// ---------- totali per mese ----------
+type Mese = { ent: number; usc: number; cond: number; iva: number; imponibile: number; tasse: number }
 const perMese = computed(() => {
   const m = new Map<number, Mese>()
   const get = (k: number): Mese => {
     let a = m.get(k)
-    if (!a) { a = { ent: 0, usc: 0, cond: 0 }; m.set(k, a) }
+    if (!a) { a = { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0 }; m.set(k, a) }
     return a
   }
   for (const s of spese.value) {
     const a = get(chiave(s.data))
-    a.usc += quotaSpesa(s, miaId.value)
+    if (pagataDaMe(s)) {
+      a.usc += Number(s.importo)
+      if (eTasse(s)) a.tasse += Number(s.importo)
+    }
     if (s.ambito === 'condivisa') a.cond += Number(s.importo)
   }
   for (const g of guadagni.value) {
-    if (g.chi_guadagna === miaId.value) get(chiave(g.data)).ent += Number(g.importo)
+    if (g.chi_guadagna !== miaId.value) continue
+    const a = get(chiave(g.data))
+    const iva = Number(g.iva) || 0
+    a.iva += iva
+    a.imponibile += Number(g.importo) - iva
+    a.ent += Number(g.importo) - iva // entrate al netto dell'IVA
   }
   return m
 })
-const mese = (k: number): Mese => perMese.value.get(k) ?? { ent: 0, usc: 0, cond: 0 }
+const mese = (k: number): Mese => perMese.value.get(k) ?? { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0 }
+const meseCorrente = computed(() => mese(viewKey.value))
+const bilancio = computed(() => meseCorrente.value.ent - meseCorrente.value.usc)
 
-const kpiIo = computed(() => {
-  const a = mese(viewKey.value)
-  return [
-    { label: 'Entrate', valore: eur(a.ent) },
-    { label: 'Uscite', valore: eur(a.usc) },
-    { label: 'Bilancio', valore: eurSegno(a.ent - a.usc) }
-  ]
+const moduloFiscale = computed(() => pct.value > 0 || guadagni.value.some((g: any) => Number(g.iva) > 0))
+// variazione del fondo tasse nel mese: IVA + imposte accantonate − tasse pagate
+const fondoMese = computed(() => {
+  const a = meseCorrente.value
+  return a.iva + (pct.value / 100) * a.imponibile - a.tasse
 })
-const noiMese = computed(() => ({ condivisa: mese(viewKey.value).cond }))
+
+// ---------- variazione dei conti ----------
+// movimenti DOPO la data del saldo (il saldo vale a fine giornata), nel mese scelto
+function deltaConto(c: any, key: number): number | null {
+  const da = iso(key)
+  const a = iso(key + 1)
+  if (c.data_saldo >= a) return null // il conto non esisteva ancora
+  const dopo = (d: string) => d > c.data_saldo && d >= da && d < a
+  let v = 0
+  if (c.tipo === 'corrente') {
+    for (const g of guadagni.value) if (g.chi_guadagna === miaId.value && dopo(g.data)) v += Number(g.importo)
+    for (const s of spese.value) if (pagataDaMe(s) && dopo(s.data)) v -= Number(s.importo)
+    for (const r of regolamenti.value) {
+      if (!dopo(r.data)) continue
+      if (r.a_user === miaId.value) v += Number(r.importo)
+      else if (r.da_user === miaId.value) v -= Number(r.importo)
+    }
+  }
+  for (const t of trasferimenti.value) {
+    if (!dopo(t.data)) continue
+    if (t.a_conto === c.id) v += Number(t.importo)
+    else if (t.da_conto === c.id) v -= Number(t.importo)
+  }
+  // le rettifiche contano sempre (sono correzioni fatte dopo la creazione del conto)
+  for (const r of rettifiche.value) {
+    if (r.conto_id === c.id && r.data >= da && r.data < a) v += Number(r.importo)
+  }
+  return v
+}
+
+const deltaConti = computed(() => {
+  if (!contoCor.value) return null
+  const cor = deltaConto(contoCor.value, viewKey.value)
+  if (cor === null) return null
+  const ris = contoRis.value ? (deltaConto(contoRis.value, viewKey.value) ?? 0) : 0
+  const totale = cor + ris
+  const fondo = moduloFiscale.value ? fondoMese.value : 0
+  return {
+    cor, ris, totale, fondo,
+    tua: totale - fondo,
+    parziale: contoCor.value.data_saldo >= iso(viewKey.value)
+  }
+})
+
+// le voci che spiegano perché la variazione non coincide con il bilancio
+const spiegazioni = computed(() => {
+  const righe: { label: string; valore: string }[] = []
+  const da = iso(viewKey.value)
+  const a = iso(viewKey.value + 1)
+  let reg = 0
+  for (const r of regolamenti.value) {
+    if (r.data < da || r.data >= a) continue
+    if (r.a_user === miaId.value) reg += Number(r.importo)
+    else if (r.da_user === miaId.value) reg -= Number(r.importo)
+  }
+  if (Math.abs(reg) > 0.004) righe.push({ label: `${reg > 0 ? 'Rientri da' : 'Pagato a'} ${altroNome.value}`, valore: eurSegno(reg) })
+
+  if (contoRis.value) {
+    let verso = 0
+    for (const t of trasferimenti.value) {
+      if (t.data < da || t.data >= a) continue
+      if (t.a_conto === contoRis.value.id) verso += Number(t.importo)
+      else if (t.da_conto === contoRis.value.id) verso -= Number(t.importo)
+    }
+    if (Math.abs(verso) > 0.004) righe.push({ label: verso > 0 ? 'Messo da parte' : 'Prelevato dal risparmio', valore: eur(Math.abs(verso)) })
+  }
+
+  let nonReg = 0
+  for (const r of rettifiche.value) if (r.data >= da && r.data < a) nonReg += Number(r.importo)
+  if (Math.abs(nonReg) > 0.004) righe.push({ label: 'Non registrato', valore: eurSegno(nonReg) })
+
+  if (moduloFiscale.value && meseCorrente.value.iva > 0) {
+    righe.push({ label: 'IVA incassata (non è tua)', valore: eurSegno(meseCorrente.value.iva) })
+  }
+  return righe
+})
+
+// ---------- Noi ----------
 const quote = computed(() => {
   if (members.value.length !== 2) return []
   return members.value.map((mb: any) => {
@@ -210,6 +415,29 @@ const quote = computed(() => {
   })
 })
 
+// spesa condivisa rispetto al solito: per il mese in corso, alla stessa data
+const confrontoNoi = computed(() => {
+  const condivise = spese.value.filter((s: any) => s.ambito === 'condivisa')
+  if (!spese.value.length) return null
+  let primoKey = Infinity
+  for (const s of spese.value) primoKey = Math.min(primoKey, chiave(s.data))
+  const n = viewKey.value - Math.max(primoKey, viewKey.value - 6)
+  if (n < 1) return null
+  const aOggi = viewKey.value === nowKey
+  const limite = aOggi ? now.getDate() : 31
+  let somma = 0
+  let questo = 0
+  for (const s of condivise) {
+    const k = chiave(s.data)
+    const giorno = Number(s.data.slice(8, 10))
+    if (k === viewKey.value) { if (giorno <= limite) questo += Number(s.importo) }
+    else if (k >= viewKey.value - n && k < viewKey.value && giorno <= limite) somma += Number(s.importo)
+  }
+  const media = somma / n
+  return { n, media, questo, aOggi, diff: media > 0 ? ((questo - media) / media) * 100 : null as number | null }
+})
+
+// ---------- grafici ----------
 const chiaviRange = computed(() => Array.from({ length: range.value }, (_, i) => viewKey.value - (range.value - 1 - i)))
 const etichetteBrevi = computed(() => chiaviRange.value.map(k => MESI_BREVI[k % 12] ?? ''))
 const etichetteLunghe = computed(() => chiaviRange.value.map(k => `${MESI[k % 12] ?? ''} ${Math.floor(k / 12)}`))
@@ -235,6 +463,8 @@ const righeCat = computed<RigaCat[]>(() => {
   const map = new Map<string, RigaCat>()
   for (const s of spese.value) {
     if (chiave(s.data) !== viewKey.value) continue
+    if (io && !pagataDaMe(s)) continue
+    if (!io && s.ambito !== 'condivisa') continue
     const id: string = s.categoria_id ?? 'nessuna'
     let r = map.get(id)
     if (!r) {
@@ -246,23 +476,20 @@ const righeCat = computed<RigaCat[]>(() => {
       }
       map.set(id, r)
     }
-    if (io) {
-      const v = quotaSpesa(s, miaId.value)
-      const idx = s.ambito === 'condivisa' ? 0 : 1
-      r.valori[idx] = (r.valori[idx] ?? 0) + v
-    } else if (s.ambito === 'condivisa') {
-      r.valori[0] = (r.valori[0] ?? 0) + Number(s.importo)
-    }
+    const idx = io && s.ambito !== 'condivisa' ? 1 : 0
+    r.valori[idx] = (r.valori[idx] ?? 0) + Number(s.importo)
   }
   const tot = (r: RigaCat) => r.valori.reduce((a, b) => a + b, 0)
   const tutte = [...map.values()].filter(r => tot(r) > 0).sort((a, b) => tot(b) - tot(a))
   const top = tutte.slice(0, 8)
   const resto = tutte.slice(8)
   if (resto.length) {
-    const altre: RigaCat = { id: 'altre', nome: 'Altre', icona: '…', valori: (io ? [0, 0] : [0]) }
+    const altre: RigaCat = { id: 'altre', nome: 'Altre', icona: '…', valori: io ? [0, 0] : [0] }
     for (const r of resto) r.valori.forEach((v, j) => { altre.valori[j] = (altre.valori[j] ?? 0) + v })
     top.push(altre)
   }
   return top
 })
+
+import { useConti } from '~/composables/useConti'
 </script>
