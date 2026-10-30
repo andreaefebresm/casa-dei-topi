@@ -14,14 +14,14 @@
         <span>Non riesco a leggere i conti: {{ contiErrore }}. Controlla di aver eseguito l'SQL dei conti.</span>
       </p>
 
-      <!-- primo accesso: imposta il conto -->
+      <!-- primo accesso: imposta i conti -->
       <section v-if="!contoCorrente && !contiErrore" class="card p-5 flex flex-col gap-4">
-        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Il tuo conto</div>
+        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">I tuoi conti</div>
         <p class="text-[15px]">
-          Dimmi quanti soldi hai sul conto che usi ogni giorno. Da lì l'app tiene il saldo aggiornato a ogni spesa
-          e ti dice quanto puoi spendere.
+          Dimmi quanti soldi hai sul conto che usi ogni giorno, e sul conto risparmio se ce l'hai. Da lì l'app tiene
+          i saldi aggiornati a ogni spesa e ti dice quanto puoi spendere.
         </p>
-        <button type="button" class="btn-primary h-14" @click="apri('corrente')">Imposta il saldo</button>
+        <button type="button" class="btn-primary h-14" @click="apri('iniziale')">Imposta i saldi</button>
       </section>
 
       <!-- conti -->
@@ -84,7 +84,7 @@
             Non c'è ancora uno storico di mesi completi: le fisse senza ricorrenza valgono zero.
           </p>
           <p v-if="risparmioTarget === 0" class="text-[13px] text-fg-muted">
-            Nessun obiettivo di risparmio impostato (Impostazioni → Tasse e risparmio).
+            Nessun obiettivo di risparmio impostato (Impostazioni → Risparmio).
           </p>
           <button type="button" class="self-start text-[14px] underline underline-offset-4" @click="apri('fisse')">
             {{ fisse.length ? 'Modifica le spese fisse' : 'Scegli le spese fisse' }}
@@ -118,6 +118,21 @@
         </NuxtLink>
       </section>
     </div>
+
+    <!-- primo accesso: tutti e due i conti -->
+    <BottomSheet :open="sheet === 'iniziale'" title="I tuoi conti" @close="chiudi">
+      <p class="text-[14px] text-fg-muted mb-4">
+        Scrivi quanti soldi ci sono adesso. Il saldo vale a fine giornata di oggi: da domani l'app lo aggiorna con le tue spese ed entrate.
+      </p>
+      <label for="sh-cor" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Conto day by day (€)</label>
+      <input id="sh-cor" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
+      <label for="sh-ris" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mt-4 mb-2">Conto risparmio (€), se ce l'hai</label>
+      <input id="sh-ris" v-model="fRisp" type="text" inputmode="decimal" placeholder="Lascia vuoto se non ce l'hai" class="field" />
+      <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
+      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="salvaIniziale">
+        {{ salvando ? 'Salvo…' : 'Salva' }}
+      </button>
+    </BottomSheet>
 
     <!-- imposta saldo (conto corrente o risparmio) -->
     <BottomSheet :open="sheet === 'corrente' || sheet === 'risparmio'"
@@ -193,7 +208,7 @@
         <label v-for="c in categorieSpesa" :key="c.id" class="flex items-center gap-3 py-3 border-b border-border last:border-b-0 cursor-pointer">
           <span class="h-9 w-9 rounded-full bg-surface-muted flex items-center justify-center shrink-0">{{ c.icon || '📦' }}</span>
           <span class="flex-1 min-w-0 truncate">{{ c.name }}</span>
-          <input type="checkbox" :checked="!!c.fissa" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" @change="alternaFissa(c)" />
+          <input type="checkbox" :checked="!!c.fissa" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" @change="alternaFissa(c, $event)" />
         </label>
       </div>
       <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
@@ -381,11 +396,12 @@ onMounted(async () => {
 })
 
 // ---------- finestre ----------
-type Sheet = null | 'corrente' | 'risparmio' | 'sposta' | 'riallinea' | 'fisse'
+type Sheet = null | 'iniziale' | 'corrente' | 'risparmio' | 'sposta' | 'riallinea' | 'fisse'
 const sheet = ref<Sheet>(null)
 const salvando = ref(false)
 const errSheet = ref('')
 const fImporto = ref('')
+const fRisp = ref('')
 const fData = ref(oggiStr())
 const fNota = ref('')
 const direzione = ref<'versoRisparmio' | 'versoCorrente'>('versoRisparmio')
@@ -394,6 +410,7 @@ const contoScelto = ref<'corrente' | 'risparmio'>('corrente')
 function apri(s: Exclude<Sheet, null>) {
   errSheet.value = ''
   fImporto.value = ''
+  fRisp.value = ''
   fNota.value = ''
   fData.value = oggiStr()
   direzione.value = 'versoRisparmio'
@@ -420,6 +437,27 @@ async function salvaConto(tipo: 'corrente' | 'risparmio') {
     saldo_iniziale: v,
     data_saldo: oggiStr()
   })
+  salvando.value = false
+  if (error) { errSheet.value = error.message; return }
+  chiudi()
+  await ricarica()
+}
+
+// primo accesso: day by day obbligatorio, risparmio facoltativo, in un'unica scrittura
+async function salvaIniziale() {
+  errSheet.value = ''
+  const cor = num(fImporto.value)
+  if (isNaN(cor)) { errSheet.value = 'Scrivi il saldo del conto day by day'; return }
+  const rispVuoto = fRisp.value.trim() === ''
+  const ris = rispVuoto ? null : num(fRisp.value)
+  if (ris !== null && isNaN(ris)) { errSheet.value = 'Il saldo del risparmio non è valido'; return }
+
+  const base = { household_id: household.value.id, user_id: mioId.value, data_saldo: oggiStr() }
+  const righe: any[] = [{ ...base, tipo: 'corrente', nome: 'Day by day', saldo_iniziale: cor }]
+  if (ris !== null) righe.push({ ...base, tipo: 'risparmio', nome: 'Risparmio', saldo_iniziale: ris })
+
+  salvando.value = true
+  const { error } = await supabase.from('conti').insert(righe)
   salvando.value = false
   if (error) { errSheet.value = error.message; return }
   chiudi()
@@ -471,15 +509,18 @@ async function riallinea() {
   await ricarica()
 }
 
-async function alternaFissa(c: any) {
+async function alternaFissa(c: any, ev?: Event) {
   errSheet.value = ''
   const nuovo = !c.fissa
-  const { error } = await supabase.from('categories').update({ fissa: nuovo }).eq('id', c.id)
-  if (error) { errSheet.value = error.message; return }
+  const { data, error } = await supabase.from('categories')
+    .update({ fissa: nuovo }).eq('id', c.id).select('id')
+  if (error || !data?.length) {
+    // senza il permesso di modifica l'aggiornamento non fallisce: non cambia nessuna riga
+    errSheet.value = error?.message || 'Non riesco a salvare: manca il permesso di modificare le categorie.'
+    if (ev?.target) (ev.target as HTMLInputElement).checked = !!c.fissa
+    return
+  }
   c.fissa = nuovo
   await caricaDisp()
 }
-import { useRicorrenti } from '~/composables/useRicorrenti'
-import { useConti } from '~/composables/useConti'
-
 </script>
