@@ -1,7 +1,7 @@
 export interface Conto {
   id: string
   user_id: string | null
-  tipo: 'corrente' | 'risparmio' | 'comune'
+  tipo: 'corrente' | 'risparmio' | 'comune' | 'buoni'
   nome: string
   saldo_iniziale: number
   data_saldo: string
@@ -35,20 +35,28 @@ export const useConti = () => {
   }
 
   // saldo = saldo iniziale + movimenti DOPO la data del saldo (il saldo vale a fine giornata)
+  // Una spesa o un'entrata senza conto_id appartiene al day by day; con conto_id appartiene a quel conto.
   async function saldoConto(c: Conto, userId: string, householdId: string): Promise<{ saldo: number; ultimo: string }> {
     let saldo = c.saldo_iniziale
 
-    if (c.tipo === 'corrente') {
+    const sulConto = (q: any) =>
+      c.tipo === 'buoni' ? q.eq('conto_id', c.id) : q.or(`conto_id.is.null,conto_id.eq.${c.id}`)
+
+    if (c.tipo === 'corrente' || c.tipo === 'buoni') {
       const [guadagni, spese, regolamenti] = await Promise.all([
-        leggi((x, y) => supabase.from('guadagni').select('id, importo')
-          .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo)
+        leggi((x, y) => sulConto(supabase.from('guadagni').select('id, importo')
+          .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo))
           .order('id').range(x, y)),
-        leggi((x, y) => supabase.from('spese').select('id, importo')
+        leggi((x, y) => sulConto(supabase.from('spese').select('id, importo')
           .eq('household_id', householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', userId)
-          .gt('data', c.data_saldo).order('id').range(x, y)),
-        leggi((x, y) => supabase.from('regolamenti').select('id, da_user, a_user, importo')
-          .eq('household_id', householdId).gt('data', c.data_saldo)
-          .or(`da_user.eq.${userId},a_user.eq.${userId}`).order('id').range(x, y))
+          .gt('data', c.data_saldo))
+          .order('id').range(x, y)),
+        // i regolamenti con il partner passano solo dal day by day
+        c.tipo === 'corrente'
+          ? leggi((x, y) => supabase.from('regolamenti').select('id, da_user, a_user, importo')
+              .eq('household_id', householdId).gt('data', c.data_saldo)
+              .or(`da_user.eq.${userId},a_user.eq.${userId}`).order('id').range(x, y))
+          : Promise.resolve([] as any[])
       ])
       for (const g of guadagni) saldo += Number(g.importo)
       for (const s of spese) saldo -= Number(s.importo)
