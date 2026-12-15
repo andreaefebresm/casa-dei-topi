@@ -31,8 +31,8 @@
             class="bg-transparent text-fg font-display text-[48px] leading-none w-full outline-none placeholder:text-fg-muted/40" />
         </div>
 
-        <!-- IVA facoltativa (solo entrate) -->
-        <template v-if="tipo === 'guadagno'">
+        <!-- IVA facoltativa (solo entrate sul conto) -->
+        <template v-if="tipo === 'guadagno' && !usaBuoni">
           <button v-if="!mostraIva" type="button" class="mt-4 text-[14px] text-fg-muted underline underline-offset-4"
             @click="mostraIva = true">+ IVA</button>
           <div v-else class="mt-4">
@@ -80,6 +80,26 @@
         </div>
       </section>
 
+      <!-- su quale conto: solo se hai i buoni pasto e il pagatore sei tu -->
+      <section v-if="puoBuoni" class="card p-5">
+        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">
+          {{ tipo === 'guadagno' ? 'Va su' : 'Pagata con' }}
+        </div>
+        <div class="grid grid-cols-2 gap-2" role="group">
+          <button type="button" :aria-pressed="!usaBuoni"
+            :class="!usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium" @click="usaBuoni = false">Conto</button>
+          <button type="button" :aria-pressed="usaBuoni"
+            :class="usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-lg py-3 text-[14px] font-medium" @click="usaBuoni = true">Buoni pasto</button>
+        </div>
+        <p v-if="usaBuoni" class="mt-3 text-[13px] text-fg-muted">
+          {{ tipo === 'guadagno'
+            ? 'Aumenta il saldo dei buoni, non quello del conto day by day.'
+            : 'Scala il saldo dei buoni, non quello del conto day by day. Per il saldo con il partner conta come pagata da te.' }}
+        </p>
+      </section>
+
       <!-- categoria -->
       <section class="card p-5">
         <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">Categoria</div>
@@ -103,12 +123,8 @@
         <input id="ag-data" v-model="data" type="date" class="field" />
       </section>
 
-      <p v-if="error" class="text-[14px] flex items-center gap-2 px-1 py-1">
-        <span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ error }}
-      </p>
-
-            <!-- ripeti ogni mese -->
-      <section class="card p-5">
+      <!-- ripeti ogni mese (non con i buoni: le ricorrenze vanno sempre sul day by day) -->
+      <section v-if="!usaBuoni" class="card p-5">
         <label class="flex items-center justify-between gap-4 cursor-pointer">
           <span>
             <span class="block text-[15px]">Ripeti ogni mese</span>
@@ -117,6 +133,10 @@
           <input v-model="ripeti" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
         </label>
       </section>
+
+      <p v-if="error" class="text-[14px] flex items-center gap-2 px-1 py-1">
+        <span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ error }}
+      </p>
 
       <button type="button" :disabled="loading" class="btn-primary h-14 w-full mt-1" @click="submit">
         {{ loading ? 'Salvataggio…' : tipo === 'guadagno' ? 'Aggiungi entrata' : 'Aggiungi spesa' }}
@@ -156,6 +176,10 @@ const giornoRipetizione = computed(() => Number(data.value.slice(8, 10)) || 1)
 
 const categorie = ref<any[]>([])
 
+// conto buoni pasto (se l'hai creato dalla Home)
+const contoBuoni = ref<any>(null)
+const usaBuoni = ref(false)
+
 // tu per primo, poi gli altri
 const membriOrdinati = computed(() =>
   [...members.value].sort((a: any, b: any) =>
@@ -170,6 +194,10 @@ const colonnePagatore = computed(() => mostraComune.value ? members.value.length
 const categorieFiltrate = computed(() =>
   categorie.value.filter(c => c.type === tipo.value && !c.is_hidden)
 )
+
+// i buoni sono tuoi: l'opzione c'è solo se il pagatore sei tu
+const puoBuoni = computed(() =>
+  !!contoBuoni.value && pagatoreTipo.value === 'membro' && chiPaga.value === miaId.value)
 
 onMounted(async () => {
   await loadHousehold()
@@ -187,6 +215,15 @@ onMounted(async () => {
     .eq('household_id', household.value?.id) as any
   categorie.value = cats || []
   if (categorieFiltrate.value.length > 0) categoriaId.value = categorieFiltrate.value[0].id
+
+  // se la tabella o la colonna non ci sono ancora, il form funziona lo stesso senza l'opzione buoni
+  try {
+    const { data: cb } = await (supabase as any).from('conti').select('id')
+      .eq('household_id', household.value?.id).eq('user_id', miaId.value).eq('tipo', 'buoni').maybeSingle()
+    contoBuoni.value = cb ?? null
+  } catch {
+    contoBuoni.value = null
+  }
 })
 
 function tornaAPersona() {
@@ -200,6 +237,7 @@ watch(tipo, (nuovo) => {
   categoriaId.value = categorieFiltrate.value[0]?.id || ''
   iva.value = ''
   mostraIva.value = false
+  usaBuoni.value = false
   if (nuovo === 'guadagno') tornaAPersona()
 })
 
@@ -207,6 +245,10 @@ watch(tipo, (nuovo) => {
 watch(perChi, (nuovo) => {
   if (nuovo !== 'condivisa') tornaAPersona()
 })
+
+// se il pagatore non sei più tu, i buoni non valgono
+watch(puoBuoni, (v) => { if (!v) usaBuoni.value = false })
+watch(usaBuoni, (v) => { if (v) { ripeti.value = false; iva.value = ''; mostraIva.value = false } })
 
 // IVA contenuta in un importo lordo: importo × 22 / 122
 function calcolaIva22() {
@@ -226,7 +268,7 @@ async function submit() {
   if (!categoriaId.value) { error.value = 'Seleziona una categoria'; return }
 
   let ivaVal = 0
-  if (tipo.value === 'guadagno' && iva.value.trim() !== '') {
+  if (tipo.value === 'guadagno' && !usaBuoni.value && iva.value.trim() !== '') {
     ivaVal = parseFloat(iva.value.replace(',', '.').replace(/[^0-9.]/g, ''))
     if (isNaN(ivaVal) || ivaVal < 0) { error.value = 'IVA non valida'; return }
     if (ivaVal > amt) { error.value = "L'IVA non può superare l'importo"; return }
@@ -243,6 +285,10 @@ async function submit() {
     ? members.value[0].user_id
     : condivisa ? 'comune' : perChi.value
 
+  // senza conto_id il movimento è del day by day; la colonna si scrive solo con i buoni
+  const suBuoni = usaBuoni.value && !!contoBuoni.value
+  const contoCampo = suBuoni ? { conto_id: contoBuoni.value.id } : {}
+
   try {
     if (tipo.value === 'spesa') {
       const { error: err } = await supabase.from('spese').insert({
@@ -256,7 +302,8 @@ async function submit() {
         rivelata: false,
         spesa_per: spesaPerValue,
         descrizione: descrizione.value,
-        created_by: session?.user.id
+        created_by: session?.user.id,
+        ...contoCampo
       } as any)
       if (err) throw err
     } else {
@@ -268,12 +315,13 @@ async function submit() {
         categoria_id: categoriaId.value,
         chi_guadagna: chiPaga.value,
         descrizione: descrizione.value,
-        created_by: session?.user.id
+        created_by: session?.user.id,
+        ...contoCampo
       } as any)
       if (err) throw err
     }
 
-    if (ripeti.value) {
+    if (ripeti.value && !suBuoni) {
       const giorno = giornoRipetizione.value
       const { error: errR } = await supabase.from('ricorrenti').insert({
         household_id: household.value.id,
