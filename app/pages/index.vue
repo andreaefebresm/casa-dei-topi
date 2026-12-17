@@ -7,49 +7,83 @@
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
 
-      <!-- in alto: testo piccolo a sinistra, profilo a destra (come nel riferimento) -->
-      <div class="flex items-start justify-between px-1 font-serif text-[17px] leading-snug">
-        <div>
-          <div>Ciao {{ mioNome }}</div>
-          <div class="text-fg-muted">{{ oggiLungo }}</div>
-        </div>
-        <NuxtLink to="/impostazioni" class="text-fg-muted">Profilo</NuxtLink>
+      <!-- saluto e profilo -->
+      <div class="flex items-center justify-between px-1">
+        <div class="text-[17px] text-fg-muted">Ciao, {{ mioNome || 'ciao' }}</div>
+        <NuxtLink to="/impostazioni" aria-label="Impostazioni"
+          class="h-11 w-11 rounded-full bg-acc-lime text-on-acc flex items-center justify-center font-display text-[18px]">
+          {{ (mioNome || '·').charAt(0).toUpperCase() }}
+        </NuxtLink>
       </div>
 
-      <!-- schede grandi che scorrono di lato -->
-      <nav class="schede mt-16" aria-label="Sezioni">
-        <span class="scheda" aria-current="page" aria-pressed="true">Conti</span>
-        <NuxtLink to="/transazioni" class="scheda">Movimenti<sup class="apice">({{ numMese }})</sup></NuxtLink>
-        <NuxtLink v-if="members.length === 2" to="/saldo" class="scheda">Saldo</NuxtLink>
-        <NuxtLink to="/report" class="scheda">Report</NuxtLink>
-      </nav>
-      <!-- griglia a tessere -->
-      <div v-if="contoCorrente" class="grid grid-cols-3 gap-1">
+      <!-- titolo grande con il conteggio -->
+      <h1 class="font-display text-[58px] leading-[0.92] tracking-[-0.035em] px-1 -mt-1">
+        I tuoi<br />conti <span class="text-fg-muted">({{ carte.length }})</span>
+      </h1>
 
-        <!-- disponibile: tessera grande con l'"illustrazione" delle categorie del mese -->
-        <section v-if="disp" class="col-span-3 tessera-b !p-0 overflow-hidden">
-          <div class="px-4 pt-4 flex items-start justify-between gap-3">
-            <h2 class="font-display uppercase text-[19px] leading-[1.05] tracking-[-0.01em]">
-              {{ disp.disponibile < 0 ? 'Sei sotto di' : 'Puoi spendere' }}<br />fino a fine mese
-            </h2>
-            <span class="didascalia pt-0.5">circa</span>
-          </div>
-          <div class="font-serif text-[64px] leading-none text-center mt-5 tracking-[-0.02em] flex items-center justify-center gap-3"
-            :class="disp.disponibile < 0 ? 'text-danger' : ''">
-            {{ eur0(Math.abs(dispArrotondato)) }}
-          </div>
-          <p class="didascalia text-center mt-2">senza le entrate che non hai ancora incassato</p>
+      <p v-if="contiErrore" class="card p-5 text-[14px] flex items-start gap-2">
+        <span class="h-2 w-2 rounded-full bg-danger shrink-0 mt-1.5" />
+        <span>Non riesco a leggere i conti: {{ contiErrore }}. Controlla di aver eseguito l'SQL dei conti e dei buoni pasto.</span>
+      </p>
 
-          <!-- forme delle categorie: grandi quanto la spesa del mese -->
-          <div v-if="nuvola.length" class="mt-4 flex items-end justify-center gap-1 px-4 pb-1" aria-hidden="true">
-            <IconaCategoria v-for="n in nuvola" :key="n.id" :nome="n.nome" :emoji="n.icona" :size="n.size" />
-          </div>
-          <p v-if="nuvola.length" class="didascalia text-center pb-3">dove sono andati i tuoi soldi a {{ meseNome }}</p>
+      <!-- primo accesso: imposta i conti -->
+      <section v-if="!contoCorrente && !contiErrore" class="blocco-lime flex flex-col gap-4">
+        <p class="text-[15px]">
+          Dimmi quanti soldi hai sul conto che usi ogni giorno, e sul conto risparmio se ce l'hai. Da lì l'app tiene
+          i saldi aggiornati a ogni spesa e ti dice quanto puoi spendere.
+        </p>
+        <button type="button" class="btn-primary h-14" @click="apri('iniziale')">Imposta i saldi</button>
+      </section>
 
-          <div class="px-4 pb-4 text-center">
-            <button type="button" class="freccia" @click="mostraCalcolo = !mostraCalcolo">
-              {{ mostraCalcolo ? 'Nascondi il calcolo' : 'Come si calcola' }}
+      <!-- card dei conti che scorrono di lato -->
+      <div v-if="contoCorrente" class="-mx-3 px-3 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+        <section v-for="c in carte" :key="c.k" :class="c.classe"
+          class="snap-start shrink-0 w-[78%] min-h-[248px] flex flex-col !p-4">
+          <div class="flex items-start justify-between">
+            <span class="h-12 w-12 rounded-full bg-on-acc text-white flex items-center justify-center" aria-hidden="true">
+              <svg v-if="c.k === 'corrente'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15.5 14.5h2"/></svg>
+              <svg v-else-if="c.k === 'risparmio'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 2.5v3M9 13h6"/></svg>
+              <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/></svg>
+            </span>
+            <button type="button" class="h-12 w-12 rounded-full border border-on-acc/60 flex items-center justify-center"
+              :aria-label="c.azioneNome" @click="c.azione()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </button>
+          </div>
+          <h2 class="font-display text-[36px] leading-[0.95] tracking-[-0.03em] mt-auto pt-6">{{ c.nome }}</h2>
+          <div class="mt-4 flex items-center gap-3">
+            <span class="rounded-full bg-white/55 px-3.5 py-2 text-[16px] whitespace-nowrap">{{ eur2(c.saldo) }}</span>
+            <div v-if="c.barra !== null" class="flex-1 min-w-0">
+              <div class="h-1.5 rounded-full bg-on-acc/15 overflow-hidden">
+                <div class="h-full rounded-full bg-on-acc" :style="{ width: `${Math.round(c.barra * 100)}%` }" />
+              </div>
+              <div class="text-[12px] text-fg-muted mt-1.5 truncate">{{ c.nota }}</div>
+            </div>
+            <div v-else class="text-[12px] text-fg-muted">{{ c.nota }}</div>
+          </div>
+        </section>
+        <button v-if="!contoBuoni" type="button" @click="apri('buoni')"
+          class="snap-start shrink-0 w-[40%] rounded-[28px] border-2 border-dashed border-fg/25 flex flex-col items-center justify-center gap-2 text-[14px] text-fg-muted">
+          <span class="text-[28px] leading-none">+</span>Buoni pasto
+        </button>
+      </div>
+
+      <!-- puoi spendere: il numero grande da solo -->
+      <section v-if="contoCorrente && disp" class="px-1 pt-4">
+        <div class="text-[15px] text-fg-muted">
+          {{ disp.disponibile < 0 ? 'Sei sotto di circa' : 'Puoi spendere circa' }}, fino a fine mese
+        </div>
+        <div class="font-display text-[76px] leading-none tracking-[-0.04em] mt-2 flex items-center gap-3"
+          :class="disp.disponibile < 0 ? 'text-danger' : ''">
+          {{ eur0(Math.abs(dispArrotondato)) }}
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-3">
+          <p class="text-[13px] text-fg-muted">senza le entrate non ancora incassate</p>
+          <button type="button" class="freccia shrink-0" @click="mostraCalcolo = !mostraCalcolo">
+            {{ mostraCalcolo ? 'Nascondi' : 'Come si calcola' }}
+          </button>
+        </div>
+        <div v-if="mostraCalcolo" class="card p-5 mt-3">
         <div v-if="mostraCalcolo" class="mt-4 flex flex-col gap-2 text-[14px] text-left">
           <div class="flex justify-between"><span class="text-fg-muted">Saldo day by day</span><span>{{ eur2(disp.saldo) }}</span></div>
           <div class="flex justify-between">
@@ -78,58 +112,58 @@
             {{ fisse.length ? 'Modifica le spese fisse' : 'Scegli le spese fisse' }}
           </button>
         </div>
-          </div>
-        </section>
-
-        <!-- numeri piccoli: etichetta in alto, cifra in basso -->
-        <section v-for="t in tessere" :key="t.l" class="tessera-b items-center text-center min-h-[118px]">
-          <div class="didascalia">{{ t.l }}</div>
-          <div class="font-serif text-[27px] leading-none tracking-[-0.02em] whitespace-nowrap"
-            :class="t.warn ? 'text-warning' : ''">{{ t.v }}</div>
-        </section>
-
-        <!-- saldo con il partner: tessera larga a sinistra -->
-        <NuxtLink v-if="members.length === 2" to="/saldo" class="col-span-2 row-span-2 tessera-b items-center text-center">
-          <div class="didascalia">Saldo con {{ altroNome }}</div>
-          <div>
-            <div class="font-display uppercase text-[19px] leading-[1.05]">{{ saldoTitolo }}</div>
-            <div class="font-serif text-[44px] leading-none mt-3 tracking-[-0.02em]">{{ saldoCifra }}</div>
-          </div>
-          <span class="freccia">Apri il saldo</span>
-        </NuxtLink>
-
-        <!-- a destra: tessera piccola sopra, bottone tondo sotto -->
-        <button type="button" class="tessera-b items-center justify-center !min-h-0 aspect-square font-serif text-[18px]"
-          :class="members.length === 2 ? '' : 'col-span-1'" @click="apri('riallinea')">Riallinea</button>
-        <button type="button" class="tondo-b" @click="contoRisparmio ? apri('sposta') : apri('risparmio')">
-          {{ contoRisparmio ? 'Sposta' : 'Risparmio' }}
-        </button>
-
-        <button v-if="!contoBuoni" type="button" class="col-span-3 tessera-b !min-h-0 !flex-row items-center justify-between py-3.5"
-          @click="apri('buoni')">
-          <span class="didascalia">Hai i buoni pasto?</span><span class="freccia">Aggiungili</span>
-        </button>
-      </div>
-
-      <!-- ultimi movimenti -->
-      <section class="tessera-b !block px-5 pt-4 pb-2">
-        <div class="flex items-baseline justify-between">
-          <h2 class="font-display uppercase text-[19px]">Ultimi movimenti</h2>
-          <NuxtLink to="/transazioni" class="didascalia">tutti</NuxtLink>
         </div>
-        <p v-if="recenti.length === 0" class="py-6 text-center text-[14px] text-fg-muted">Ancora niente: aggiungi la prima spesa con il +</p>
-        <NuxtLink v-for="(r, i) in recenti" :key="r.chiave" to="/transazioni" class="flex items-center gap-3 py-3.5"
-          :class="i < recenti.length - 1 ? 'border-b border-border' : ''">
-          <IconaCategoria :nome="r.nomeCat" :emoji="r.icona" :entrata="r.entrata" :size="44" />
-          <div class="flex-1 min-w-0">
-            <div class="truncate">{{ r.titolo }}</div>
-            <div class="text-fg-muted text-[13px]">{{ formatData(r.data) }}</div>
-          </div>
-          <div class="shrink-0 whitespace-nowrap" :class="r.entrata ? 'text-success' : ''">
-            {{ r.entrata ? '+' : '−' }}{{ eur2(r.importo) }}
-          </div>
-        </NuxtLink>
       </section>
+
+      <!-- nastro dei giorni -->
+      <section v-if="contoCorrente" class="pt-4">
+        <div class="grid grid-cols-7 gap-0.5" role="group" aria-label="Giorno">
+          <button v-for="g in giorni" :key="g.data" type="button" :aria-pressed="giornoScelto === g.data"
+            class="py-2.5 rounded-full flex flex-col items-center leading-tight"
+            :class="giornoScelto === g.data ? 'bg-primary text-primary-fg' : ''" @click="giornoScelto = g.data">
+            <span class="text-[12px]" :class="giornoScelto === g.data ? '' : 'text-fg-muted'">{{ g.sigla }}</span>
+            <span class="text-[17px] mt-0.5">{{ g.n }}</span>
+            <span class="h-1 w-1 rounded-full mt-1" :class="g.quanti ? (giornoScelto === g.data ? 'bg-primary-fg' : 'bg-fg') : ''" />
+          </button>
+        </div>
+
+        <div class="flex items-baseline justify-between px-1 mt-4">
+          <h2 class="font-display text-[28px] tracking-[-0.02em]">{{ titoloGiorno }}</h2>
+          <NuxtLink to="/transazioni" class="freccia">Tutti</NuxtLink>
+        </div>
+
+        <p v-if="movGiorno.length === 0" class="px-1 py-6 text-[14px] text-fg-muted">
+          Nessun movimento {{ giornoScelto === oggiStr() ? 'oggi' : 'in questo giorno' }}. Aggiungine uno con il +.
+        </p>
+        <div class="flex flex-col gap-1.5 mt-3">
+          <NuxtLink v-for="m in movGiorno" :key="m.chiave" to="/transazioni"
+            class="rounded-[24px] bg-surface px-4 py-3.5 flex items-center gap-3">
+            <IconaCategoria :nome="m.nomeCat" :emoji="m.icona" :entrata="m.entrata" :size="40" />
+            <div class="flex-1 min-w-0">
+              <div class="text-[17px] truncate">{{ m.titolo }}</div>
+              <div class="text-[13px] text-fg-muted truncate">{{ m.sotto }}</div>
+            </div>
+            <span v-if="m.chi" class="h-8 w-8 rounded-full bg-surface-muted text-fg text-[13px] flex items-center justify-center shrink-0"
+              :aria-label="`Pagato da ${m.chiNome}`">{{ m.chi }}</span>
+            <span class="text-[17px] whitespace-nowrap shrink-0">{{ m.entrata ? '+' : '−' }}{{ eur2(m.importo) }}</span>
+          </NuxtLink>
+        </div>
+      </section>
+
+      <!-- saldo con il partner -->
+      <NuxtLink v-if="members.length === 2" to="/saldo" class="blocco-lilac flex items-center gap-4 mt-2">
+        <div class="flex -space-x-2 shrink-0" aria-hidden="true">
+          <span v-for="m in members" :key="m.user_id"
+            class="h-11 w-11 rounded-full border-2 border-[rgb(var(--acc-lilac))] bg-on-acc text-white flex items-center justify-center text-[15px]">
+            {{ (m.display_name || '·').charAt(0).toUpperCase() }}
+          </span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[13px] text-fg-muted">Saldo con {{ altroNome }}</div>
+          <div class="font-display text-[22px] leading-tight">{{ saldoTesto }}</div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="shrink-0"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </NuxtLink>
     </div>
 
     <!-- primo accesso: tutti e due i conti -->
@@ -269,7 +303,6 @@ const contoRisparmio = ref<any>(null)
 const contoBuoni = ref<any>(null)
 const disp = ref<any>(null)
 const mostraCalcolo = ref(false)
-const recenti = ref<any[]>([])
 const saldoTotali = ref<Record<string, number> | null>(null)
 const saldoCaricato = ref(false)
 
@@ -291,32 +324,49 @@ const etichettaAllineamento = computed(() =>
 
 const mioNome = computed(() =>
   (members.value.find((m: any) => m.user_id === mioId.value)?.display_name || '').split(' ')[0])
-const oggiLungo = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
-const meseNome = new Date().toLocaleDateString('it-IT', { month: 'long' })
-const numMese = ref(0)
-const nuvola = ref<{ id: string; nome: string; icona: string; size: number }[]>([])
 
-// tessere piccole: cifre arrotondate all'euro (quelle esatte sono nei riallineamenti)
-const tessere = computed(() => {
-  const t: { l: string; v: string; warn?: boolean }[] = []
-  if (contoCorrente.value) t.push({ l: 'Day by day', v: eur0(contoCorrente.value.saldo) })
-  if (contoRisparmio.value) t.push({ l: 'Risparmio', v: eur0(contoRisparmio.value.saldo) })
-  if (contoBuoni.value) t.push({ l: 'Buoni pasto', v: eur0(contoBuoni.value.saldo) })
-  t.push({ l: 'Allineato', v: giorniDaAllineamento.value === 0 ? 'oggi' : `${giorniDaAllineamento.value} gg fa`, warn: giorniDaAllineamento.value > 14 })
-  return t.slice(0, t.length > 3 ? 3 : t.length)
-})
-const saldoTitolo = computed(() => {
-  if (!saldoCaricato.value) return 'Calcolo…'
-  const me = saldoTotali.value?.[mioId.value] ?? 0
-  if (me > 0.01) return `${altroNome.value} ti deve`
-  if (me < -0.01) return `Devi a ${altroNome.value}`
-  return 'Siete in pari'
-})
-const saldoCifra = computed(() => {
-  const me = saldoTotali.value?.[mioId.value] ?? 0
-  return saldoCaricato.value && Math.abs(me) > 0.01 ? eur0(Math.abs(me)) : ''
+// card dei conti
+const carte = computed(() => {
+  const l: any[] = []
+  if (contoCorrente.value) l.push({
+    k: 'corrente', nome: 'Day by day', classe: 'blocco-lime', saldo: contoCorrente.value.saldo, barra: null,
+    nota: giorniDaAllineamento.value > 14 ? `Allineato ${giorniDaAllineamento.value} giorni fa` : `Allineato ${etichettaAllineamento.value}`,
+    azioneNome: 'Riallinea', azione: () => apri('riallinea')
+  })
+  if (contoRisparmio.value) {
+    const fatto = disp.value && risparmioTarget.value > 0 ? Math.max(0, risparmioTarget.value - disp.value.risparmioAncora) : 0
+    l.push({
+      k: 'risparmio', nome: 'Risparmio', classe: 'blocco-sage', saldo: contoRisparmio.value.saldo,
+      barra: risparmioTarget.value > 0 ? Math.min(1, fatto / risparmioTarget.value) : null,
+      nota: risparmioTarget.value > 0 ? `${eur0(fatto)} di ${eur0(risparmioTarget.value)} questo mese` : 'Nessun obiettivo',
+      azioneNome: 'Sposta soldi', azione: () => apri('sposta')
+    })
+  } else if (contoCorrente.value) {
+    l.push({ k: 'risparmio', nome: 'Risparmio', classe: 'blocco-sage', saldo: 0, barra: null, nota: 'Non ancora impostato',
+      azioneNome: 'Aggiungi il conto risparmio', azione: () => apri('risparmio') })
+  }
+  if (contoBuoni.value) l.push({
+    k: 'buoni', nome: 'Buoni pasto', classe: 'blocco-sand', saldo: contoBuoni.value.saldo, barra: null, nota: '',
+    azioneNome: 'Riallinea', azione: () => apri('riallinea')
+  })
+  return l
 })
 
+// nastro degli ultimi 7 giorni
+const settimana = ref<any[]>([])
+const giornoScelto = ref(oggiStr())
+const SIGLE = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa']
+const giorni = computed(() => Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(); d.setDate(d.getDate() - 6 + i)
+  const data = d.toLocaleDateString('sv-SE')
+  return { data, sigla: i === 6 ? 'Oggi' : SIGLE[d.getDay()], n: d.getDate(), quanti: settimana.value.filter(m => m.data === data).length }
+}))
+const titoloGiorno = computed(() => {
+  if (giornoScelto.value === oggiStr()) return 'Oggi'
+  return new Date(`${giornoScelto.value}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })
+    .replace(/^./, c => c.toUpperCase())
+})
+const movGiorno = computed(() => settimana.value.filter(m => m.data === giornoScelto.value))
 const altroNome = computed(() => members.value.find((m: any) => m.user_id !== mioId.value)?.display_name || 'il partner')
 const saldoTesto = computed(() => {
   if (!saldoCaricato.value) return 'Calcolo…'
@@ -386,53 +436,36 @@ async function caricaDisp() {
   }
 }
 
-// spese del mese pagate da te, per categoria: diventano le forme nella tessera grande
-async function caricaMese() {
-  const oggi = new Date()
-  const inizio = new Date(oggi.getFullYear(), oggi.getMonth(), 1).toLocaleDateString('sv-SE')
-  const [s, g] = await Promise.all([
-    supabase.from('spese').select('importo, categoria_id, pagatore_tipo, chi_paga')
-      .eq('household_id', household.value.id).gte('data', inizio),
-    supabase.from('guadagni').select('id', { count: 'exact', head: true })
-      .eq('household_id', household.value.id).gte('data', inizio)
-  ])
-  const righe = (s.data || []) as any[]
-  numMese.value = righe.length + (g.count || 0)
-  const perCat: Record<string, number> = {}
-  for (const r of righe) {
-    if (r.pagatore_tipo !== 'membro' || r.chi_paga !== mioId.value) continue
-    perCat[r.categoria_id] = (perCat[r.categoria_id] || 0) + Number(r.importo)
-  }
-  const top = Object.entries(perCat).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  const max = top[0]?.[1] || 1
-  nuvola.value = top.map(([id, v]) => {
-    const c = categorie.value.find((x: any) => x.id === id)
-    return { id, nome: c?.name || '', icona: c?.icon || '', size: Math.round(36 + 52 * Math.sqrt(v / max)) }
-  })
-}
-
-async function caricaRecenti() {
+async function caricaSettimana() {
   const hid = household.value.id
+  const d = new Date(); d.setDate(d.getDate() - 6)
+  const da = d.toLocaleDateString('sv-SE')
   const [s, g] = await Promise.all([
-    supabase.from('spese').select('id, data, importo, categoria_id, descrizione')
-      .eq('household_id', hid).order('data', { ascending: false }).limit(5),
-    supabase.from('guadagni').select('id, data, importo, categoria_id, descrizione')
-      .eq('household_id', hid).order('data', { ascending: false }).limit(5)
+    supabase.from('spese').select('id, data, importo, categoria_id, descrizione, chi_paga, pagatore_tipo, ambito')
+      .eq('household_id', hid).gte('data', da),
+    supabase.from('guadagni').select('id, data, importo, categoria_id, descrizione, chi_guadagna')
+      .eq('household_id', hid).gte('data', da)
   ])
   const cat = (id: string) => categorie.value.find((c: any) => c.id === id)
+  const nome = (uid: string) => members.value.find((m: any) => m.user_id === uid)?.display_name || ''
   const righe = [
-    ...(s.data || []).map((r: any) => ({ ...r, entrata: false, chiave: `s${r.id}` })),
-    ...(g.data || []).map((r: any) => ({ ...r, entrata: true, chiave: `g${r.id}` }))
-  ].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5)
-  recenti.value = righe.map(r => ({
-    chiave: r.chiave,
-    data: r.data,
-    importo: Number(r.importo),
-    entrata: r.entrata,
-    icona: cat(r.categoria_id)?.icon || '',
-    nomeCat: cat(r.categoria_id)?.name || '',
-    titolo: r.descrizione || cat(r.categoria_id)?.name || (r.entrata ? 'Entrata' : 'Spesa')
-  }))
+    ...(s.data || []).map((r: any) => ({ ...r, entrata: false, chiave: `s${r.id}`, chiId: r.pagatore_tipo === 'membro' ? r.chi_paga : '' })),
+    ...(g.data || []).map((r: any) => ({ ...r, entrata: true, chiave: `g${r.id}`, chiId: r.chi_guadagna }))
+  ]
+  settimana.value = righe.map(r => {
+    const c = cat(r.categoria_id)
+    const ic = iconaCategoria(c?.name, c?.icon, r.entrata)
+    const chiNome = nome(r.chiId)
+    return {
+      chiave: r.chiave, data: r.data, importo: Number(r.importo), entrata: r.entrata,
+      icona: c?.icon || '', nomeCat: c?.name || '', tinta: ic.tinta,
+      titolo: r.descrizione || c?.name || (r.entrata ? 'Entrata' : 'Spesa'),
+      sotto: [r.descrizione ? c?.name : '', !r.entrata && members.value.length > 1 ? (r.ambito === 'privata' ? 'privata' : 'condivisa') : '']
+        .filter(Boolean).join(' · ') || (r.entrata ? 'entrata' : 'uscita'),
+      chi: members.value.length > 1 && chiNome ? chiNome.charAt(0).toUpperCase() : '',
+      chiNome
+    }
+  })
 }
 
 // il saldo con il partner legge tutte le spese: si carica dopo il primo rendering
@@ -468,7 +501,7 @@ onMounted(async () => {
   await genera(household.value.id)
 
   await Promise.all([caricaCategorie(), caricaTarget(), caricaContiPagina()])
-  await Promise.all([caricaDisp(), caricaRecenti(), caricaMese().catch(() => {})])
+  await Promise.all([caricaDisp(), caricaSettimana()])
   pronto.value = true
   caricaSaldo()
 })
