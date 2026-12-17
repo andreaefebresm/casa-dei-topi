@@ -115,7 +115,7 @@
         <p v-if="recenti.length === 0" class="py-6 text-center text-[14px] text-fg-muted">Ancora niente: aggiungi la prima spesa con il +</p>
         <NuxtLink v-for="(r, i) in recenti" :key="r.chiave" to="/transazioni" class="flex items-center gap-3 py-3.5"
           :class="i < recenti.length - 1 ? 'border-b border-border' : ''">
-          <div class="h-10 w-10 rounded-full bg-surface-muted flex items-center justify-center shrink-0">{{ r.icona }}</div>
+          <IconaCategoria :nome="r.nomeCat" :emoji="r.icona" :entrata="r.entrata" :size="44" />
           <div class="flex-1 min-w-0">
             <div class="truncate">{{ r.titolo }}</div>
             <div class="text-fg-muted text-[13px]">{{ formatData(r.data) }}</div>
@@ -218,7 +218,7 @@
       </p>
       <div class="flex flex-col">
         <label v-for="c in categorieSpesa" :key="c.id" class="flex items-center gap-3 py-3 border-b border-border last:border-b-0 cursor-pointer">
-          <span class="h-9 w-9 rounded-full bg-surface-muted flex items-center justify-center shrink-0">{{ c.icon || '📦' }}</span>
+          <IconaCategoria :nome="c.name" :emoji="c.icon" :size="36" />
           <span class="flex-1 min-w-0 truncate">{{ c.name }}</span>
           <input type="checkbox" :checked="!!c.fissa" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" @change="alternaFissa(c, $event)" />
         </label>
@@ -371,7 +371,8 @@ async function caricaRecenti() {
     data: r.data,
     importo: Number(r.importo),
     entrata: r.entrata,
-    icona: cat(r.categoria_id)?.icon || (r.entrata ? '💶' : '📦'),
+    icona: cat(r.categoria_id)?.icon || '',
+    nomeCat: cat(r.categoria_id)?.name || '',
     titolo: r.descrizione || cat(r.categoria_id)?.name || (r.entrata ? 'Entrata' : 'Spesa')
   }))
 }

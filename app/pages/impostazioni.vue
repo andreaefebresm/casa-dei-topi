@@ -56,7 +56,7 @@
         <div class="flex flex-wrap gap-2">
           <button v-for="c in categorieSpesa" :key="c.id" type="button" :aria-pressed="!!c.fissa"
             :class="c.fissa ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full px-4 py-2.5 text-[14px]" @click="toggleFissa(c)">{{ c.icon }} {{ c.name }}</button>
+            class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2" @click="toggleFissa(c)"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="false" :size="28" /></span>{{ c.name }}</button>
         </div>
         <p v-if="fisseError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ fisseError }}</p>
       </section>
@@ -244,7 +244,7 @@
           <label for="im-cat" class="text-fg-muted text-[13px]">Divisione diversa per una categoria</label>
           <select id="im-cat" v-model="categoriaOverride" class="field" @change="caricaPercCategoria">
             <option value="">Scegli categoria…</option>
-            <option v-for="c in categorieSpesa" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
+            <option v-for="c in categorieSpesa" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
           <template v-if="categoriaOverride">
             <p class="text-fg-muted text-[13px]">In vigore per questa categoria: tu {{ percCategoria }}%</p>

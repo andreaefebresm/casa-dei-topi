@@ -56,9 +56,9 @@
           <div class="text-mute text-[13px] mb-2">Entrate da considerare</div>
           <div class="flex flex-wrap gap-[3px]">
             <button v-for="c in categorieGuadagno" :key="c.id" type="button" :aria-pressed="entrateSel.includes(c.id)"
-              class="rounded-full px-4 py-2 text-[14px]"
+              class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2"
               :class="entrateSel.includes(c.id) ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-              @click="toggleEntrata(c.id)">{{ c.icon }} {{ c.name }}</button>
+              @click="toggleEntrata(c.id)"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="true" :size="28" /></span>{{ c.name }}</button>
           </div>
         </div>
 
@@ -132,7 +132,7 @@
         <div v-for="(r, i) in righeMostrate" :key="r.id" class="py-3.5"
           :class="i < righeMostrate.length - 1 || righeAltre.length ? 'border-b border-line' : ''">
           <div class="flex items-center gap-3">
-            <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
+            <IconaCategoria :nome="r.name" :emoji="r.icon" :size="44" />
             <div class="flex-1 min-w-0 truncate">{{ r.name }}</div>
             <input :value="bozza[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
               :aria-label="`Budget ${r.name}`"

@@ -21,7 +21,7 @@
         tabindex="0"
         :aria-label="`${r.nome}: ${serie.map((s, j) => s.nome + ' ' + eur(r.valori[j])).join(', ')}`"
         @pointermove="mostra(r, $event)" @pointerdown="mostra(r, $event)" @focus="mostraFocus(r)" @blur="tip = null">
-        <div class="w-28 shrink-0 text-[14px] text-ink truncate">{{ r.icona }} {{ r.nome }}</div>
+        <div class="w-28 shrink-0 text-[14px] text-ink truncate flex items-center gap-1.5"><IconaCategoria :nome="r.nome" :emoji="r.icona" :size="20" /><span class="truncate">{{ r.nome }}</span></div>
         <div class="flex-1 min-w-0 flex items-center gap-2">
           <div class="flex gap-0.5 h-3.5" :style="{ width: (totale(r) / massimoTot) * 78 + '%' }">
             <template v-for="(s, j) in serie" :key="s.nome">
@@ -54,7 +54,7 @@
       </thead>
       <tbody>
         <tr v-for="r in righe" :key="r.id" class="border-t border-line">
-          <td class="py-2 text-mute">{{ r.icona }} {{ r.nome }}</td>
+          <td class="py-2 text-mute">{{ r.nome }}</td>
           <td v-for="(s, j) in serie" :key="s.nome" class="py-2 text-right tabular-nums">{{ eur(r.valori[j]) }}</td>
         </tr>
       </tbody>

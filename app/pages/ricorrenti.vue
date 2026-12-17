@@ -17,7 +17,7 @@
 
       <section v-for="r in righe" :key="r.id" class="card p-5" :class="r.attiva ? '' : 'opacity-60'">
         <div class="flex items-center gap-3">
-          <div class="h-11 w-11 rounded-full bg-surface-muted flex items-center justify-center text-lg shrink-0">{{ icona(r.categoria_id) }}</div>
+          <IconaCategoria :nome="nomeCat(r.categoria_id)" :emoji="icona(r.categoria_id)" :size="44" />
           <div class="flex-1 min-w-0">
             <div class="truncate">{{ r.descrizione || nomeCat(r.categoria_id) }}</div>
             <div class="text-fg-muted text-[13px] truncate">

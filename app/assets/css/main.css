@@ -194,6 +194,12 @@ body {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 8.5l7-7M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 
+  /* cerchietto chiaro che porta l'icona dentro le pillole delle categorie
+     (resta leggibile anche quando la pillola è selezionata e scura) */
+  .chip-ico {
+    @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface;
+  }
+
   /* tag pastello piccoli */
   .tag {
     @apply inline-flex items-center rounded-full px-2 py-0.5 text-[12px] leading-tight text-on-acc;

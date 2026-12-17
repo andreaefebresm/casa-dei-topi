@@ -5,30 +5,30 @@
     <NuxtLink to="/" aria-label="Home" :aria-current="attiva('/') ? 'page' : undefined"
       class="h-[60px] rounded-full flex-1 flex items-center justify-center"
       :class="attiva('/') ? 'bg-acc-lime text-on-acc' : 'bg-primary text-primary-fg'">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.8 10.6V20a1 1 0 0 0 1 1H9v-6.2h6V21h5.2a1 1 0 0 0 1-1v-9.4z"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 21.5 10v10.5a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V10z"/></svg>
     </NuxtLink>
 
     <NuxtLink to="/transazioni" aria-label="Movimenti" :aria-current="attiva('/transazioni') ? 'page' : undefined"
       class="h-[60px] rounded-full flex-1 flex items-center justify-center"
       :class="attiva('/transazioni') ? 'bg-acc-lime text-on-acc' : 'bg-primary text-primary-fg'">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 7.5c-.9-1.2-2.4-1.9-4.2-1.9-2.4 0-4 1.2-4 3 0 4.6 8.4 2.4 8.4 7 0 1.8-1.7 3-4.2 3-1.9 0-3.4-.7-4.4-2"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.2" rx="2.1"/><rect x="2.5" y="9.9" width="14" height="4.2" rx="2.1"/><rect x="2.5" y="15.8" width="9" height="4.2" rx="2.1"/></svg>
     </NuxtLink>
 
     <NuxtLink to="/aggiungi" aria-label="Aggiungi"
       class="h-[60px] rounded-full flex-[2.45] flex items-center justify-center bg-primary text-primary-fg">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="10" y="3" width="4" height="18" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/></svg>
     </NuxtLink>
 
     <NuxtLink to="/report" aria-label="Report" :aria-current="attiva('/report') ? 'page' : undefined"
       class="h-[60px] rounded-full flex-1 flex items-center justify-center"
       :class="attiva('/report') ? 'bg-acc-lime text-on-acc' : 'bg-primary text-primary-fg'">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="9" width="4" height="11" rx="1.2"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="11" width="5" height="10" rx="2.5"/><rect x="9.5" y="3" width="5" height="18" rx="2.5"/><rect x="16" y="7.5" width="5" height="13.5" rx="2.5"/></svg>
     </NuxtLink>
 
     <NuxtLink to="/saldo" aria-label="Saldo" :aria-current="attiva('/saldo') ? 'page' : undefined"
       class="h-[60px] rounded-full flex-1 flex items-center justify-center"
       :class="attiva('/saldo') ? 'bg-acc-lime text-on-acc' : 'bg-primary text-primary-fg'">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="12" r="6.5" fill="currentColor"/><circle cx="15.5" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
     </NuxtLink>
   </nav>
 </template>

@@ -106,8 +106,8 @@
         <div class="flex flex-wrap gap-2">
           <button v-for="c in categorieFiltrate" :key="c.id" type="button" :aria-pressed="categoriaId === c.id"
             :class="categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full px-4 py-2.5 text-[14px]"
-            @click="categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
+            class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2"
+            @click="categoriaId = c.id"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="tipo === 'guadagno'" :size="28" /></span>{{ c.name }}</button>
         </div>
       </section>
 

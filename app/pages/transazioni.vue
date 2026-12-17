@@ -51,7 +51,7 @@
         </div>
         <select v-model="fCategoria" aria-label="Categoria" class="field">
           <option value="">Tutte le categorie</option>
-          <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
+          <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
         <button type="button" class="text-left text-[13px] underline underline-offset-4 text-fg-muted" @click="resetFiltri">Azzera filtri</button>
       </section>
@@ -99,9 +99,7 @@
             class="w-full text-left flex items-center gap-3 py-3.5"
             :class="i < vociFiltrate.length - 1 ? 'border-b border-border' : ''"
             @click="apriDettaglio(v)">
-            <div class="h-11 w-11 rounded-full bg-surface-muted flex items-center justify-center text-xl shrink-0">
-              {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
-            </div>
+            <IconaCategoria :nome="v.categories?.name" :emoji="v.categories?.icon" :entrata="v.kind === 'guadagno'" :size="44" />
             <div class="flex-1 min-w-0">
               <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
               <div class="text-fg-muted text-[13px] truncate">
@@ -178,7 +176,7 @@
           <div class="flex flex-wrap gap-2">
             <button v-for="c in categorieEdit" :key="c.id" type="button" :aria-pressed="edit.categoriaId === c.id"
               :class="edit.categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-full px-4 py-2.5 text-[14px]" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
+              class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2" @click="edit.categoriaId = c.id"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="sel?.kind === 'guadagno'" :size="28" /></span>{{ c.name }}</button>
           </div>
         </div>
 
