@@ -20,11 +20,9 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <div v-if="members.length > 1" class="flex gap-[3px]" role="group" aria-label="Vista">
+        <div v-if="members.length > 1" class="flex gap-4 pr-1" role="group" aria-label="Vista">
           <button v-for="o in OPZIONI" :key="o.v" type="button" :aria-pressed="modo === o.v"
-            class="h-[54px] min-w-[54px] px-4 rounded-full text-[15px]"
-            :class="modo === o.v ? 'bg-primary text-primary-fg' : 'card text-ink'"
-            @click="cambiaModo(o.v)">{{ o.l }}</button>
+            class="scheda !text-[32px]" @click="cambiaModo(o.v)">{{ o.l }}</button>
         </div>
       </div>
 

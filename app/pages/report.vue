@@ -20,11 +20,9 @@
         </div>
 
         <!-- Io / Noi -->
-        <div v-if="hasPartner" class="grid grid-cols-2 gap-2" role="group" aria-label="Vista">
+        <div v-if="hasPartner" class="schede pt-2" role="group" aria-label="Vista">
           <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button" :aria-pressed="vista === v"
-            class="h-12 rounded-full text-[15px] font-medium"
-            :class="vista === v ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
-            @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
+            class="scheda" @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>
 
         <!-- intervallo -->

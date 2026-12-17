@@ -24,51 +24,25 @@
         <button type="button" class="btn-primary h-14" @click="apri('iniziale')">Imposta i saldi</button>
       </section>
 
-      <!-- conti -->
-      <section v-if="contoCorrente" class="card p-5">
-        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">I tuoi conti</div>
-        <div class="mt-4">
-          <div class="text-[13px] text-fg-muted">Day by day</div>
-          <div class="cifra text-[46px] mt-1 whitespace-nowrap">{{ eur2(contoCorrente.saldo) }}</div>
-        </div>
-        <div v-if="contoRisparmio" class="mt-5 pt-4 border-t border-border flex items-center justify-between gap-3">
-          <div class="text-[13px] text-fg-muted">Risparmio</div>
-          <div class="font-display text-[22px] whitespace-nowrap">{{ eur2(contoRisparmio.saldo) }}</div>
-        </div>
-        <div v-if="contoBuoni" class="mt-4 pt-4 border-t border-border flex items-center justify-between gap-3">
-          <div class="text-[13px] text-fg-muted">Buoni pasto</div>
-          <div class="font-display text-[22px] whitespace-nowrap">{{ eur2(contoBuoni.saldo) }}</div>
-        </div>
-        <p class="mt-4 text-[13px] flex items-center gap-2" :class="giorniDaAllineamento > 14 ? '' : 'text-fg-muted'">
-          <span v-if="giorniDaAllineamento > 14" class="h-2 w-2 rounded-full bg-warning shrink-0" />
-          {{ giorniDaAllineamento > 14
-            ? `Allineato ${giorniDaAllineamento} giorni fa: riallinea per avere numeri affidabili`
-            : `Allineato ${etichettaAllineamento}` }}
-        </p>
-        <div class="mt-4 flex gap-2">
-          <button v-if="contoRisparmio" type="button" class="btn-secondary h-11 flex-1" @click="apri('sposta')">Sposta soldi</button>
-          <button v-else type="button" class="btn-secondary h-11 flex-1" @click="apri('risparmio')">Aggiungi risparmio</button>
-          <button type="button" class="btn-secondary h-11 flex-1" @click="apri('riallinea')">Riallinea</button>
-        </div>
-        <button v-if="!contoBuoni" type="button" class="mt-4 freccia" @click="apri('buoni')">
-          Uso i buoni pasto
-        </button>
-      </section>
+      <!-- griglia a tessere -->
+      <div v-if="contoCorrente" class="grid grid-cols-2 gap-1.5">
 
-      <!-- disponibile -->
-      <section v-if="contoCorrente && disp" :class="disp.disponibile < 0 ? 'blocco-lilac' : 'blocco-lime'">
-        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">
-          {{ disp.disponibile < 0 ? 'Sei sotto di circa' : 'Puoi spendere circa' }}
-        </div>
-        <div class="cifra text-[46px] mt-3 whitespace-nowrap flex items-center gap-3">
-          <span v-if="disp.disponibile < 0" class="h-2.5 w-2.5 rounded-full bg-danger shrink-0" />
-          {{ eur0(Math.abs(dispArrotondato)) }}
-        </div>
-        <p class="mt-3 text-[13px] text-fg-muted">fino a fine mese, senza contare entrate che non hai ancora incassato</p>
-
-        <button type="button" class="mt-5 freccia" @click="mostraCalcolo = !mostraCalcolo">
-          {{ mostraCalcolo ? 'Nascondi il calcolo' : 'Come si calcola' }}
-        </button>
+        <!-- disponibile: la tessera principale -->
+        <section v-if="disp" class="col-span-2" :class="disp.disponibile < 0 ? 'blocco-lilac' : 'blocco-lime'">
+          <div class="flex items-start justify-between gap-3">
+            <div class="text-[13px] text-fg-muted">{{ disp.disponibile < 0 ? 'Sei sotto di circa' : 'Puoi spendere circa' }}</div>
+            <div class="text-[13px] text-fg-muted text-right">fino a fine mese</div>
+          </div>
+          <div class="cifra text-[64px] mt-6 whitespace-nowrap flex items-center gap-3">
+            <span v-if="disp.disponibile < 0" class="h-3 w-3 rounded-full bg-danger shrink-0" />
+            {{ eur0(Math.abs(dispArrotondato)) }}
+          </div>
+          <div class="mt-4 flex items-end justify-between gap-3">
+            <p class="text-[13px] text-fg-muted max-w-[60%]">senza contare entrate che non hai ancora incassato</p>
+            <button type="button" class="freccia shrink-0" @click="mostraCalcolo = !mostraCalcolo">
+              {{ mostraCalcolo ? 'Nascondi' : 'Come si calcola' }}
+            </button>
+          </div>
 
         <div v-if="mostraCalcolo" class="mt-3 flex flex-col gap-2 text-[14px]">
           <div class="flex justify-between"><span class="text-fg-muted">Saldo day by day</span><span>{{ eur2(disp.saldo) }}</span></div>
@@ -98,16 +72,64 @@
             {{ fisse.length ? 'Modifica le spese fisse' : 'Scegli le spese fisse' }}
           </button>
         </div>
-      </section>
+        </section>
 
-      <!-- saldo con il partner -->
-      <NuxtLink v-if="members.length === 2" to="/saldo" class="blocco-sage onda flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Saldo</div>
-          <div class="text-[19px] mt-2 truncate">{{ saldoTesto }}</div>
+        <!-- day by day -->
+        <section class="tessera">
+          <div class="text-[13px] text-fg-muted">Day by day</div>
+          <div>
+            <div class="cifra text-[26px] whitespace-nowrap">{{ eur2(contoCorrente.saldo) }}</div>
+            <p class="mt-2 text-[12px] flex items-center gap-1.5" :class="giorniDaAllineamento > 14 ? '' : 'text-fg-muted'">
+              <span v-if="giorniDaAllineamento > 14" class="h-2 w-2 rounded-full bg-warning shrink-0" />
+              {{ giorniDaAllineamento > 14 ? `Allineato ${giorniDaAllineamento} giorni fa` : `Allineato ${etichettaAllineamento}` }}
+            </p>
+          </div>
+        </section>
+
+        <!-- risparmio -->
+        <section v-if="contoRisparmio" class="tessera">
+          <div class="text-[13px] text-fg-muted">Risparmio</div>
+          <div class="cifra text-[26px] whitespace-nowrap">{{ eur2(contoRisparmio.saldo) }}</div>
+        </section>
+        <button v-else type="button" class="tessera text-left" @click="apri('risparmio')">
+          <div class="text-[13px] text-fg-muted">Risparmio</div>
+          <span class="freccia">Aggiungi</span>
+        </button>
+
+        <!-- buoni pasto -->
+        <section v-if="contoBuoni" class="tessera">
+          <div class="text-[13px] text-fg-muted">Buoni pasto</div>
+          <div class="cifra text-[26px] whitespace-nowrap">{{ eur2(contoBuoni.saldo) }}</div>
+        </section>
+        <div v-else class="tessera">
+          <div class="text-[13px] text-fg-muted">Conti</div>
+          <div class="flex flex-col items-start gap-3">
+            <button type="button" class="freccia" @click="apri('riallinea')">Riallinea</button>
+            <button type="button" class="freccia" @click="apri('buoni')">Uso i buoni pasto</button>
+          </div>
         </div>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M9 6l6 6-6 6"/></svg>
-      </NuxtLink>
+
+        <!-- azione principale: bottone tondo -->
+        <button type="button" class="tondo" @click="contoRisparmio ? apri('sposta') : apri('riallinea')">
+          {{ contoRisparmio ? 'Sposta soldi' : 'Riallinea' }}
+        </button>
+
+        <!-- con i buoni pasto, il riallineamento va sotto -->
+        <button v-if="contoBuoni && contoRisparmio" type="button" class="col-span-2 tessera !min-h-0 flex-row items-center"
+          @click="apri('riallinea')">
+          <span class="text-[13px] text-fg-muted">Il saldo non torna con la banca?</span>
+          <span class="freccia">Riallinea</span>
+        </button>
+
+        <!-- saldo con il partner -->
+        <NuxtLink v-if="members.length === 2" to="/saldo" class="col-span-2 blocco-sage onda flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[13px] text-fg-muted">Saldo con {{ altroNome }}</div>
+            <div class="font-display text-[24px] leading-tight mt-2 truncate">{{ saldoTesto }}</div>
+          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M9 6l6 6-6 6"/></svg>
+        </NuxtLink>
+      </div>
 
       <!-- ultimi movimenti -->
       <section class="card px-5 pt-5 pb-2">

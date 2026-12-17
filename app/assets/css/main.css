@@ -200,6 +200,27 @@ body {
     @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface;
   }
 
+  /* tessera della griglia: etichetta piccola in alto, numero in basso */
+  .tessera {
+    @apply flex min-h-[150px] flex-col justify-between gap-4 rounded-[24px] bg-surface p-4;
+  }
+  /* bottone tondo pieno, grande quanto una tessera */
+  .tondo {
+    @apply flex aspect-square w-full items-center justify-center self-center rounded-full bg-primary px-4 text-center font-display text-[22px] leading-tight text-primary-fg;
+  }
+
+  /* schede di testo grandi che scorrono di lato (Io, Noi…) */
+  .schede {
+    @apply -mx-3 flex gap-5 overflow-x-auto px-3 pb-1;
+    scrollbar-width: none;
+  }
+  .schede::-webkit-scrollbar { display: none; }
+  .scheda {
+    @apply shrink-0 font-display text-[40px] leading-none text-fg-muted transition-colors;
+    letter-spacing: -0.02em;
+  }
+  .scheda[aria-pressed='true'] { @apply text-fg underline decoration-[2px] underline-offset-[6px]; }
+
   /* tag pastello piccoli */
   .tag {
     @apply inline-flex items-center rounded-full px-2 py-0.5 text-[12px] leading-tight text-on-acc;
