@@ -4,7 +4,7 @@
     <div class="mt-4 grid grid-cols-3 gap-[3px]">
       <button v-for="o in opzioni" :key="o.valore" type="button"
         class="py-3 rounded-full text-[14px]"
-        :class="pref === o.valore ? 'bg-giallo text-black' : 'bg-paper text-ink'"
+        :class="pref === o.valore ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
         :aria-pressed="pref === o.valore"
         @click="imposta(o.valore)">{{ o.nome }}</button>
     </div>

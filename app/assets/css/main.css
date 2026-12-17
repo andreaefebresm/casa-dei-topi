@@ -28,23 +28,30 @@ body {
   color-scheme: light;
 
   /* token di ruolo */
-  --background: 250 250 250;      /* zinc-50 */
-  --surface: 255 255 255;
-  --surface-muted: 244 244 245;   /* zinc-100 */
-  --border: 228 228 231;          /* zinc-200 */
-  --fg: 24 24 27;                 /* zinc-900 */
-  --fg-muted: 113 113 122;        /* zinc-500 */
-  --primary: 24 24 27;
+  --background: 232 229 221;      /* grigio caldo: la pagina */
+  --surface: 255 255 255;         /* le card restano bianche: massimo contrasto per il testo */
+  --surface-muted: 243 241 236;
+  --border: 226 222 212;
+  --fg: 20 20 19;
+  --fg-muted: 96 94 88;           /* 6:1 sul bianco, più scuro del vecchio zinc-500 */
+  --primary: 20 20 19;
   --primary-fg: 255 255 255;
-  --secondary: 244 244 245;
-  --secondary-fg: 24 24 27;
+  --secondary: 243 241 236;
+  --secondary-fg: 20 20 19;
+
+  /* blocchi di colore pieni (testo sempre scuro sopra, anche in tema scuro) */
+  --acc-lime: 238 243 122;
+  --acc-sage: 197 221 178;
+  --acc-lilac: 218 209 240;
+  --acc-sand: 222 213 192;
+  --on-acc: 20 20 19;
   --success: 5 150 105;           /* emerald-600 */
   --warning: 217 119 6;           /* amber-600 */
   --danger: 220 38 38;            /* red-600 */
   --shadow: 0 0 0;
 
   /* colori di dati (grafici, categorie) */
-  --sand: 212 212 216;            /* zinc-300: piste delle barre */
+  --sand: 222 218 208;            /* piste delle barre */
   --over-hi: 248 113 113;
   --entrate: 37 99 235;           /* blue-600 */
   --uscite: 234 88 12;            /* orange-600 */
@@ -76,22 +83,28 @@ body {
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --background: 9 9 11;           /* zinc-950 */
-  --surface: 24 24 27;            /* zinc-900 */
-  --surface-muted: 39 39 42;      /* zinc-800 */
-  --border: 46 46 51;
-  --fg: 250 250 250;
-  --fg-muted: 161 161 170;        /* zinc-400 */
-  --primary: 250 250 250;
-  --primary-fg: 24 24 27;
-  --secondary: 39 39 42;
-  --secondary-fg: 250 250 250;
+  --background: 18 18 17;
+  --surface: 31 31 29;
+  --surface-muted: 44 44 41;
+  --border: 54 54 50;
+  --fg: 246 245 241;
+  --fg-muted: 172 170 162;
+  --primary: 246 245 241;
+  --primary-fg: 20 20 19;
+  --secondary: 44 44 41;
+  --secondary-fg: 246 245 241;
+
+  --acc-lime: 226 233 112;
+  --acc-sage: 180 207 160;
+  --acc-lilac: 200 190 232;
+  --acc-sand: 205 195 172;
+  --on-acc: 20 20 19;
   --success: 52 211 153;
   --warning: 251 191 36;
   --danger: 248 113 113;          /* red-400 */
   --shadow: 0 0 0;
 
-  --sand: 63 63 70;               /* zinc-700 */
+  --sand: 64 64 60;
   --over-hi: 252 165 165;
   --entrate: 96 165 250;          /* blue-400 */
   --uscite: 251 146 60;           /* orange-400 */
@@ -127,20 +140,59 @@ body {
   :root[data-theme='dark'] .grana { filter: url(#granaChiara); }
   .font-label { font-weight: 500; }
 
+  /* titoli grandi in maiuscolo, peso leggero: lo stile "editoriale" */
+  .titolo {
+    @apply font-display font-light uppercase;
+    letter-spacing: -0.035em;
+    line-height: 0.9;
+  }
+  /* cifre grandi: leggere e strette, si leggono bene da 36px in su */
+  .cifra {
+    @apply font-display font-light;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+
+  /* blocchi di colore pieni. Dentro un blocco i colori del testo tornano scuri,
+     così leggibilità e contrasto restano gli stessi in chiaro e in scuro. */
+  .blocco-lime, .blocco-sage, .blocco-lilac, .blocco-sand {
+    --fg: var(--on-acc);
+    --fg-muted: 62 60 52;
+    --ink: var(--on-acc);
+    --mute: 62 60 52;
+    --primary: var(--on-acc);
+    --primary-fg: 255 255 255;
+    --secondary: 255 255 255;
+    --secondary-fg: var(--on-acc);
+    --surface-muted: 255 255 255;
+    color: rgb(var(--on-acc));
+    @apply rounded-[28px] p-5;
+  }
+  .blocco-lime { background: rgb(var(--acc-lime)); --border: 196 201 96; --line: 196 201 96; }
+  .blocco-sage { background: rgb(var(--acc-sage)); --border: 160 186 142; --line: 160 186 142; }
+  .blocco-lilac { background: rgb(var(--acc-lilac)); --border: 182 172 212; --line: 182 172 212; }
+  .blocco-sand { background: rgb(var(--acc-sand)); --border: 190 180 156; --line: 190 180 156; }
+
+  /* etichetta a pillola, come i tag dei riferimenti */
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-fg/70 px-3 py-1 text-[13px];
+  }
+
   /* componenti per le pagine nuove */
+  /* piatto: niente bordo, niente ombra; il bianco si stacca dal grigio caldo della pagina */
   .card {
-    @apply rounded-xl border border-border bg-surface shadow-card;
+    @apply rounded-[28px] bg-surface;
   }
   .btn {
-    @apply inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-medium transition-opacity disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-medium transition-opacity disabled:opacity-40;
   }
   .btn-primary {
     @apply btn bg-primary text-primary-fg hover:opacity-90;
   }
   .btn-secondary {
-    @apply btn bg-secondary text-secondary-fg hover:opacity-80;
+    @apply btn border border-fg/70 bg-transparent text-fg hover:bg-fg/5;
   }
   .field {
-    @apply w-full rounded-lg border border-border bg-surface px-3.5 py-3 text-fg outline-none placeholder:text-fg-muted focus:border-primary;
+    @apply w-full rounded-2xl border border-transparent bg-surface-muted px-4 py-3.5 text-fg outline-none placeholder:text-fg-muted focus:border-fg;
   }
 }

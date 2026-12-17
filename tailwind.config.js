@@ -18,6 +18,11 @@ export default {
         success: 'rgb(var(--success) / <alpha-value>)',
         warning: 'rgb(var(--warning) / <alpha-value>)',
         danger: 'rgb(var(--danger) / <alpha-value>)',
+        'acc-lime': 'rgb(var(--acc-lime) / <alpha-value>)',
+        'acc-sage': 'rgb(var(--acc-sage) / <alpha-value>)',
+        'acc-lilac': 'rgb(var(--acc-lilac) / <alpha-value>)',
+        'acc-sand': 'rgb(var(--acc-sand) / <alpha-value>)',
+        'on-acc': 'rgb(var(--on-acc) / <alpha-value>)',
 
         // ---- alias dei vecchi nomi (da eliminare man mano) ----
         paper: 'rgb(var(--paper) / <alpha-value>)',

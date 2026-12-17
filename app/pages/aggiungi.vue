@@ -4,9 +4,9 @@
 
       <!-- intestazione -->
       <div class="flex items-center justify-between pb-3">
-        <h1 class="font-display text-[28px] font-semibold leading-none">Aggiungi</h1>
+        <h1 class="titolo text-[44px] pt-1">Aggiungi</h1>
         <button type="button" aria-label="Chiudi"
-          class="h-11 w-11 rounded-full bg-surface border border-border shadow-card flex items-center justify-center"
+          class="h-11 w-11 rounded-full bg-surface  flex items-center justify-center"
           @click="router.push('/')">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -16,10 +16,10 @@
       <div class="grid grid-cols-2 gap-2" role="group" aria-label="Tipo">
         <button type="button" :aria-pressed="tipo === 'spesa'"
           :class="tipo === 'spesa' ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
-          class="h-12 rounded-lg text-[15px] font-medium" @click="tipo = 'spesa'">Uscita</button>
+          class="h-12 rounded-full text-[15px] font-medium" @click="tipo = 'spesa'">Uscita</button>
         <button type="button" :aria-pressed="tipo === 'guadagno'"
           :class="tipo === 'guadagno' ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
-          class="h-12 rounded-lg text-[15px] font-medium" @click="tipo = 'guadagno'">Entrata</button>
+          class="h-12 rounded-full text-[15px] font-medium" @click="tipo = 'guadagno'">Entrata</button>
       </div>
 
       <!-- importo -->
@@ -28,7 +28,7 @@
         <div class="flex items-center gap-2">
           <span class="font-display text-[32px] text-fg-muted">€</span>
           <input id="ag-importo" v-model="importo" type="text" inputmode="decimal" placeholder="0,00"
-            class="bg-transparent text-fg font-display text-[48px] leading-none w-full outline-none placeholder:text-fg-muted/40" />
+            class="bg-transparent text-fg cifra text-[54px] w-full outline-none placeholder:text-fg-muted/40" />
         </div>
 
         <!-- IVA facoltativa (solo entrate sul conto) -->
@@ -54,10 +54,10 @@
         <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${members.length + 1}, minmax(0, 1fr))` }">
           <button type="button" :aria-pressed="perChi === 'condivisa'"
             :class="perChi === 'condivisa' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium truncate px-2" @click="perChi = 'condivisa'">Condivisa</button>
+            class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="perChi = 'condivisa'">Condivisa</button>
           <button v-for="m in membriOrdinati" :key="m.user_id" type="button" :aria-pressed="perChi === m.user_id"
             :class="perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium truncate px-2"
+            class="rounded-full py-3 text-[14px] font-medium truncate px-2"
             @click="perChi = m.user_id">{{ m.user_id === miaId ? 'Per me' : 'Per ' + m.display_name }}</button>
         </div>
       </section>
@@ -71,11 +71,11 @@
           <button v-for="m in membriOrdinati" :key="m.user_id" type="button"
             :aria-pressed="pagatoreTipo === 'membro' && chiPaga === m.user_id"
             :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium truncate px-3"
+            class="rounded-full py-3 text-[14px] font-medium truncate px-3"
             @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.user_id === miaId ? 'Io' : m.display_name }}</button>
           <button v-if="mostraComune" type="button" :aria-pressed="pagatoreTipo === 'comune'"
             :class="pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium"
+            class="rounded-full py-3 text-[14px] font-medium"
             @click="pagatoreTipo = 'comune'; chiPaga = ''">Conto comune</button>
         </div>
       </section>
@@ -88,10 +88,10 @@
         <div class="grid grid-cols-2 gap-2" role="group">
           <button type="button" :aria-pressed="!usaBuoni"
             :class="!usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium" @click="usaBuoni = false">Conto</button>
+            class="rounded-full py-3 text-[14px] font-medium" @click="usaBuoni = false">Conto</button>
           <button type="button" :aria-pressed="usaBuoni"
             :class="usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-lg py-3 text-[14px] font-medium" @click="usaBuoni = true">Buoni pasto</button>
+            class="rounded-full py-3 text-[14px] font-medium" @click="usaBuoni = true">Buoni pasto</button>
         </div>
         <p v-if="usaBuoni" class="mt-3 text-[13px] text-fg-muted">
           {{ tipo === 'guadagno'

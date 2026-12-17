@@ -1,14 +1,14 @@
 <template>
-  <header class="flex items-center gap-3 pb-6">
+  <header class="flex items-center gap-3 pb-5 pt-2">
     <NuxtLink v-if="indietro" :to="indietro" aria-label="Indietro"
-      class="h-11 w-11 rounded-full bg-card flex items-center justify-center shrink-0">
+      class="h-11 w-11 rounded-full bg-surface flex items-center justify-center shrink-0">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
     </NuxtLink>
 
-    <h1 class="font-display text-[32px] leading-none flex-1 min-w-0 truncate">{{ title }}</h1>
+    <h1 class="titolo text-[44px] flex-1 min-w-0 truncate pt-1">{{ title }}</h1>
 
     <NuxtLink v-if="avatar" to="/impostazioni" aria-label="Impostazioni"
-      class="h-11 w-11 rounded-full bg-avatar text-paper flex items-center justify-center font-display text-[18px] shrink-0">
+      class="h-11 w-11 rounded-full bg-acc-lime text-on-acc flex items-center justify-center font-display font-medium text-[17px] shrink-0">
       {{ iniziale }}
     </NuxtLink>
   </header>

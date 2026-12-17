@@ -29,15 +29,15 @@
         <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">I tuoi conti</div>
         <div class="mt-4">
           <div class="text-[13px] text-fg-muted">Day by day</div>
-          <div class="font-display text-[40px] font-semibold leading-none mt-1 whitespace-nowrap">{{ eur2(contoCorrente.saldo) }}</div>
+          <div class="cifra text-[46px] mt-1 whitespace-nowrap">{{ eur2(contoCorrente.saldo) }}</div>
         </div>
         <div v-if="contoRisparmio" class="mt-5 pt-4 border-t border-border flex items-center justify-between gap-3">
           <div class="text-[13px] text-fg-muted">Risparmio</div>
-          <div class="font-display text-[22px] font-semibold whitespace-nowrap">{{ eur2(contoRisparmio.saldo) }}</div>
+          <div class="font-display text-[22px] whitespace-nowrap">{{ eur2(contoRisparmio.saldo) }}</div>
         </div>
         <div v-if="contoBuoni" class="mt-4 pt-4 border-t border-border flex items-center justify-between gap-3">
           <div class="text-[13px] text-fg-muted">Buoni pasto</div>
-          <div class="font-display text-[22px] font-semibold whitespace-nowrap">{{ eur2(contoBuoni.saldo) }}</div>
+          <div class="font-display text-[22px] whitespace-nowrap">{{ eur2(contoBuoni.saldo) }}</div>
         </div>
         <p class="mt-4 text-[13px] flex items-center gap-2" :class="giorniDaAllineamento > 14 ? '' : 'text-fg-muted'">
           <span v-if="giorniDaAllineamento > 14" class="h-2 w-2 rounded-full bg-warning shrink-0" />
@@ -56,11 +56,11 @@
       </section>
 
       <!-- disponibile -->
-      <section v-if="contoCorrente && disp" class="card p-5">
+      <section v-if="contoCorrente && disp" :class="disp.disponibile < 0 ? 'blocco-lilac' : 'blocco-lime'">
         <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">
           {{ disp.disponibile < 0 ? 'Sei sotto di circa' : 'Puoi spendere circa' }}
         </div>
-        <div class="font-display text-[40px] font-semibold leading-none mt-3 whitespace-nowrap flex items-center gap-3">
+        <div class="cifra text-[46px] mt-3 whitespace-nowrap flex items-center gap-3">
           <span v-if="disp.disponibile < 0" class="h-2.5 w-2.5 rounded-full bg-danger shrink-0" />
           {{ eur0(Math.abs(dispArrotondato)) }}
         </div>
@@ -101,10 +101,10 @@
       </section>
 
       <!-- saldo con il partner -->
-      <NuxtLink v-if="members.length === 2" to="/saldo" class="card p-5 flex items-center justify-between gap-3">
+      <NuxtLink v-if="members.length === 2" to="/saldo" class="blocco-sage flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Saldo</div>
-          <div class="text-[17px] mt-2 truncate">{{ saldoTesto }}</div>
+          <div class="text-[19px] mt-2 truncate">{{ saldoTesto }}</div>
         </div>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M9 6l6 6-6 6"/></svg>
       </NuxtLink>
@@ -170,10 +170,10 @@
       <div class="grid grid-cols-1 gap-2 mb-4" role="group" aria-label="Direzione">
         <button type="button" :aria-pressed="direzione === 'versoRisparmio'"
           :class="direzione === 'versoRisparmio' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-lg py-3 text-[14px] font-medium" @click="direzione = 'versoRisparmio'">Day by day → Risparmio</button>
+          class="rounded-full py-3 text-[14px] font-medium" @click="direzione = 'versoRisparmio'">Day by day → Risparmio</button>
         <button type="button" :aria-pressed="direzione === 'versoCorrente'"
           :class="direzione === 'versoCorrente' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-lg py-3 text-[14px] font-medium" @click="direzione = 'versoCorrente'">Risparmio → Day by day</button>
+          class="rounded-full py-3 text-[14px] font-medium" @click="direzione = 'versoCorrente'">Risparmio → Day by day</button>
       </div>
       <label for="sh-imp" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Importo (€)</label>
       <input id="sh-imp" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
@@ -193,7 +193,7 @@
         :style="{ gridTemplateColumns: `repeat(${contiRiallinea.length}, minmax(0, 1fr))` }">
         <button v-for="o in contiRiallinea" :key="o.k" type="button" :aria-pressed="contoScelto === o.k"
           :class="contoScelto === o.k ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-lg py-3 text-[14px] font-medium" @click="contoScelto = o.k">{{ o.l }}</button>
+          class="rounded-full py-3 text-[14px] font-medium" @click="contoScelto = o.k">{{ o.l }}</button>
       </div>
       <p class="text-[14px] text-fg-muted mb-4">
         Scrivi il saldo che vedi in banca adesso. L'app registra la differenza come "Non registrato".

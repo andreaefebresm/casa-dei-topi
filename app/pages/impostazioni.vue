@@ -70,7 +70,7 @@
         </div>
 
         <!-- controllo di realismo -->
-        <div v-if="previsione" class="bg-surface-muted rounded-lg px-4 py-3 text-[14px] flex flex-col gap-2">
+        <div v-if="previsione" class="bg-surface-muted rounded-2xl px-4 py-3 text-[14px] flex flex-col gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full shrink-0" :class="previsione.stato === 'ok' ? 'bg-success' : previsione.stato === 'taglia' ? 'bg-warning' : 'bg-danger'" />
             <span class="font-medium">
@@ -145,7 +145,7 @@
             <div class="flex justify-between"><span class="text-fg-muted">Pagato in Tasse</span><span>{{ eur(fondo.pagato) }}</span></div>
             <div class="flex justify-between items-center border-t border-border pt-3 mt-1">
               <span>Fondo</span>
-              <span class="font-display text-[22px] font-semibold">{{ eur(fondo.iva + fondo.imposte - fondo.pagato) }}</span>
+              <span class="font-display text-[22px]">{{ eur(fondo.iva + fondo.imposte - fondo.pagato) }}</span>
             </div>
             <p v-if="fondo.iva === 0" class="text-fg-muted text-[13px]">Nessuna entrata ha l'IVA indicata: il Fondo non è affidabile.</p>
             <p class="text-fg-muted text-[13px]">Calcolato su tutte le tue entrate registrate. Se è negativo, hai pagato più di quanto avevi messo da parte.</p>
@@ -162,10 +162,10 @@
           <div class="grid grid-cols-2 gap-2">
             <button type="button" :aria-pressed="!!household?.has_conto_comune"
               :class="household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-lg py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ has_conto_comune: true })">Sì</button>
+              class="rounded-full py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ has_conto_comune: true })">Sì</button>
             <button type="button" :aria-pressed="!household?.has_conto_comune"
               :class="!household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-lg py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ has_conto_comune: false })">No</button>
+              class="rounded-full py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ has_conto_comune: false })">No</button>
           </div>
         </div>
 
@@ -174,10 +174,10 @@
           <div class="grid grid-cols-2 gap-2">
             <button type="button" :aria-pressed="household?.visibilita_spese_private === 'visibile'"
               :class="household?.visibilita_spese_private === 'visibile' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-lg py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'visibile' })">Visibili</button>
+              class="rounded-full py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'visibile' })">Visibili</button>
             <button type="button" :aria-pressed="household?.visibilita_spese_private === 'nascosta'"
               :class="household?.visibilita_spese_private === 'nascosta' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-lg py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'nascosta' })">Nascoste</button>
+              class="rounded-full py-3 text-[14px] font-medium" @click="salvaImpostazioneHousehold({ visibilita_spese_private: 'nascosta' })">Nascoste</button>
           </div>
           <p class="text-fg-muted text-[13px] mt-2">Vale per entrambi.</p>
         </div>
@@ -220,7 +220,7 @@
             {{ mioDisplayName }} {{ percAttuale }}% · {{ partner?.display_name }} {{ Math.round((100 - percAttuale) * 10) / 10 }}%
           </span>
         </div>
-        <div v-if="suggerimento !== null" class="bg-surface-muted rounded-lg px-4 py-3 text-[14px] flex justify-between items-center gap-3">
+        <div v-if="suggerimento !== null" class="bg-surface-muted rounded-2xl px-4 py-3 text-[14px] flex justify-between items-center gap-3">
           <span class="text-fg-muted">In base ai redditi: tu {{ suggerimento }}%</span>
           <button type="button" class="shrink-0 underline underline-offset-4" @click="miaPerc = String(suggerimento)">Usa</button>
         </div>
@@ -276,7 +276,7 @@
       <section class="card p-5 flex flex-col gap-4">
         <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Invita qualcuno</div>
         <p class="text-fg-muted text-[14px]">Genera un codice da condividere. Valido 7 giorni.</p>
-        <div v-if="codice" class="bg-surface-muted rounded-lg px-4 py-3.5 flex justify-between items-center">
+        <div v-if="codice" class="bg-surface-muted rounded-2xl px-4 py-3.5 flex justify-between items-center">
           <span class="font-display text-[24px] tracking-[0.25em]">{{ codice }}</span>
           <button type="button" class="text-fg-muted text-[14px] underline underline-offset-4" @click="copia">{{ copiato ? 'Copiato' : 'Copia' }}</button>
         </div>

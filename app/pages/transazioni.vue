@@ -25,7 +25,7 @@
         <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico" aria-label="Cerca in tutto lo storico"
           class="field min-w-0 flex-1" />
         <button type="button" :aria-expanded="filtriAperti"
-          class="h-12 px-5 rounded-lg text-[15px] font-medium"
+          class="h-12 px-5 rounded-full text-[15px] font-medium"
           :class="filtriAttivi ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
           @click="filtriAperti = !filtriAperti">Filtri</button>
       </div>
@@ -58,13 +58,13 @@
 
       <!-- totali -->
       <div class="grid grid-cols-2 gap-3">
-        <section class="card p-5">
+        <section class="blocco-lilac">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Uscite</div>
-          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
+          <div class="cifra text-[30px] mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
         </section>
-        <section class="card p-5">
+        <section class="blocco-sage">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Entrate</div>
-          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
+          <div class="cifra text-[30px] mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
         </section>
       </div>
 
@@ -123,7 +123,7 @@
         <div class="flex items-center gap-2">
           <span class="font-display text-[32px] text-fg-muted">€</span>
           <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
-            class="bg-transparent text-fg font-display text-[44px] leading-none w-full outline-none" />
+            class="bg-transparent text-fg cifra text-[50px] w-full outline-none" />
         </div>
 
         <p v-if="sel.ricorrente_id" class="text-[13px] text-fg-muted">
