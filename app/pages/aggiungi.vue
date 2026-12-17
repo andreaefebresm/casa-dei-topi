@@ -4,7 +4,7 @@
 
       <!-- intestazione -->
       <div class="flex items-center justify-between pb-3">
-        <h1 class="titolo text-[44px] pt-1">Aggiungi</h1>
+        <h1 class="titolo text-[52px]">Aggiungi</h1>
         <button type="button" aria-label="Chiudi"
           class="h-11 w-11 rounded-full bg-surface  flex items-center justify-center"
           @click="router.push('/')">

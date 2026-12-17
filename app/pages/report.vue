@@ -20,7 +20,7 @@
         </div>
 
         <!-- Io / Noi -->
-        <div v-if="hasPartner" class="schede pt-2" role="group" aria-label="Vista">
+        <div v-if="hasPartner" class="schede" role="group" aria-label="Vista">
           <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button" :aria-pressed="vista === v"
             class="scheda" @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>

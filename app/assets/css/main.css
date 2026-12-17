@@ -170,12 +170,13 @@ body {
   .font-label { font-weight: 500; }
 
   /* titoli grandi in maiuscolo, peso leggero: lo stile "editoriale" */
+  /* titoli grandi, in minuscolo come "Your Projects (4)" */
   .titolo {
-    @apply font-display uppercase;
+    @apply font-display;
     font-weight: 400;
     font-synthesis: none;
-    letter-spacing: -0.02em;
-    line-height: 0.9;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
   }
   /* cifre grandi in Absans */
   .cifra {
@@ -248,15 +249,15 @@ body {
 
   /* schede di testo grandi che scorrono di lato (Io, Noi…) */
   .schede {
-    @apply -mx-3 flex gap-5 overflow-x-auto px-3 pb-1;
+    @apply -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1;
     scrollbar-width: none;
   }
   .schede::-webkit-scrollbar { display: none; }
+  /* filtri a pillola: nero quello attivo */
   .scheda {
-    @apply shrink-0 font-serif text-[38px] leading-none text-fg-muted transition-colors;
-    letter-spacing: -0.02em;
+    @apply shrink-0 rounded-full bg-surface px-5 py-2.5 text-[15px] text-fg transition-colors;
   }
-  .scheda[aria-pressed='true'] { @apply text-fg; }
+  .scheda[aria-pressed='true'] { @apply bg-primary text-primary-fg; }
 
   /* tag pastello piccoli */
   .tag {

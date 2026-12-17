@@ -1,11 +1,13 @@
 <template>
-  <header class="flex items-center gap-3 pb-5 pt-2">
+  <header class="flex items-start gap-3 pb-4 pt-1">
     <NuxtLink v-if="indietro" :to="indietro" aria-label="Indietro"
       class="h-11 w-11 rounded-full bg-surface flex items-center justify-center shrink-0">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
     </NuxtLink>
 
-    <h1 class="titolo text-[44px] flex-1 min-w-0 truncate pt-1">{{ title }}</h1>
+    <h1 class="titolo text-[52px] flex-1 min-w-0 pt-0.5">
+      {{ title }}<sup v-if="count !== null" class="text-fg-muted text-[0.4em] tracking-normal align-top ml-1 relative top-[0.35em]">({{ count }})</sup>
+    </h1>
 
     <NuxtLink v-if="avatar" to="/impostazioni" aria-label="Impostazioni"
       class="h-11 w-11 rounded-full bg-acc-lime text-on-acc flex items-center justify-center font-display font-medium text-[17px] shrink-0">
@@ -15,7 +17,8 @@
 </template>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ title: string; indietro?: string; avatar?: boolean }>(), {
+const props = withDefaults(defineProps<{ title: string; indietro?: string; avatar?: boolean; count?: number | null }>(), {
+  count: null,
   indietro: '',
   avatar: true
 })

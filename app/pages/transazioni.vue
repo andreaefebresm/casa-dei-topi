@@ -7,7 +7,7 @@
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
 
-      <AppHeader title="Movimenti" />
+      <AppHeader title="Movimenti" :count="vociFiltrate.length" />
 
       <!-- mese -->
       <div class="flex items-center justify-between">

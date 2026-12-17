@@ -6,7 +6,7 @@
     </div>
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
-      <AppHeader title="Ricorrenti" indietro="/impostazioni" />
+      <AppHeader title="Ricorrenti" indietro="/impostazioni" :count="righe.length" />
 
       <p class="px-1 text-[14px] text-fg-muted">
         Spese ed entrate che si ripetono ogni mese: vengono create da sole alla data prevista.
