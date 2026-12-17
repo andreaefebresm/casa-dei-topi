@@ -13,11 +13,26 @@
   font-display: swap;
 }
 
+/* Messapia (Collletttivo): il serif delle schede, dei numeri nelle tessere e delle didascalie */
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Regular.woff2') format('woff2'), url('/fonts/Messapia-Regular.woff') format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Bold.woff2') format('woff2'), url('/fonts/Messapia-Bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
 /* Absans per titoli e cifre; Inter per testi, etichette e campi */
 :root {
   --font-display: 'Absans', 'Inter Variable', system-ui, sans-serif;
   --font-label: 'Inter Variable', system-ui, sans-serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Messapia', Georgia, serif;
 }
 
 body {
@@ -55,6 +70,8 @@ body {
   --acc-lilac: 206 193 244;
   --acc-sand: 220 206 176;
   --on-acc: 20 20 19;
+  --accento: 20 20 19;
+  --accento-fg: 233 245 92;
   --success: 5 150 105;           /* emerald-600 */
   --warning: 217 119 6;           /* amber-600 */
   --danger: 220 38 38;            /* red-600 */
@@ -109,6 +126,8 @@ body {
   --acc-lilac: 196 182 240;
   --acc-sand: 210 196 166;
   --on-acc: 20 20 19;
+  --accento: 233 245 92;
+  --accento-fg: 20 20 19;
   --success: 52 211 153;
   --warning: 251 191 36;
   --danger: 248 113 113;          /* red-400 */
@@ -204,6 +223,24 @@ body {
   .tessera {
     @apply flex min-h-[150px] flex-col justify-between gap-4 rounded-[24px] bg-surface p-4;
   }
+  /* tessere del layout "bento": bianche, angoli 22px, spazi stretti */
+  .tessera-b {
+    @apply flex min-h-[150px] flex-col justify-between gap-3 rounded-[22px] bg-surface p-4;
+  }
+  /* didascalia piccola in serif, come "Publications", "Recently Posted" */
+  .didascalia {
+    @apply font-serif text-[13px] leading-tight text-fg-muted;
+  }
+  .apice {
+    @apply ml-0.5 align-super font-serif text-[12px];
+  }
+  /* bottone tondo pieno: l'unico colore forte della pagina */
+  .tondo-b {
+    @apply flex aspect-square w-full items-center justify-center rounded-full font-serif text-[20px];
+    background: rgb(var(--accento));
+    color: rgb(var(--accento-fg));
+  }
+
   /* bottone tondo pieno, grande quanto una tessera */
   .tondo {
     @apply flex aspect-square w-full items-center justify-center self-center rounded-full bg-primary px-4 text-center font-display text-[22px] leading-tight text-primary-fg;
@@ -216,10 +253,10 @@ body {
   }
   .schede::-webkit-scrollbar { display: none; }
   .scheda {
-    @apply shrink-0 font-display text-[40px] leading-none text-fg-muted transition-colors;
+    @apply shrink-0 font-serif text-[38px] leading-none text-fg-muted transition-colors;
     letter-spacing: -0.02em;
   }
-  .scheda[aria-pressed='true'] { @apply text-fg underline decoration-[2px] underline-offset-[6px]; }
+  .scheda[aria-pressed='true'] { @apply text-fg; }
 
   /* tag pastello piccoli */
   .tag {

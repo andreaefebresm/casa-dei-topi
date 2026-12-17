@@ -52,7 +52,8 @@ export default {
       fontFamily: {
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
         label: ['var(--font-label)', 'system-ui', 'sans-serif'],
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif']
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif']
       },
       boxShadow: {
         card: '0 1px 2px 0 rgb(var(--shadow) / .06), 0 1px 3px 0 rgb(var(--shadow) / .04)',
