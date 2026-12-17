@@ -50,7 +50,7 @@
           <button v-else type="button" class="btn-secondary h-11 flex-1" @click="apri('risparmio')">Aggiungi risparmio</button>
           <button type="button" class="btn-secondary h-11 flex-1" @click="apri('riallinea')">Riallinea</button>
         </div>
-        <button v-if="!contoBuoni" type="button" class="mt-3 text-[13px] text-fg-muted underline underline-offset-4" @click="apri('buoni')">
+        <button v-if="!contoBuoni" type="button" class="mt-4 freccia" @click="apri('buoni')">
           Uso i buoni pasto
         </button>
       </section>
@@ -66,7 +66,7 @@
         </div>
         <p class="mt-3 text-[13px] text-fg-muted">fino a fine mese, senza contare entrate che non hai ancora incassato</p>
 
-        <button type="button" class="mt-4 text-[14px] underline underline-offset-4 text-fg-muted" @click="mostraCalcolo = !mostraCalcolo">
+        <button type="button" class="mt-5 freccia" @click="mostraCalcolo = !mostraCalcolo">
           {{ mostraCalcolo ? 'Nascondi il calcolo' : 'Come si calcola' }}
         </button>
 
@@ -101,7 +101,7 @@
       </section>
 
       <!-- saldo con il partner -->
-      <NuxtLink v-if="members.length === 2" to="/saldo" class="blocco-sage flex items-center justify-between gap-3">
+      <NuxtLink v-if="members.length === 2" to="/saldo" class="blocco-sage onda flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Saldo</div>
           <div class="text-[19px] mt-2 truncate">{{ saldoTesto }}</div>

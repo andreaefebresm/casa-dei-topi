@@ -105,7 +105,10 @@
             <div class="flex-1 min-w-0">
               <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
               <div class="text-fg-muted text-[13px] truncate">
-                {{ formatData(v.data) }} · {{ nomeChi(v) }}<template v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</template><template v-if="v.ricorrente_id"> · ricorrente</template>
+                {{ formatData(v.data) }} · {{ nomeChi(v) }}
+                <span v-if="v.kind === 'spesa' && members.length > 1" class="tag ml-1"
+                  :class="v.ambito === 'privata' ? 'bg-acc-lilac' : 'bg-acc-sage'">{{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
+                <span v-if="v.ricorrente_id" class="tag ml-1 bg-acc-sand">ricorrente</span>
               </div>
             </div>
             <div class="font-display text-[20px] shrink-0 whitespace-nowrap">

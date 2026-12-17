@@ -4,8 +4,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Absans (Collletttivo): titoli e cifre grandi. Ha solo il Regular. */
+@font-face {
+  font-family: 'Absans';
+  src: url('/fonts/Absans-Regular.woff2') format('woff2'), url('/fonts/Absans-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Absans per titoli e cifre; Inter per testi, etichette e campi */
 :root {
-  --font-display: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Absans', 'Inter Variable', system-ui, sans-serif;
   --font-label: 'Inter Variable', system-ui, sans-serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 }
@@ -28,22 +38,22 @@ body {
   color-scheme: light;
 
   /* token di ruolo */
-  --background: 232 229 221;      /* grigio caldo: la pagina */
+  --background: 226 222 212;      /* grigio caldo: la pagina */
   --surface: 255 255 255;         /* le card restano bianche: massimo contrasto per il testo */
   --surface-muted: 243 241 236;
-  --border: 226 222 212;
+  --border: 218 213 201;
   --fg: 20 20 19;
-  --fg-muted: 96 94 88;           /* 6:1 sul bianco, più scuro del vecchio zinc-500 */
+  --fg-muted: 82 80 74;           /* 8:1 sul bianco (il vecchio zinc-500 era 4,8:1) */
   --primary: 20 20 19;
   --primary-fg: 255 255 255;
   --secondary: 243 241 236;
   --secondary-fg: 20 20 19;
 
   /* blocchi di colore pieni (testo sempre scuro sopra, anche in tema scuro) */
-  --acc-lime: 238 243 122;
-  --acc-sage: 197 221 178;
-  --acc-lilac: 218 209 240;
-  --acc-sand: 222 213 192;
+  --acc-lime: 233 245 92;
+  --acc-sage: 182 216 158;
+  --acc-lilac: 206 193 244;
+  --acc-sand: 220 206 176;
   --on-acc: 20 20 19;
   --success: 5 150 105;           /* emerald-600 */
   --warning: 217 119 6;           /* amber-600 */
@@ -88,16 +98,16 @@ body {
   --surface-muted: 44 44 41;
   --border: 54 54 50;
   --fg: 246 245 241;
-  --fg-muted: 172 170 162;
+  --fg-muted: 186 184 176;
   --primary: 246 245 241;
   --primary-fg: 20 20 19;
   --secondary: 44 44 41;
   --secondary-fg: 246 245 241;
 
-  --acc-lime: 226 233 112;
-  --acc-sage: 180 207 160;
-  --acc-lilac: 200 190 232;
-  --acc-sand: 205 195 172;
+  --acc-lime: 226 240 88;
+  --acc-sage: 172 210 148;
+  --acc-lilac: 196 182 240;
+  --acc-sand: 210 196 166;
   --on-acc: 20 20 19;
   --success: 52 211 153;
   --warning: 251 191 36;
@@ -142,24 +152,60 @@ body {
 
   /* titoli grandi in maiuscolo, peso leggero: lo stile "editoriale" */
   .titolo {
-    @apply font-display font-light uppercase;
-    letter-spacing: -0.035em;
+    @apply font-display uppercase;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.02em;
     line-height: 0.9;
   }
-  /* cifre grandi: leggere e strette, si leggono bene da 36px in su */
+  /* cifre grandi in Absans */
   .cifra {
-    @apply font-display font-light;
-    letter-spacing: -0.04em;
+    @apply font-display;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.03em;
     line-height: 0.95;
+  }
+
+  /* bordo a onda sopra e sotto (come il blocco "Top 100" dei riferimenti) */
+  .onda {
+    --r: 11px;
+    padding-top: calc(var(--r) + 18px);
+    padding-bottom: calc(var(--r) + 18px);
+    border-radius: 0;
+    -webkit-mask:
+      radial-gradient(var(--r) at 50% 0, #0000 97%, #000) 50% 0 / calc(var(--r) * 2.6) 51% repeat-x,
+      radial-gradient(var(--r) at 50% 100%, #0000 97%, #000) 50% 100% / calc(var(--r) * 2.6) 51% repeat-x;
+    mask:
+      radial-gradient(var(--r) at 50% 0, #0000 97%, #000) 50% 0 / calc(var(--r) * 2.6) 51% repeat-x,
+      radial-gradient(var(--r) at 50% 100%, #0000 97%, #000) 50% 100% / calc(var(--r) * 2.6) 51% repeat-x;
+  }
+
+  /* link in maiuscoletto con freccia, come "READ MORE ↗" */
+  .freccia {
+    @apply inline-flex items-center gap-1.5 font-label text-[12px] font-medium uppercase tracking-[0.06em] text-fg;
+  }
+  .freccia::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 8.5l7-7M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 8.5l7-7M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  /* tag pastello piccoli */
+  .tag {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[12px] leading-tight text-on-acc;
   }
 
   /* blocchi di colore pieni. Dentro un blocco i colori del testo tornano scuri,
      così leggibilità e contrasto restano gli stessi in chiaro e in scuro. */
   .blocco-lime, .blocco-sage, .blocco-lilac, .blocco-sand {
     --fg: var(--on-acc);
-    --fg-muted: 62 60 52;
+    --fg-muted: 50 48 40;
     --ink: var(--on-acc);
-    --mute: 62 60 52;
+    --mute: 50 48 40;
     --primary: var(--on-acc);
     --primary-fg: 255 255 255;
     --secondary: 255 255 255;
