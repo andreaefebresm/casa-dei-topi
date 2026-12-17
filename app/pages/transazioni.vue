@@ -7,7 +7,7 @@
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
 
-      <AppHeader title="Movimenti" />
+      <AppHeader title="Movimenti" :count="vociFiltrate.length" />
 
       <!-- mese -->
       <div class="flex items-center justify-between">
@@ -25,7 +25,7 @@
         <input v-model="cercaTesto" type="text" placeholder="Cerca in tutto lo storico" aria-label="Cerca in tutto lo storico"
           class="field min-w-0 flex-1" />
         <button type="button" :aria-expanded="filtriAperti"
-          class="h-12 px-5 rounded-lg text-[15px] font-medium"
+          class="h-12 px-5 rounded-full text-[15px] font-medium"
           :class="filtriAttivi ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
           @click="filtriAperti = !filtriAperti">Filtri</button>
       </div>
@@ -51,20 +51,20 @@
         </div>
         <select v-model="fCategoria" aria-label="Categoria" class="field">
           <option value="">Tutte le categorie</option>
-          <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
+          <option v-for="c in categorie" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
         <button type="button" class="text-left text-[13px] underline underline-offset-4 text-fg-muted" @click="resetFiltri">Azzera filtri</button>
       </section>
 
       <!-- totali -->
       <div class="grid grid-cols-2 gap-3">
-        <section class="card p-5">
+        <section class="blocco-lilac">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Uscite</div>
-          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
+          <div class="cifra text-[30px] mt-4 whitespace-nowrap">€{{ f2(totaleUscite) }}</div>
         </section>
-        <section class="card p-5">
+        <section class="blocco-sage">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Entrate</div>
-          <div class="font-display text-[28px] font-semibold leading-none mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
+          <div class="cifra text-[30px] mt-4 whitespace-nowrap">€{{ f2(totaleEntrate) }}</div>
         </section>
       </div>
 
@@ -99,13 +99,14 @@
             class="w-full text-left flex items-center gap-3 py-3.5"
             :class="i < vociFiltrate.length - 1 ? 'border-b border-border' : ''"
             @click="apriDettaglio(v)">
-            <div class="h-11 w-11 rounded-full bg-surface-muted flex items-center justify-center text-xl shrink-0">
-              {{ v.categories?.icon || (v.kind === 'spesa' ? '📦' : '💰') }}
-            </div>
+            <IconaCategoria :nome="v.categories?.name" :emoji="v.categories?.icon" :entrata="v.kind === 'guadagno'" :size="44" />
             <div class="flex-1 min-w-0">
               <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
               <div class="text-fg-muted text-[13px] truncate">
-                {{ formatData(v.data) }} · {{ nomeChi(v) }}<template v-if="v.kind === 'spesa' && members.length > 1"> · {{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</template><template v-if="v.ricorrente_id"> · ricorrente</template>
+                {{ formatData(v.data) }} · {{ nomeChi(v) }}
+                <span v-if="v.kind === 'spesa' && members.length > 1" class="tag ml-1"
+                  :class="v.ambito === 'privata' ? 'bg-acc-lilac' : 'bg-acc-sage'">{{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
+                <span v-if="v.ricorrente_id" class="tag ml-1 bg-acc-sand">ricorrente</span>
               </div>
             </div>
             <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
@@ -123,7 +124,7 @@
         <div class="flex items-center gap-2">
           <span class="font-display text-[32px] text-fg-muted">€</span>
           <input v-model="edit.importo" type="text" inputmode="decimal" aria-label="Importo"
-            class="bg-transparent text-fg font-display text-[44px] leading-none w-full outline-none" />
+            class="bg-transparent text-fg cifra text-[50px] w-full outline-none" />
         </div>
 
         <p v-if="sel.ricorrente_id" class="text-[13px] text-fg-muted">
@@ -175,7 +176,7 @@
           <div class="flex flex-wrap gap-2">
             <button v-for="c in categorieEdit" :key="c.id" type="button" :aria-pressed="edit.categoriaId === c.id"
               :class="edit.categoriaId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-full px-4 py-2.5 text-[14px]" @click="edit.categoriaId = c.id">{{ c.icon }} {{ c.name }}</button>
+              class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2" @click="edit.categoriaId = c.id"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="sel?.kind === 'guadagno'" :size="28" /></span>{{ c.name }}</button>
           </div>
         </div>
 

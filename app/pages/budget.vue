@@ -20,18 +20,16 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <div v-if="members.length > 1" class="flex gap-[3px]" role="group" aria-label="Vista">
+        <div v-if="members.length > 1" class="flex gap-1.5" role="group" aria-label="Vista">
           <button v-for="o in OPZIONI" :key="o.v" type="button" :aria-pressed="modo === o.v"
-            class="h-[54px] min-w-[54px] px-4 rounded-lg text-[15px]"
-            :class="modo === o.v ? 'bg-primary text-primary-fg' : 'card text-ink'"
-            @click="cambiaModo(o.v)">{{ o.l }}</button>
+            class="scheda" @click="cambiaModo(o.v)">{{ o.l }}</button>
         </div>
       </div>
 
       <!-- riepilogo -->
-      <section class="card rounded-xl p-5">
+      <section class="blocco-lime">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">{{ modo === 'io' ? 'Il mio budget' : 'Budget comune' }}</div>
-        <div class="font-display text-[44px] leading-none mt-5 whitespace-nowrap">{{ eur0(budgetTot) }}</div>
+        <div class="cifra text-[50px] mt-5 whitespace-nowrap">{{ eur0(budgetTot) }}</div>
         <p class="mt-4 text-[14px]">
           Speso {{ eur0(spesoTot) }}<template v-if="budgetTot > 0">
             · {{ budgetTot - spesoTot < 0 ? 'oltre di' : 'resta' }} {{ eur0(Math.abs(budgetTot - spesoTot)) }}</template>
@@ -44,7 +42,7 @@
       </section>
 
       <!-- budget suggerito -->
-      <section class="card rounded-xl p-5 flex flex-col gap-4">
+      <section class="card p-5 flex flex-col gap-4">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Budget suggerito</div>
         <p class="text-mute text-[14px]">
           {{ modo === 'io'
@@ -56,9 +54,9 @@
           <div class="text-mute text-[13px] mb-2">Entrate da considerare</div>
           <div class="flex flex-wrap gap-[3px]">
             <button v-for="c in categorieGuadagno" :key="c.id" type="button" :aria-pressed="entrateSel.includes(c.id)"
-              class="rounded-full px-4 py-2 text-[14px]"
+              class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2"
               :class="entrateSel.includes(c.id) ? 'bg-primary text-primary-fg' : 'bg-paper text-ink'"
-              @click="toggleEntrata(c.id)">{{ c.icon }} {{ c.name }}</button>
+              @click="toggleEntrata(c.id)"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="true" :size="28" /></span>{{ c.name }}</button>
           </div>
         </div>
 
@@ -125,14 +123,14 @@
       </section>
 
       <!-- categorie -->
-      <section class="card rounded-xl px-5 pt-5 pb-2">
+      <section class="card px-5 pt-5 pb-2">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">Per categoria</div>
         <p v-if="righeMostrate.length === 0" class="py-6 text-center text-[14px] text-mute">Nessuna categoria con budget o spese questo mese</p>
 
         <div v-for="(r, i) in righeMostrate" :key="r.id" class="py-3.5"
           :class="i < righeMostrate.length - 1 || righeAltre.length ? 'border-b border-line' : ''">
           <div class="flex items-center gap-3">
-            <div class="h-11 w-11 rounded-full bg-paper flex items-center justify-center text-lg shrink-0">{{ r.icon || '📦' }}</div>
+            <IconaCategoria :nome="r.name" :emoji="r.icon" :size="44" />
             <div class="flex-1 min-w-0 truncate">{{ r.name }}</div>
             <input :value="bozza[r.id] ?? ''" type="text" inputmode="decimal" placeholder="budget"
               :aria-label="`Budget ${r.name}`"
@@ -160,7 +158,7 @@
       </section>
 
       <!-- tasse e risparmio -->
-      <section v-if="righeFuori.length" class="card rounded-xl p-5">
+      <section v-if="righeFuori.length" class="card p-5">
         <div class="font-label text-[13px] uppercase tracking-[0.04em]">A parte</div>
         <p class="text-mute text-[14px] mt-2">
           {{ righeFuori.join(' e ') }} non rientrano nel budget: si gestiscono con l'accantonamento e il risparmio mensile, in

@@ -12,10 +12,10 @@
         <span class="absolute rounded-full" style="left:30px; top:4px; width:16px; height:16px; background:rgb(var(--partner))" />
       </div>
 
-      <h1 class="font-display text-[40px] leading-none text-center mb-8">Grana</h1>
+      <h1 class="titolo text-[72px] text-center mb-8">Grana</h1>
 
       <!-- messaggio post-registrazione -->
-      <section v-if="registrato" class="card rounded-xl px-6 py-8 text-center flex flex-col items-center gap-4">
+      <section v-if="registrato" class="card px-6 py-8 text-center flex flex-col items-center gap-4">
         <div class="h-16 w-16 rounded-full bg-primary text-primary-fg flex items-center justify-center" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>
         </div>
@@ -29,20 +29,20 @@
 
       <!-- form -->
       <form v-else class="flex flex-col gap-[3px]" @submit.prevent="submit">
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="lg-email" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Email</label>
           <input id="lg-email" v-model="email" type="email" placeholder="tu@email.com" required autocomplete="email"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="lg-pw" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Password</label>
           <input id="lg-pw" v-model="password" type="password" placeholder="••••••••" required
             :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section v-if="mode === 'register'" class="card rounded-xl p-5">
+        <section v-if="mode === 'register'" class="card p-5">
           <label for="lg-pw2" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Conferma password</label>
           <input id="lg-pw2" v-model="passwordConfirm" type="password" placeholder="••••••••" required autocomplete="new-password"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />

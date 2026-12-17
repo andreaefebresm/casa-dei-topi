@@ -4,10 +4,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Absans (Collletttivo): titoli e cifre grandi. Ha solo il Regular. */
+@font-face {
+  font-family: 'Absans';
+  src: url('/fonts/Absans-Regular.woff2') format('woff2'), url('/fonts/Absans-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Messapia (Collletttivo): il serif delle schede, dei numeri nelle tessere e delle didascalie */
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Regular.woff2') format('woff2'), url('/fonts/Messapia-Regular.woff') format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Messapia';
+  src: url('/fonts/Messapia-Bold.woff2') format('woff2'), url('/fonts/Messapia-Bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Absans per titoli e cifre; Inter per testi, etichette e campi */
 :root {
-  --font-display: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Absans', 'Inter Variable', system-ui, sans-serif;
   --font-label: 'Inter Variable', system-ui, sans-serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Messapia', Georgia, serif;
 }
 
 body {
@@ -28,23 +53,32 @@ body {
   color-scheme: light;
 
   /* token di ruolo */
-  --background: 250 250 250;      /* zinc-50 */
-  --surface: 255 255 255;
-  --surface-muted: 244 244 245;   /* zinc-100 */
-  --border: 228 228 231;          /* zinc-200 */
-  --fg: 24 24 27;                 /* zinc-900 */
-  --fg-muted: 113 113 122;        /* zinc-500 */
-  --primary: 24 24 27;
+  --background: 226 222 212;      /* grigio caldo: la pagina */
+  --surface: 255 255 255;         /* le card restano bianche: massimo contrasto per il testo */
+  --surface-muted: 243 241 236;
+  --border: 218 213 201;
+  --fg: 20 20 19;
+  --fg-muted: 82 80 74;           /* 8:1 sul bianco (il vecchio zinc-500 era 4,8:1) */
+  --primary: 20 20 19;
   --primary-fg: 255 255 255;
-  --secondary: 244 244 245;
-  --secondary-fg: 24 24 27;
+  --secondary: 243 241 236;
+  --secondary-fg: 20 20 19;
+
+  /* blocchi di colore pieni (testo sempre scuro sopra, anche in tema scuro) */
+  --acc-lime: 233 245 92;
+  --acc-sage: 182 216 158;
+  --acc-lilac: 206 193 244;
+  --acc-sand: 220 206 176;
+  --on-acc: 20 20 19;
+  --accento: 20 20 19;
+  --accento-fg: 233 245 92;
   --success: 5 150 105;           /* emerald-600 */
   --warning: 217 119 6;           /* amber-600 */
   --danger: 220 38 38;            /* red-600 */
   --shadow: 0 0 0;
 
   /* colori di dati (grafici, categorie) */
-  --sand: 212 212 216;            /* zinc-300: piste delle barre */
+  --sand: 222 218 208;            /* piste delle barre */
   --over-hi: 248 113 113;
   --entrate: 37 99 235;           /* blue-600 */
   --uscite: 234 88 12;            /* orange-600 */
@@ -76,22 +110,30 @@ body {
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --background: 9 9 11;           /* zinc-950 */
-  --surface: 24 24 27;            /* zinc-900 */
-  --surface-muted: 39 39 42;      /* zinc-800 */
-  --border: 46 46 51;
-  --fg: 250 250 250;
-  --fg-muted: 161 161 170;        /* zinc-400 */
-  --primary: 250 250 250;
-  --primary-fg: 24 24 27;
-  --secondary: 39 39 42;
-  --secondary-fg: 250 250 250;
+  --background: 18 18 17;
+  --surface: 31 31 29;
+  --surface-muted: 44 44 41;
+  --border: 54 54 50;
+  --fg: 246 245 241;
+  --fg-muted: 186 184 176;
+  --primary: 246 245 241;
+  --primary-fg: 20 20 19;
+  --secondary: 44 44 41;
+  --secondary-fg: 246 245 241;
+
+  --acc-lime: 226 240 88;
+  --acc-sage: 172 210 148;
+  --acc-lilac: 196 182 240;
+  --acc-sand: 210 196 166;
+  --on-acc: 20 20 19;
+  --accento: 233 245 92;
+  --accento-fg: 20 20 19;
   --success: 52 211 153;
   --warning: 251 191 36;
   --danger: 248 113 113;          /* red-400 */
   --shadow: 0 0 0;
 
-  --sand: 63 63 70;               /* zinc-700 */
+  --sand: 64 64 60;
   --over-hi: 252 165 165;
   --entrate: 96 165 250;          /* blue-400 */
   --uscite: 251 146 60;           /* orange-400 */
@@ -127,20 +169,141 @@ body {
   :root[data-theme='dark'] .grana { filter: url(#granaChiara); }
   .font-label { font-weight: 500; }
 
+  /* titoli grandi in maiuscolo, peso leggero: lo stile "editoriale" */
+  /* titoli grandi, in minuscolo come "Your Projects (4)" */
+  .titolo {
+    @apply font-display;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+  }
+  /* cifre grandi in Absans */
+  .cifra {
+    @apply font-display;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  /* bordo a onda sopra e sotto (come il blocco "Top 100" dei riferimenti) */
+  .onda {
+    --r: 11px;
+    padding-top: calc(var(--r) + 18px);
+    padding-bottom: calc(var(--r) + 18px);
+    border-radius: 0;
+    -webkit-mask:
+      radial-gradient(var(--r) at 50% 0, #0000 97%, #000) 50% 0 / calc(var(--r) * 2.6) 51% repeat-x,
+      radial-gradient(var(--r) at 50% 100%, #0000 97%, #000) 50% 100% / calc(var(--r) * 2.6) 51% repeat-x;
+    mask:
+      radial-gradient(var(--r) at 50% 0, #0000 97%, #000) 50% 0 / calc(var(--r) * 2.6) 51% repeat-x,
+      radial-gradient(var(--r) at 50% 100%, #0000 97%, #000) 50% 100% / calc(var(--r) * 2.6) 51% repeat-x;
+  }
+
+  /* link in maiuscoletto con freccia, come "READ MORE ↗" */
+  .freccia {
+    @apply inline-flex items-center gap-1.5 font-label text-[12px] font-medium uppercase tracking-[0.06em] text-fg;
+  }
+  .freccia::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 8.5l7-7M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 8.5l7-7M3 1.5h5.5V7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  /* cerchietto chiaro che porta l'icona dentro le pillole delle categorie
+     (resta leggibile anche quando la pillola è selezionata e scura) */
+  .chip-ico {
+    @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface;
+  }
+
+  /* tessera della griglia: etichetta piccola in alto, numero in basso */
+  .tessera {
+    @apply flex min-h-[150px] flex-col justify-between gap-4 rounded-[24px] bg-surface p-4;
+  }
+  /* tessere del layout "bento": bianche, angoli 22px, spazi stretti */
+  .tessera-b {
+    @apply flex min-h-[150px] flex-col justify-between gap-3 rounded-[22px] bg-surface p-4;
+  }
+  /* didascalia piccola in serif, come "Publications", "Recently Posted" */
+  .didascalia {
+    @apply font-serif text-[13px] leading-tight text-fg-muted;
+  }
+  .apice {
+    @apply ml-0.5 align-super font-serif text-[12px];
+  }
+  /* bottone tondo pieno: l'unico colore forte della pagina */
+  .tondo-b {
+    @apply flex aspect-square w-full items-center justify-center rounded-full font-serif text-[20px];
+    background: rgb(var(--accento));
+    color: rgb(var(--accento-fg));
+  }
+
+  /* bottone tondo pieno, grande quanto una tessera */
+  .tondo {
+    @apply flex aspect-square w-full items-center justify-center self-center rounded-full bg-primary px-4 text-center font-display text-[22px] leading-tight text-primary-fg;
+  }
+
+  /* schede di testo grandi che scorrono di lato (Io, Noi…) */
+  .schede {
+    @apply -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1;
+    scrollbar-width: none;
+  }
+  .schede::-webkit-scrollbar { display: none; }
+  /* filtri a pillola: nero quello attivo */
+  .scheda {
+    @apply shrink-0 rounded-full bg-surface px-5 py-2.5 text-[15px] text-fg transition-colors;
+  }
+  .scheda[aria-pressed='true'] { @apply bg-primary text-primary-fg; }
+
+  /* tag pastello piccoli */
+  .tag {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[12px] leading-tight text-on-acc;
+  }
+
+  /* blocchi di colore pieni. Dentro un blocco i colori del testo tornano scuri,
+     così leggibilità e contrasto restano gli stessi in chiaro e in scuro. */
+  .blocco-lime, .blocco-sage, .blocco-lilac, .blocco-sand {
+    --fg: var(--on-acc);
+    --fg-muted: 50 48 40;
+    --ink: var(--on-acc);
+    --mute: 50 48 40;
+    --primary: var(--on-acc);
+    --primary-fg: 255 255 255;
+    --secondary: 255 255 255;
+    --secondary-fg: var(--on-acc);
+    --surface-muted: 255 255 255;
+    color: rgb(var(--on-acc));
+    @apply rounded-[28px] p-5;
+  }
+  .blocco-lime { background: rgb(var(--acc-lime)); --border: 196 201 96; --line: 196 201 96; }
+  .blocco-sage { background: rgb(var(--acc-sage)); --border: 160 186 142; --line: 160 186 142; }
+  .blocco-lilac { background: rgb(var(--acc-lilac)); --border: 182 172 212; --line: 182 172 212; }
+  .blocco-sand { background: rgb(var(--acc-sand)); --border: 190 180 156; --line: 190 180 156; }
+
+  /* etichetta a pillola, come i tag dei riferimenti */
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-fg/70 px-3 py-1 text-[13px];
+  }
+
   /* componenti per le pagine nuove */
+  /* piatto: niente bordo, niente ombra; il bianco si stacca dal grigio caldo della pagina */
   .card {
-    @apply rounded-xl border border-border bg-surface shadow-card;
+    @apply rounded-[28px] bg-surface;
   }
   .btn {
-    @apply inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-medium transition-opacity disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-medium transition-opacity disabled:opacity-40;
   }
   .btn-primary {
     @apply btn bg-primary text-primary-fg hover:opacity-90;
   }
   .btn-secondary {
-    @apply btn bg-secondary text-secondary-fg hover:opacity-80;
+    @apply btn border border-fg/70 bg-transparent text-fg hover:bg-fg/5;
   }
   .field {
-    @apply w-full rounded-lg border border-border bg-surface px-3.5 py-3 text-fg outline-none placeholder:text-fg-muted focus:border-primary;
+    @apply w-full rounded-2xl border border-transparent bg-surface-muted px-4 py-3.5 text-fg outline-none placeholder:text-fg-muted focus:border-fg;
   }
 }

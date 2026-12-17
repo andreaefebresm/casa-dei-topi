@@ -18,6 +18,11 @@ export default {
         success: 'rgb(var(--success) / <alpha-value>)',
         warning: 'rgb(var(--warning) / <alpha-value>)',
         danger: 'rgb(var(--danger) / <alpha-value>)',
+        'acc-lime': 'rgb(var(--acc-lime) / <alpha-value>)',
+        'acc-sage': 'rgb(var(--acc-sage) / <alpha-value>)',
+        'acc-lilac': 'rgb(var(--acc-lilac) / <alpha-value>)',
+        'acc-sand': 'rgb(var(--acc-sand) / <alpha-value>)',
+        'on-acc': 'rgb(var(--on-acc) / <alpha-value>)',
 
         // ---- alias dei vecchi nomi (da eliminare man mano) ----
         paper: 'rgb(var(--paper) / <alpha-value>)',
@@ -47,7 +52,8 @@ export default {
       fontFamily: {
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
         label: ['var(--font-label)', 'system-ui', 'sans-serif'],
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif']
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif']
       },
       boxShadow: {
         card: '0 1px 2px 0 rgb(var(--shadow) / .06), 0 1px 3px 0 rgb(var(--shadow) / .04)',

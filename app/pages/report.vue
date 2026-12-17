@@ -20,17 +20,15 @@
         </div>
 
         <!-- Io / Noi -->
-        <div v-if="hasPartner" class="grid grid-cols-2 gap-2" role="group" aria-label="Vista">
+        <div v-if="hasPartner" class="schede" role="group" aria-label="Vista">
           <button v-for="v in (['io', 'noi'] as const)" :key="v" type="button" :aria-pressed="vista === v"
-            class="h-12 rounded-lg text-[15px] font-medium"
-            :class="vista === v ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
-            @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
+            class="scheda" @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>
 
         <!-- intervallo -->
         <div class="grid grid-cols-2 gap-2" role="group" aria-label="Intervallo">
           <button v-for="r in [6, 12]" :key="r" type="button" :aria-pressed="range === r"
-            class="h-10 rounded-lg text-[13px] font-medium"
+            class="h-10 rounded-full text-[13px] font-medium"
             :class="range === r ? 'bg-primary text-primary-fg' : 'bg-surface text-fg border border-border'"
             @click="range = r">Ultimi {{ r }} mesi</button>
         </div>
@@ -39,9 +37,9 @@
         <template v-if="vista === 'io'">
 
           <!-- bilancio -->
-          <section class="card p-5">
+          <section class="blocco-lime">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Bilancio del mese</div>
-            <div class="font-display text-[40px] font-semibold leading-none mt-4 whitespace-nowrap">{{ eurSegno(bilancio) }}</div>
+            <div class="cifra text-[46px] mt-4 whitespace-nowrap">{{ eurSegno(bilancio) }}</div>
             <div class="mt-4 flex flex-col gap-2 text-[14px]">
               <div class="flex justify-between">
                 <span class="text-fg-muted">Entrate{{ moduloFiscale ? ' (senza IVA)' : '' }}</span><span>{{ eur(meseCorrente.ent) }}</span>
@@ -57,7 +55,7 @@
           </section>
 
           <!-- conti -->
-          <section v-if="contiOk && contoCor" class="card p-5">
+          <section v-if="contiOk && contoCor" class="blocco-sage">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Come sono cambiati i conti</div>
 
             <p v-if="!deltaConti" class="mt-3 text-[14px] text-fg-muted">
@@ -65,7 +63,7 @@
             </p>
 
             <template v-else>
-              <div class="font-display text-[40px] font-semibold leading-none mt-4 whitespace-nowrap">{{ eurSegno(deltaConti.totale) }}</div>
+              <div class="cifra text-[46px] mt-4 whitespace-nowrap">{{ eurSegno(deltaConti.totale) }}</div>
               <div class="mt-4 flex flex-col gap-2 text-[14px]">
                 <div class="flex justify-between"><span class="text-fg-muted">Day by day</span><span>{{ eurSegno(deltaConti.cor) }}</span></div>
                 <div v-if="contoRis" class="flex justify-between"><span class="text-fg-muted">Risparmio</span><span>{{ eurSegno(deltaConti.ris) }}</span></div>
@@ -115,11 +113,11 @@
           <div class="grid grid-cols-3 gap-2">
             <div class="card px-4 py-4 min-w-0" :class="quote.length ? '' : 'col-span-3'">
               <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted">Condivisa</div>
-              <div class="font-display text-[20px] font-semibold leading-none mt-3 whitespace-nowrap">{{ eur(meseCorrente.cond) }}</div>
+              <div class="font-display text-[20px] leading-none mt-3 whitespace-nowrap">{{ eur(meseCorrente.cond) }}</div>
             </div>
             <div v-for="q in quote" :key="q.id" class="card px-4 py-4 min-w-0">
               <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted truncate">Quota {{ q.nome }}</div>
-              <div class="font-display text-[20px] font-semibold leading-none mt-3 whitespace-nowrap">{{ eur(q.valore) }}</div>
+              <div class="font-display text-[20px] leading-none mt-3 whitespace-nowrap">{{ eur(q.valore) }}</div>
             </div>
           </div>
 

@@ -12,7 +12,7 @@
         <span class="absolute rounded-full" style="left:30px; top:4px; width:16px; height:16px; background:rgb(var(--partner))" />
       </div>
 
-      <h1 class="font-display text-[40px] leading-none text-center">Grana</h1>
+      <h1 class="titolo text-[72px] text-center">Grana</h1>
       <p class="font-label text-[13px] uppercase tracking-[0.04em] text-mute text-center mt-3 mb-8">Configura il tuo spazio</p>
 
       <!-- scelta -->
@@ -32,13 +32,13 @@
           Indietro
         </button>
 
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="ob-casa" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Nome del tuo household</label>
           <input id="ob-casa" v-model="householdName" type="text" placeholder="es. Grana" required
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
         </section>
 
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="ob-nome" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Il tuo nome nell'app</label>
           <input id="ob-nome" v-model="displayName" type="text" placeholder="es. Bini" required
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
@@ -61,13 +61,13 @@
           Indietro
         </button>
 
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="ob-codice" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Codice invito</label>
           <input id="ob-codice" v-model="inviteCode" type="text" placeholder="ABC123" required autocapitalize="characters"
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink uppercase tracking-[0.2em]" />
         </section>
 
-        <section class="card rounded-xl p-5">
+        <section class="card p-5">
           <label for="ob-nome2" class="font-label text-[13px] uppercase tracking-[0.04em] block mb-3">Il tuo nome nell'app</label>
           <input id="ob-nome2" v-model="displayName" type="text" placeholder="es. Baxi" required
             class="w-full bg-paper rounded-2xl px-4 py-3.5 text-ink placeholder:text-mute outline-none border border-transparent focus:border-ink" />
