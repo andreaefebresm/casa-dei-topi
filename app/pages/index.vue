@@ -140,6 +140,9 @@
         <div class="flex-1 min-w-0">
           <div class="text-[13px] text-fg-muted">Equilibrio con {{ altroNome }}</div>
           <div class="font-display text-[22px] leading-tight">{{ saldoTesto }}</div>
+          <div v-if="saldoCaricato && Math.abs(mioSaldo) > 0.01" class="text-[14px] mt-0.5">
+            {{ mioSaldo > 0 ? `${altroNome} è indietro di` : 'Sei indietro di' }} <span class="font-medium tabular-nums">{{ eur2(Math.abs(mioSaldo)) }}</span>
+          </div>
         </div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="shrink-0"><path d="M7 17 17 7M9 7h8v8"/></svg>
       </NuxtLink>
