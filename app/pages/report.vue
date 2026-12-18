@@ -2,7 +2,7 @@
   <div class="min-h-screen app-bg text-fg font-sans pb-40">
     <div class="flex flex-col gap-3 px-3 pt-4">
 
-      <AppHeader title="Report" />
+      <AppHeader title="Andamento" indietro="/transazioni" :avatar="false" />
 
       <div v-if="loading" class="p-12 text-center font-label text-[11px] uppercase tracking-[0.18em] text-fg-muted">Caricamento…</div>
       <p v-else-if="!household" class="card p-5 text-[14px] text-fg-muted">Nessuna casa trovata.</p>
@@ -48,19 +48,14 @@
                 <span class="text-fg-muted">Uscite pagate da te</span><span>−{{ eur(meseCorrente.usc) }}</span>
               </div>
             </div>
-            <p class="mt-3 text-[13px] text-fg-muted">
-              Conta quello che hai pagato davvero, anche se era per {{ altroNome }} o per tutti e due.
-              I pagamenti tra voi due sono a parte.
-            </p>
+            <p class="mt-3 text-[13px] text-fg-muted">Uscite: anche quelle per {{ altroNome }}.</p>
           </section>
 
           <!-- conti -->
           <section v-if="contiOk && contoCor" class="blocco-sage">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Come sono cambiati i conti</div>
 
-            <p v-if="!deltaConti" class="mt-3 text-[14px] text-fg-muted">
-              Per questo mese non c'è ancora lo storico dei conti: parte dal {{ formatData(contoCor.data_saldo) }}.
-            </p>
+            <p v-if="!deltaConti" class="mt-3 text-[14px] text-fg-muted">Dati dal {{ formatData(contoCor.data_saldo) }}.</p>
 
             <template v-else>
               <div class="cifra text-[46px] mt-4 whitespace-nowrap">{{ eurSegno(deltaConti.totale) }}</div>
@@ -78,7 +73,7 @@
 
               <p class="mt-4 text-[14px] flex items-center gap-2">
                 <span v-if="deltaConti.tua < 0" class="h-2 w-2 rounded-full bg-danger shrink-0" />
-                {{ deltaConti.tua < 0 ? 'Stai consumando: in questo mese i tuoi soldi sono diminuiti.' : 'I tuoi soldi sono cresciuti o rimasti uguali.' }}
+                {{ deltaConti.tua < 0 ? 'In calo questo mese.' : 'In crescita o stabili.' }}
               </p>
 
               <div v-if="spiegazioni.length" class="mt-4 pt-4 border-t border-border flex flex-col gap-2 text-[14px]">
@@ -87,9 +82,7 @@
                 </div>
               </div>
 
-              <p v-if="deltaConti.parziale" class="mt-3 text-[13px] text-fg-muted">
-                Mese parziale: i conti partono dal {{ formatData(contoCor.data_saldo) }}.
-              </p>
+              <p v-if="deltaConti.parziale" class="mt-3 text-[13px] text-fg-muted">Dal {{ formatData(contoCor.data_saldo) }}.</p>
             </template>
           </section>
 
@@ -104,7 +97,6 @@
           <section class="card p-5">
             <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
             <BarChartRows :serie="serieCat" :righe="righeCat" />
-            <p class="mt-3 text-[13px] text-fg-muted">Spese pagate da te, divise tra condivise e private.</p>
           </section>
         </template>
 
@@ -152,7 +144,6 @@
           <section class="card p-5">
             <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
             <BarChartRows :serie="serieCat" :righe="righeCat" />
-            <p class="mt-3 text-[13px] text-fg-muted">Tutte le spese condivise del mese, chiunque le abbia pagate.</p>
           </section>
         </template>
       </template>
@@ -199,6 +190,10 @@ const now = new Date()
 const nowKey = now.getFullYear() * 12 + now.getMonth()
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
+// ?mese=2026-12 da Movimenti
+const qMese = useRoute().query.mese
+const mq = typeof qMese === 'string' ? /^(\d{4})-(\d{2})$/.exec(qMese) : null
+if (mq) { viewYear.value = Number(mq[1]); viewMonth.value = Number(mq[2]) - 1 }
 const meseLabel = computed(() => `${MESI[viewMonth.value] ?? ''} ${viewYear.value}`)
 function prevMese() { if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value-- } else viewMonth.value-- }
 function nextMese() { if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ } else viewMonth.value++ }
