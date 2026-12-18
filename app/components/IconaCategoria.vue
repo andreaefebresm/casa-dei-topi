@@ -1,30 +1,9 @@
 <template>
+  <!-- tessera pastello del colore della famiglia + pittogramma scuro a linea -->
   <svg :width="size" :height="size" viewBox="0 0 40 40" aria-hidden="true" class="shrink-0 icona-cat">
-    <!-- quadrato scuro = fuori casa -->
-    <rect v-if="ic.fuori" x="3" y="3" width="21" height="21" rx="3" :fill="scuro" />
-    <g :transform="ic.fuori ? 'translate(13 13)' : 'translate(8 8)'" :fill="colore" :stroke="scuro" stroke-width="1.6" stroke-linejoin="round">
-      <circle v-if="ic.forma === 'cerchio'" cx="12" cy="12" r="11" />
-      <path v-else-if="ic.forma === 'tetto'" d="M12 1.5 23 22.5H1z" />
-      <path v-else-if="ic.forma === 'mezzaluna'" d="M0.5 19a11.5 11.5 0 0 1 23 0z" />
-      <rect v-else-if="ic.forma === 'pillola'" x="0.8" y="5" width="22.4" height="14" rx="7" />
-      <path v-else-if="ic.forma === 'croce'" d="M8.5 1h7v7.5H23v7h-7.5V23h-7v-7.5H1v-7h7.5z" />
-      <path v-else-if="ic.forma === 'fiore'" :d="FIORE" />
-      <path v-else-if="ic.forma === 'rombo'" d="M12 0.8 23.2 12 12 23.2 0.8 12z" />
-      <path v-else-if="ic.forma === 'arco'" d="M2 23V12a10 10 0 0 1 20 0v11z" />
-      <template v-else-if="ic.forma === 'barre'">
-        <rect x="1" y="2" width="22" height="5.5" rx="2.75" />
-        <rect x="1" y="9.25" width="22" height="5.5" rx="2.75" />
-        <rect x="1" y="16.5" width="22" height="5.5" rx="2.75" />
-      </template>
-      <path v-else-if="ic.forma === 'gocce'" d="M12 1C9 5.5 3.5 11 3.5 15.5a8.5 8.5 0 0 0 17 0C20.5 11 15 5.5 12 1z" />
-      <template v-else-if="ic.forma === 'impronta'">
-        <ellipse cx="12" cy="16" rx="6.5" ry="5.8" />
-        <circle cx="3.6" cy="9" r="2.6" /><circle cx="8.6" cy="3.6" r="2.6" />
-        <circle cx="15.4" cy="3.6" r="2.6" /><circle cx="20.4" cy="9" r="2.6" />
-      </template>
-      <path v-else-if="ic.forma === 'stella'" d="M12 0.5Q13.6 10.4 23.5 12 13.6 13.6 12 23.5 10.4 13.6 0.5 12 10.4 10.4 12 0.5z" />
-      <circle v-else cx="12" cy="12" r="8.5" fill="none" :stroke="scuro" stroke-width="5" />
-    </g>
+    <rect width="40" height="40" rx="12" :fill="colore" />
+    <g transform="translate(8 8)" fill="none" stroke="rgb(20 20 19)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+      v-html="PITTO[chiave]" />
   </svg>
 </template>
 
@@ -34,17 +13,24 @@ const props = withDefaults(defineProps<{ nome?: string | null; emoji?: string | 
 })
 const ic = computed(() => iconaCategoria(props.nome, props.emoji, props.entrata))
 const colore = computed(() => `rgb(var(--acc-${ic.value.tinta}))`)
-const scuro = 'rgb(var(--fg))'
+// cibo fuori casa = posate; cibo a casa = carrello
+const chiave = computed(() => (ic.value.forma === 'cerchio' && ic.value.fuori ? 'posate' : ic.value.forma))
 
-// fiore a sei petali, come nei riferimenti: un'unica sagoma fatta di archi
-const FIORE = (() => {
-  const c = 12, R = 5, r = 4.1, n = 6
-  let d = ''
-  for (let i = 0; i < n; i++) {
-    const a1 = (i - 0.5) * (2 * Math.PI / n), a2 = (i + 0.5) * (2 * Math.PI / n)
-    const p = (a: number) => `${(c + R * Math.cos(a)).toFixed(2)} ${(c + R * Math.sin(a)).toFixed(2)}`
-    d += (i === 0 ? `M${p(a1)}` : '') + `A${r} ${r} 0 1 1 ${p(a2)}`
-  }
-  return d + 'z'
-})()
+// pittogrammi su griglia 24×24 (contenuto statico, non arriva da dati utente)
+const PITTO: Record<string, string> = {
+  cerchio: '<path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+  posate: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M16.5 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  tetto: '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+  mezzaluna: '<path d="M13 2.5 5.5 13.5H12l-1 8 7.5-11H12z"/>',
+  pillola: '<rect x="5" y="3.5" width="14" height="14" rx="3.5"/><path d="M5 11h14M8.5 21l1.5-3.5M15.5 21 14 17.5"/><circle cx="9" cy="14.3" r=".8"/><circle cx="15" cy="14.3" r=".8"/>',
+  croce: '<path d="M12 20.5s-8-4.8-8-10.4A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 8 2.5c0 5.6-8 10.4-8 10.4z"/>',
+  fiore: '<path d="M3.5 8V6.5h17V8a2.5 2.5 0 0 0 0 5v4.5h-17V13a2.5 2.5 0 0 0 0-5zM14 6.5v11"/>',
+  rombo: '<path d="M5 8h14l-1 12.5H6zM9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  arco: '<path d="M10.5 13.5 4 17v-2l6.5-5V5a1.5 1.5 0 0 1 3 0v5l6.5 5v2l-6.5-3.5V18l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5z"/>',
+  barre: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>',
+  gocce: '<path d="M12 3c-3 4.5-6 8-6 11.2a6 6 0 0 0 12 0C18 11 15 7.5 12 3z"/>',
+  impronta: '<ellipse cx="12" cy="16" rx="4.5" ry="3.8"/><circle cx="6" cy="10.5" r="1.7"/><circle cx="9.5" cy="6.5" r="1.7"/><circle cx="14.5" cy="6.5" r="1.7"/><circle cx="18" cy="10.5" r="1.7"/>',
+  stella: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.8a3.7 3.7 0 1 0 0 6.4M7.5 11h5.5M7.5 13.2h5.5"/>',
+  anello: '<circle cx="6.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="17.5" cy="12" r="1.3"/>'
+}
 </script>

@@ -1,4 +1,4 @@
-// Sistema di icone geometriche per le categorie.
+// Famiglie di categorie: colore (tinta) e pittogramma (forma) delle icone.
 // La FORMA dice che cos'è la spesa; il QUADRATO scuro dietro dice "fuori casa".
 // Es.: cibo = cerchio, ristorante = cerchio + quadrato.
 // Le categorie nel database hanno solo nome ed emoji: la famiglia si ricava da lì.
