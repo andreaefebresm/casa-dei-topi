@@ -6,14 +6,10 @@
     </div>
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
-      <AppHeader title="Ricorrenti" indietro="/impostazioni" :count="righe.length" />
+      <AppHeader title="Ricorrenti" indietro="/" :count="righe.length" />
 
-      <p class="px-1 text-[14px] text-fg-muted">
-        Spese ed entrate che si ripetono ogni mese: vengono create da sole alla data prevista.
-        Per aggiungerne una usa "Ripeti ogni mese" in Aggiungi.
-      </p>
 
-      <p v-if="righe.length === 0" class="card p-5 text-center text-[14px] text-fg-muted">Nessuna ricorrenza</p>
+      <p v-if="righe.length === 0" class="card p-5 text-center text-[14px] text-fg-muted">Nessuna ricorrenza. Si crea da Aggiungi, con "Ripeti ogni mese".</p>
 
       <section v-for="r in righe" :key="r.id" class="card p-5" :class="r.attiva ? '' : 'opacity-60'">
         <div class="flex items-center gap-3">
@@ -94,7 +90,7 @@ onMounted(async () => {
 
 async function salvaImporto(r: any) {
   errore.value = ''
-  const importo = parseFloat((bozza[r.id] ?? '').replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, ''))
+  const importo = leggiImporto(bozza[r.id])
   if (isNaN(importo) || importo <= 0) {
     errore.value = 'Importo non valido'
     bozza[r.id] = f2(Number(r.importo))

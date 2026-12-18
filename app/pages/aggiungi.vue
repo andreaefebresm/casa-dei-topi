@@ -39,11 +39,8 @@
             <label for="ag-iva" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Di cui IVA</label>
             <div class="flex items-center gap-2">
               <input id="ag-iva" v-model="iva" type="text" inputmode="decimal" placeholder="0,00" class="field flex-1 min-w-0" />
-              <button type="button" class="btn-secondary shrink-0" @click="calcolaIva22">22%</button>
+              <button type="button" class="btn-secondary shrink-0" @click="calcolaIva22">22% sul lordo</button>
             </div>
-            <p class="mt-2 text-[13px] text-fg-muted">
-              Se l'importo è quello lordo della fattura, "22%" calcola la parte di IVA. Lascia vuoto se non c'è IVA.
-            </p>
           </div>
         </template>
       </section>
@@ -93,11 +90,6 @@
             :class="usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full py-3 text-[14px] font-medium" @click="usaBuoni = true">Buoni pasto</button>
         </div>
-        <p v-if="usaBuoni" class="mt-3 text-[13px] text-fg-muted">
-          {{ tipo === 'guadagno'
-            ? 'Aumenta il saldo dei buoni, non quello del conto day by day.'
-            : 'Scala il saldo dei buoni, non quello del conto day by day. Per il saldo con il partner conta come pagata da te.' }}
-        </p>
       </section>
 
       <!-- categoria -->
@@ -252,15 +244,15 @@ watch(usaBuoni, (v) => { if (v) { ripeti.value = false; iva.value = ''; mostraIv
 
 // IVA contenuta in un importo lordo: importo × 22 / 122
 function calcolaIva22() {
-  const amt = parseFloat(importo.value.replace(',', '.').replace(/[^0-9.]/g, ''))
-  if (!amt || amt <= 0) { error.value = "Inserisci prima l'importo"; return }
+  const amt = leggiImporto(importo.value)
+  if (isNaN(amt) || amt <= 0) { error.value = "Inserisci prima l'importo"; return }
   error.value = ''
   iva.value = (Math.round((amt * 22 / 122) * 100) / 100).toFixed(2).replace('.', ',')
 }
 
 async function submit() {
-  const amt = parseFloat(importo.value.replace(',', '.').replace(/[^0-9.]/g, ''))
-  if (!amt || amt <= 0) { error.value = 'Importo non valido'; return }
+  const amt = leggiImporto(importo.value)
+  if (isNaN(amt) || amt <= 0) { error.value = 'Importo non valido'; return }
   if (pagatoreTipo.value === 'membro' && !chiPaga.value) {
     error.value = tipo.value === 'guadagno' ? 'Seleziona chi ha guadagnato' : 'Seleziona chi ha pagato'
     return
@@ -269,7 +261,7 @@ async function submit() {
 
   let ivaVal = 0
   if (tipo.value === 'guadagno' && !usaBuoni.value && iva.value.trim() !== '') {
-    ivaVal = parseFloat(iva.value.replace(',', '.').replace(/[^0-9.]/g, ''))
+    ivaVal = leggiImporto(iva.value)
     if (isNaN(ivaVal) || ivaVal < 0) { error.value = 'IVA non valida'; return }
     if (ivaVal > amt) { error.value = "L'IVA non può superare l'importo"; return }
   }

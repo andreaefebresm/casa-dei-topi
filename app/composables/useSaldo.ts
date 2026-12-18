@@ -36,7 +36,8 @@ export const useSaldo = () => {
   // Debiti: (1) spese condivise pagate da una persona, divise per percentuale;
   //         (2) spese private pagate da una persona per un'altra: il beneficiario deve l'intero importo.
   // Pagamenti: tabella regolamenti.
-  const calcola = async (spese: any[], members: any[], householdId: string) => {
+  // dal: data dell'ultimo "siamo pari" (escluso). Conta solo quello che è successo dopo.
+  const calcola = async (spese: any[], members: any[], householdId: string, dal: string | null = null) => {
     if (members.length < 2) return null
 
     const { data: percentualiData } = await (supabase as any)
@@ -47,14 +48,14 @@ export const useSaldo = () => {
 
     const { data: regolamentiData } = await (supabase as any)
       .from('regolamenti')
-      .select('da_user, a_user, importo')
+      .select('da_user, a_user, importo, data')
       .eq('household_id', householdId)
 
     const totals: Record<string, number> = {}
     members.forEach(m => { totals[m.user_id] = 0 })
 
     for (const s of spese) {
-      if (s.arch) continue
+      if (dal && s.data <= dal) continue
       if (s.pagatore_tipo !== 'membro' || !s.chi_paga) continue
       const importo = Number(s.importo)
 
@@ -80,6 +81,7 @@ export const useSaldo = () => {
 
     // chi paga un regolamento riduce il proprio debito: da sale, a scende
     for (const r of (regolamentiData || [])) {
+      if (dal && r.data <= dal) continue
       totals[r.da_user] = (totals[r.da_user] ?? 0) + Number(r.importo)
       totals[r.a_user] = (totals[r.a_user] ?? 0) - Number(r.importo)
     }
@@ -108,5 +110,36 @@ export const useSaldo = () => {
     return results
   }
 
-  return { calcola, descrizione, percentualeAllaData }
+  // tutte le spese che possono creare un debito tra i due, a blocchi da 1000 (limite di Supabase)
+  const leggiSpese = async (householdId: string, dal: string | null = null): Promise<any[]> => {
+    const righe: any[] = []
+    for (let da = 0; ; da += 1000) {
+      let q = (supabase as any).from('spese')
+        .select('id, data, importo, categoria_id, descrizione, ambito, pagatore_tipo, chi_paga, spesa_per, created_by, rivelata')
+        .eq('household_id', householdId)
+      if (dal) q = q.gt('data', dal)
+      const { data, error } = await q.order('data', { ascending: false }).order('id').range(da, da + 999)
+      if (error || !data) break
+      righe.push(...data)
+      if (data.length < 1000) break
+    }
+    return righe
+  }
+
+  // quanto una spesa sposta l'equilibrio a favore di "io" (positivo = l'altro ti deve di più)
+  const effetto = (s: any, io: string, percentuali: Percentuale[]): number => {
+    if (s.pagatore_tipo !== 'membro' || !s.chi_paga) return 0
+    const importo = Number(s.importo)
+    if (s.ambito === 'condivisa') {
+      const quotaAltri = importo - importo * (percentualeAllaData(percentuali, s.chi_paga, s.categoria_id, s.data) / 100)
+      return s.chi_paga === io ? quotaAltri : -quotaAltri
+    }
+    if (s.ambito === 'privata' && s.spesa_per && s.spesa_per !== 'comune' && s.spesa_per !== s.chi_paga) {
+      if (s.chi_paga === io) return importo
+      if (s.spesa_per === io) return -importo
+    }
+    return 0
+  }
+
+  return { calcola, descrizione, percentualeAllaData, leggiSpese, effetto }
 }

@@ -68,6 +68,21 @@
         </section>
       </div>
 
+      <!-- dove vanno i soldi + grafici -->
+      <section class="card p-5">
+        <div class="flex items-center justify-between">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Dove vanno</div>
+          <NuxtLink :to="`/report?mese=${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`" class="freccia">Andamento</NuxtLink>
+        </div>
+        <p v-if="doveVanno.length === 0" class="mt-3 text-[14px] text-fg-muted">Nessuna uscita.</p>
+        <div v-for="c in doveVanno" :key="c.id" class="mt-3">
+          <div class="flex justify-between text-[14px]"><span class="truncate">{{ c.nome }}</span><span class="whitespace-nowrap">€{{ f2(c.tot) }}</span></div>
+          <div class="h-1.5 rounded-full bg-fg/10 overflow-hidden mt-1.5">
+            <div class="h-full rounded-full bg-fg" :style="{ width: `${(c.tot / (doveVanno[0]?.tot || 1)) * 100}%` }" />
+          </div>
+        </div>
+      </section>
+
       <!-- lista -->
       <section class="card px-5 py-2">
         <p v-if="errore" class="py-4 text-[14px] flex items-center gap-2">
@@ -303,6 +318,19 @@ const vociFiltrate = computed(() => {
 const totaleUscite = computed(() => vociFiltrate.value.filter(v => v.kind === 'spesa').reduce((s, v) => s + Number(v.importo), 0))
 const totaleEntrate = computed(() => vociFiltrate.value.filter(v => v.kind === 'guadagno').reduce((s, v) => s + Number(v.importo), 0))
 
+// le prime 5 categorie di uscita della vista attuale
+const doveVanno = computed(() => {
+  const m = new Map<string, { id: string; nome: string; tot: number }>()
+  for (const v of vociFiltrate.value) {
+    if (v.kind !== 'spesa') continue
+    const id = v.categoria_id || 'nessuna'
+    const r = m.get(id) ?? { id, nome: v.categories?.name || 'Senza categoria', tot: 0 }
+    r.tot += Number(v.importo)
+    m.set(id, r)
+  }
+  return [...m.values()].sort((a, b) => b.tot - a.tot).slice(0, 5)
+})
+
 // Supabase restituisce al massimo 1000 righe per richiesta: si legge a blocchi
 async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<any[]> {
   const righe: any[] = []
@@ -437,8 +465,8 @@ function cambiaAPrivata() {
 }
 
 async function salva() {
-  const amt = parseFloat(edit.importo.replace(',', '.').replace(/[^0-9.-]/g, ''))
-  if (!amt) { editError.value = 'Importo non valido'; return }
+  const amt = leggiImporto(edit.importo)
+  if (isNaN(amt) || amt <= 0) { editError.value = 'Importo non valido'; return }
   if (edit.pagatoreTipo === 'membro' && !edit.chi) { editError.value = 'Seleziona chi'; return }
   if (!edit.categoriaId) { editError.value = 'Seleziona una categoria'; return }
   salvando.value = true
