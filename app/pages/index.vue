@@ -271,6 +271,10 @@ const carte = computed(() => {
     nota: giorniDaAllineamento.value > 14 ? `Corretto ${giorniDaAllineamento.value} giorni fa` : `Corretto ${etichettaAllineamento.value}`,
     azioneNome: 'Correggi saldo', azione: () => { apri('riallinea'); contoScelto.value = 'corrente' }
   })
+  if (contoRisparmio.value) l.push({
+    k: 'risparmio', nome: 'Risparmio', classe: 'blocco-sage', saldo: contoRisparmio.value.saldo, barra: null, nota: '',
+    azioneNome: 'Apri Risparmio', azione: () => navigateTo('/risparmio')
+  })
   if (contoBuoni.value) l.push({
     k: 'buoni', nome: 'Buoni pasto', classe: 'blocco-sand', saldo: contoBuoni.value.saldo, barra: null, nota: '',
     azioneNome: 'Correggi saldo', azione: () => { apri('riallinea'); contoScelto.value = 'buoni' }
@@ -480,6 +484,7 @@ async function salvaIniziale() {
 // i conti tra cui scegliere nel riallineamento
 const contiRiallinea = computed(() => {
   const l: { k: TipoConto; l: string }[] = [{ k: 'corrente', l: 'Day by day' }]
+  if (contoRisparmio.value) l.push({ k: 'risparmio', l: 'Risparmio' })
   if (contoBuoni.value) l.push({ k: 'buoni', l: 'Buoni' })
   return l
 })
