@@ -9,6 +9,7 @@ const GIORNI_CONFERMA = 7
 
 export const usePuoiSpendere = () => {
   const supabase = useSupabaseClient() as any
+  const { nonSuiBuoni } = useConti()
   const oggiStr = () => new Date().toLocaleDateString('sv-SE')
 
   // Supabase restituisce al massimo 1000 righe per richiesta
@@ -38,7 +39,8 @@ export const usePuoiSpendere = () => {
   async function calcola(p: {
     householdId: string
     userId: string
-    saldo: number // soldi presenti sui conti che contano
+    saldo: number // day by day
+    altri: { id: string; nome: string; saldo: number }[] // altri conti che contano in "Puoi spendere"
     risparmio: { id: string; saldo: number; data_saldo: string } | null
     categorie: any[]
     target: number
@@ -54,19 +56,20 @@ export const usePuoiSpendere = () => {
     const mie = () => supabase.from('spese').select('*')
       .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
 
-    const [primo, ricorrentiRaw, entrate, tassePagate] = await Promise.all([
+    const [primo, ricorrentiRaw, entrate, tassePagate, nonBuoni] = await Promise.all([
       supabase.from('spese').select('data').eq('household_id', p.householdId).order('data', { ascending: true }).limit(1)
         .then((r: any) => r.data?.[0]?.data as string | undefined),
       leggi(() => supabase.from('ricorrenti').select('*')
         .eq('household_id', p.householdId).eq('attiva', true).eq('chi_paga', p.userId)),
       leggi(() => supabase.from('guadagni').select('*').eq('household_id', p.householdId).eq('chi_guadagna', p.userId)),
-      idsTasse.size ? leggi(() => mie().in('categoria_id', [...idsTasse])) : Promise.resolve([] as any[])
+      idsTasse.size ? leggi(() => mie().in('categoria_id', [...idsTasse])) : Promise.resolve([] as any[]),
+      nonSuiBuoni(p.householdId, p.userId)
     ])
     const ricorrenti = ricorrentiRaw.map((r: any) => ({ ...r, importo: Number(r.importo) }))
     const ricEntrate = ricorrenti.filter((r: any) => r.tipo === 'guadagno')
 
     // ---------- tasse ----------
-    const lavoro = entrateDaLavoro(entrate.filter((g: any) => !g.conto_id && g.data <= oggi), p.categorie)
+    const lavoro = entrateDaLavoro(entrate.filter((g: any) => nonBuoni(g) && g.data <= oggi), p.categorie)
     const fiscale = p.imp.profilo
       ? p.imp.profilo.regime !== 'nessuna'
       : p.imp.impostePct > 0 || lavoro.some((g: any) => Number(g.iva) > 0)
@@ -121,10 +124,10 @@ export const usePuoiSpendere = () => {
     })
 
     return {
-      saldo: p.saldo, daConfermare, nonConfermate, orizzonte,
+      saldo: p.saldo, altri: p.altri, daConfermare, nonConfermate, orizzonte,
       dettaglio, fisseRestanti, haFisse: fisse.length > 0,
       tasseAncora: daParte.tasse, risparmioAncora: daParte.risparmio, versatoFondi,
-      disponibile: p.saldo - nonConfermate - fisseRestanti - daParte.tasse - daParte.risparmio
+      disponibile: p.saldo + p.altri.reduce((a, c) => a + c.saldo, 0) - nonConfermate - fisseRestanti - daParte.tasse - daParte.risparmio
     }
   }
 

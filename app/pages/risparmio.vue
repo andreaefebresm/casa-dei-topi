@@ -213,23 +213,8 @@
       <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="creaConto">{{ salvando ? 'Salvo…' : 'Salva' }}</button>
     </BottomSheet>
 
-    <!-- sposta soldi -->
-    <BottomSheet :open="sheet === 'sposta'" title="Sposta soldi" @close="chiudi">
-      <div class="grid grid-cols-1 gap-2 mb-4" role="group" aria-label="Direzione">
-        <button type="button" :aria-pressed="versoRisparmio" :class="versoRisparmio ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-full py-3 text-[14px] font-medium" @click="versoRisparmio = true">Day by day → Risparmio</button>
-        <button type="button" :aria-pressed="!versoRisparmio" :class="!versoRisparmio ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-full py-3 text-[14px] font-medium" @click="versoRisparmio = false">Risparmio → Day by day</button>
-      </div>
-      <label for="ri-imp" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Importo (€)</label>
-      <input id="ri-imp" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
-      <label for="ri-data" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mt-4 mb-2">Data</label>
-      <input id="ri-data" v-model="fData" type="date" class="field" />
-      <label for="ri-nota" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mt-4 mb-2">Nota</label>
-      <input id="ri-nota" v-model="fNota" type="text" placeholder="facoltativa" class="field" />
-      <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
-      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="sposta">{{ salvando ? 'Salvo…' : 'Sposta' }}</button>
-    </BottomSheet>
+    <SpostaSoldi v-if="contoCor && contoRis" :open="sheet === 'sposta'" :household-id="household.id" :conti="contiSposta"
+      :da="contoCor.id" :a="contoRis.id" @close="chiudi" @fatto="spostato" />
 
     <!-- correggi saldo -->
     <BottomSheet :open="sheet === 'correggi'" title="Correggi saldo" @close="chiudi">
@@ -304,7 +289,7 @@ definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
-const { caricaConti, saldoConto } = useConti()
+const { caricaConti, nonSuiBuoni, saldoConto } = useConti()
 const { percentualeAllaData } = useSaldo()
 const { leggiImpostazioni, targetMese } = useRisparmio()
 import { stimaTasse, attivaOggi, chiusaIl, inPeriodo } from '~/utils/stimaTasse'
@@ -321,6 +306,7 @@ const pronto = ref(false)
 const errore = ref('')
 const mioId = ref('')
 const contoCor = ref<any>(null)
+const contiSposta = ref<{ id: string; nome: string }[]>([])
 const contoRis = ref<any>(null)
 const imp = ref<ImpostazioniRisparmio>({ pct: null, mensile: null, impostePct: 0, profilo: null })
 const entrate = ref<any[]>([])
@@ -512,6 +498,7 @@ async function carica() {
     const cor = lista.find(c => c.tipo === 'corrente')
     const ris = lista.find(c => c.tipo === 'risparmio')
     contoCor.value = cor ?? null
+    contiSposta.value = [cor, ris, ...lista.filter(c => c.tipo === 'altro')].filter(c => !!c).map(c => ({ id: c!.id, nome: c!.nome }))
     contoRis.value = ris ? { ...ris, ...(await saldoConto(ris, mioId.value, hid)) } : null
   } catch (e: any) {
     errore.value = `Non riesco a leggere i conti: ${e?.message || 'errore'}`
@@ -525,7 +512,7 @@ async function carica() {
     supabase.from('categories').select('*').eq('household_id', hid)
   ])
   catEntrate.value = (cats.data || []).filter((c: any) => c.type === 'guadagno')
-  entrate.value = g.filter((r: any) => !r.conto_id)
+  entrate.value = g.filter(await nonSuiBuoni(hid, mioId.value).catch(() => (r: any) => !r.conto_id))
   const catSpesa = (cats.data || []).filter((c: any) => c.type === 'spesa')
   const idsTasse = [...idsConRuolo(catSpesa, 'tasse')]
   const idsFondi = [...idsConRuolo(catSpesa, 'risparmio')]
@@ -598,9 +585,7 @@ const sheet = ref<Sheet>(null)
 const salvando = ref(false)
 const errSheet = ref('')
 const fImporto = ref('')
-const fData = ref(oggiStr())
 const fNota = ref('')
-const versoRisparmio = ref(true)
 const fInPct = ref(true)
 const fCoppia = ref(false)
 const scelto = ref<any>(null)
@@ -610,8 +595,6 @@ function apri(s: Exclude<Sheet, null>) {
   errSheet.value = ''
   fImporto.value = ''
   fNota.value = ''
-  fData.value = oggiStr()
-  versoRisparmio.value = true
   fCoppia.value = false
   confermaElimina.value = false
   if (s === 'obiettivo') {
@@ -619,6 +602,7 @@ function apri(s: Exclude<Sheet, null>) {
     const v = fInPct.value ? imp.value.pct : imp.value.mensile
     fImporto.value = v !== null && v !== undefined ? String(v).replace('.', ',') : ''
   }
+  if (s === 'correggi') fImporto.value = saldoPerCampo(contoRis.value?.saldo ?? 0)
   sheet.value = s
 }
 function chiudi() { sheet.value = null }
@@ -662,19 +646,7 @@ async function creaConto() {
   await carica()
 }
 
-async function sposta() {
-  errSheet.value = ''
-  const v = leggiImporto(fImporto.value)
-  if (isNaN(v) || v <= 0) { errSheet.value = 'Importo non valido'; return }
-  salvando.value = true
-  const { error } = await supabase.from('trasferimenti').insert({
-    household_id: household.value.id,
-    da_conto: versoRisparmio.value ? contoCor.value.id : contoRis.value.id,
-    a_conto: versoRisparmio.value ? contoRis.value.id : contoCor.value.id,
-    importo: v, data: fData.value, nota: fNota.value.trim() || null
-  })
-  salvando.value = false
-  if (error) { errSheet.value = error.message; return }
+async function spostato() {
   chiudi()
   await carica()
 }

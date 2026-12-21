@@ -103,7 +103,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="truncate text-fg-muted">{{ v.titolo }}</div>
-              <div class="text-fg-muted text-[13px] truncate">{{ formatData(v.data) }} · {{ v.kind === 'trasferimento' ? 'tra i tuoi conti' : 'correzione del saldo' }}</div>
+              <div class="text-fg-muted text-[13px] truncate">{{ formatData(v.data) }} · {{ v.kind === 'trasferimento' ? 'tra i tuoi conti' : `correzione del saldo${v.conto ? ` · ${v.conto}` : ''}` }}</div>
             </div>
             <div class="font-display text-[20px] shrink-0 whitespace-nowrap text-fg-muted">
               {{ v.kind === 'rettifica' ? (v.importo > 0 ? '+' : '−') : '' }}€{{ f2(Math.abs(v.importo)) }}
@@ -122,6 +122,7 @@
                 <span v-if="v.kind === 'spesa' && members.length > 1" class="tag ml-1"
                   :class="v.ambito === 'privata' ? 'bg-acc-lilac' : 'bg-acc-sage'">{{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
                 <span v-if="v.ricorrente_id" class="tag ml-1 bg-acc-sand">ricorrente</span>
+                <span v-if="nomeConto(v.conto_id)" class="tag ml-1 bg-acc-lime">{{ nomeConto(v.conto_id) }}</span>
               </div>
             </div>
             <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
@@ -159,6 +160,15 @@
               :aria-pressed="edit.pagatoreTipo === 'comune'"
               :class="edit.pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
               class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
+          </div>
+        </div>
+
+        <div v-if="puoScegliereConto">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-2">{{ sel.kind === 'guadagno' ? 'Va su' : 'Pagata con' }}</div>
+          <div class="flex flex-wrap gap-2">
+            <button v-for="c in contiEdit" :key="c.id" type="button" :aria-pressed="edit.contoId === c.id"
+              :class="edit.contoId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full px-5 py-3 text-[14px]" @click="edit.contoId = c.id">{{ c.nome }}</button>
           </div>
         </div>
 
@@ -242,6 +252,10 @@ const meseLabel = computed(() => `${MESI[viewMonth.value]} ${viewYear.value}`)
 const voci = ref<any[]>([])
 const categorie = ref<any[]>([])
 const miaId = ref('')
+// i miei conti, anche quelli chiusi: servono ai nomi dei movimenti vecchi
+const conti = ref<any[]>([])
+const nomeConto = (id: string | null | undefined) =>
+  id ? conti.value.find(c => c.id === id && c.tipo !== 'corrente')?.nome ?? '' : ''
 const errore = ref('')
 
 // filtri
@@ -352,10 +366,10 @@ async function leggiTutto(tabella: 'spese' | 'guadagni', hid: string): Promise<a
 // trasferimenti e rettifiche dei miei conti (se le tabelle mancano, la lista funziona senza)
 async function leggiMovimentiConti(hid: string): Promise<any[]> {
   try {
-    const conti = await caricaConti(hid, miaId.value)
-    const ids = conti.map((c: any) => c.id)
+    conti.value = await caricaConti(hid, miaId.value, true)
+    const ids = conti.value.map((c: any) => c.id)
     if (!ids.length) return []
-    const ris = conti.find((c: any) => c.tipo === 'risparmio')
+    const conto = (id: string) => conti.value.find((c: any) => c.id === id)
     const [t, r] = await Promise.all([
       (supabase as any).from('trasferimenti').select('id, da_conto, a_conto, importo, data, nota')
         .or(ids.map((i: string) => `da_conto.eq.${i},a_conto.eq.${i}`).join(',')),
@@ -363,16 +377,19 @@ async function leggiMovimentiConti(hid: string): Promise<any[]> {
     ])
     const out: any[] = []
     for (const x of t.data ?? []) {
-      const versoRis = ris && x.a_conto === ris.id
+      const da = conto(x.da_conto)
+      const a = conto(x.a_conto)
       out.push({
         kind: 'trasferimento', id: x.id, data: x.data, importo: Number(x.importo), nota: x.nota,
-        titolo: versoRis ? 'Messo da parte sul risparmio' : 'Dal risparmio a day by day'
+        titolo: da?.tipo === 'corrente' && a?.tipo === 'risparmio' ? 'Messo da parte sul risparmio'
+          : `Da ${da?.nome ?? 'un altro conto'} a ${a?.nome ?? 'un altro conto'}`
       })
     }
     for (const x of r.data ?? []) {
+      if (!Number(x.importo)) continue // saldo confermato senza differenze: niente da mostrare
       out.push({
         kind: 'rettifica', id: x.id, data: x.data, importo: Number(x.importo), nota: x.nota,
-        titolo: 'Non registrato'
+        titolo: 'Non registrato', conto: conto(x.conto_id)?.nome
       })
     }
     return out
@@ -426,7 +443,8 @@ const sel = ref<any>(null)
 const edit = reactive({
   importo: '', data: '', categoriaId: '', descrizione: '',
   pagatoreTipo: 'membro' as 'membro' | 'comune', chi: '',
-  ambito: 'condivisa' as 'condivisa' | 'privata', perChi: ''
+  ambito: 'condivisa' as 'condivisa' | 'privata', perChi: '',
+  contoId: '' // '' = day by day
 })
 const editError = ref('')
 const salvando = ref(false)
@@ -434,6 +452,23 @@ const salvando = ref(false)
 const categorieEdit = computed(() =>
   categorie.value.filter(c => c.type === (sel.value?.kind === 'guadagno' ? 'guadagno' : 'spesa'))
 )
+
+// il conto si sceglie solo per i movimenti pagati (o ricevuti) da me; un conto chiuso resta se era già quello
+const contiEdit = computed(() => [
+  { id: '', nome: 'Day by day' },
+  ...conti.value.filter(c => c.tipo === 'altro' || c.tipo === 'buoni').filter(c => !c.chiuso || c.id === contoIniziale(sel.value))
+])
+const puoScegliereConto = computed(() =>
+  edit.pagatoreTipo === 'membro' && edit.chi === miaId.value && contiEdit.value.length > 1)
+// un conto_id che punta al day by day vale come nessun conto
+const contoIniziale = (v: any): string => (nomeConto(v?.conto_id) ? v.conto_id : '')
+
+// conto_id da salvare: solo se cambia. Se il movimento passa a un'altra persona, torna sul suo day by day
+function campoConto(): { conto_id?: string | null } {
+  const chiCambia = edit.pagatoreTipo !== (sel.value.pagatore_tipo === 'comune' ? 'comune' : 'membro') || edit.chi !== (sel.value.chi || '')
+  if (!puoScegliereConto.value) return chiCambia && sel.value.conto_id ? { conto_id: null } : {}
+  return chiCambia || edit.contoId !== contoIniziale(sel.value) ? { conto_id: edit.contoId || null } : {}
+}
 
 const puoRivelare = computed(() =>
   sel.value?.kind === 'spesa' && sel.value.ambito === 'privata' && !sel.value.rivelata &&
@@ -450,6 +485,7 @@ function apriDettaglio(v: any) {
   edit.chi = v.chi || ''
   edit.ambito = v.ambito === 'privata' ? 'privata' : 'condivisa'
   edit.perChi = v.spesa_per && v.spesa_per !== 'comune' ? v.spesa_per : (v.chi || members.value[0]?.user_id || '')
+  edit.contoId = contoIniziale(v)
   editError.value = ''
 }
 function chiudi() { sel.value = null }
@@ -481,12 +517,12 @@ async function salva() {
       importo: amt, data: edit.data, categoria_id: edit.categoriaId, descrizione: edit.descrizione,
       pagatore_tipo: edit.pagatoreTipo,
       chi_paga: edit.pagatoreTipo === 'membro' ? edit.chi : null,
-      ambito: edit.ambito, spesa_per: spesaPer
+      ambito: edit.ambito, spesa_per: spesaPer, ...campoConto()
     }).eq('id', sel.value.id))
   } else {
     ;({ error } = await (supabase as any).from('guadagni').update({
       importo: amt, data: edit.data, categoria_id: edit.categoriaId, descrizione: edit.descrizione,
-      chi_guadagna: edit.chi
+      chi_guadagna: edit.chi, ...campoConto()
     }).eq('id', sel.value.id))
   }
   salvando.value = false

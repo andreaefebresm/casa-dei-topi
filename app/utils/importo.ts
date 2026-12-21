@@ -24,3 +24,6 @@ export function leggiImporto(testo: string | null | undefined, ammettiNegativi =
 // 1234.5 → "1.234,50"
 export const formattaImporto = (n: number) =>
   n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// saldo da mettere in un campo da correggere: al centesimo e senza "-0,00"
+export const saldoPerCampo = (n: number) => formattaImporto(Math.round(n * 100) / 100 || 0)

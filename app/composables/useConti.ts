@@ -1,10 +1,12 @@
 export interface Conto {
   id: string
   user_id: string | null
-  tipo: 'corrente' | 'risparmio' | 'comune' | 'buoni'
+  tipo: 'corrente' | 'risparmio' | 'comune' | 'buoni' | 'altro'
   nome: string
   saldo_iniziale: number
   data_saldo: string
+  nel_disponibile?: boolean // solo 'altro': conta in "Puoi spendere"
+  chiuso?: boolean          // tolto dall'elenco, i movimenti restano
 }
 
 export const useConti = () => {
@@ -23,11 +25,22 @@ export const useConti = () => {
     return righe
   }
 
-  async function caricaConti(householdId: string, userId: string): Promise<Conto[]> {
+  // i conti chiusi servono solo dove si mostrano i movimenti vecchi
+  async function caricaConti(householdId: string, userId: string, ancheChiusi = false): Promise<Conto[]> {
     const { data, error } = await supabase.from('conti').select('*')
       .eq('household_id', householdId).eq('user_id', userId)
     if (error) throw error
-    return (data || []).map((c: any) => ({ ...c, saldo_iniziale: Number(c.saldo_iniziale) }))
+    return (data || [])
+      .filter((c: any) => ancheChiusi || !c.chiuso)
+      .map((c: any) => ({ ...c, saldo_iniziale: Number(c.saldo_iniziale) }))
+      .sort((a: Conto, b: Conto) => a.nome.localeCompare(b.nome))
+  }
+
+  // i buoni pasto non sono soldi: le entrate sui buoni restano fuori da obiettivi e tasse,
+  // quelle su qualsiasi altro conto contano
+  async function nonSuiBuoni(householdId: string, userId: string): Promise<(r: any) => boolean> {
+    const buoni = new Set((await caricaConti(householdId, userId, true)).filter(c => c.tipo === 'buoni').map(c => c.id))
+    return r => !r.conto_id || !buoni.has(r.conto_id)
   }
 
   // saldo = saldo iniziale + movimenti DOPO la data del saldo (il saldo vale a fine giornata)
@@ -38,9 +51,9 @@ export const useConti = () => {
     const oggi = new Date().toLocaleDateString('sv-SE')
 
     const sulConto = (q: any) =>
-      c.tipo === 'buoni' ? q.eq('conto_id', c.id) : q.or(`conto_id.is.null,conto_id.eq.${c.id}`)
+      c.tipo === 'corrente' ? q.or(`conto_id.is.null,conto_id.eq.${c.id}`) : q.eq('conto_id', c.id)
 
-    if (c.tipo === 'corrente' || c.tipo === 'buoni') {
+    if (c.tipo === 'corrente' || c.tipo === 'buoni' || c.tipo === 'altro') {
       const [guadagni, spese, regolamenti] = await Promise.all([
         leggi((x, y) => sulConto(supabase.from('guadagni').select('id, importo')
           .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo).lte('data', oggi))
@@ -78,5 +91,5 @@ export const useConti = () => {
     return { saldo, ultimo }
   }
 
-  return { caricaConti, saldoConto }
+  return { caricaConti, nonSuiBuoni, saldoConto }
 }
