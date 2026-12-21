@@ -17,6 +17,8 @@
           </button>
         </section>
 
+        <RichiestaVisibili :mio-id="mioId" />
+
         <section class="card px-5">
           <RigaImpostazione nome="Nome" :valore="household?.name" @click="apri('nome')" />
         </section>
@@ -47,6 +49,11 @@
                 :class="household?.visibilita_spese_private === 'nascosta' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
                 class="rounded-full py-3 text-[14px] font-medium" @click="chiedi({ visibilita_spese_private: 'nascosta' })">Nascoste</button>
             </div>
+            <div v-if="inAttesa" class="mt-3 flex items-center justify-between gap-3 text-[13px]">
+              <span class="text-fg-muted">Hai proposto di renderle visibili. Aspetta il sì di {{ altroNome }}.</span>
+              <button type="button" :disabled="salvando" class="underline underline-offset-4 shrink-0" @click="ritira">Ritira</button>
+            </div>
+            <p v-if="erroreRitira" class="mt-2 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ erroreRitira }}</p>
             </div>
             <div>
               <div class="mb-2">Conto in comune</div>
@@ -89,10 +96,10 @@
     </BottomSheet>
 
     <!-- privacy e conto comune: si conferma, perché cambia anche per l'altra persona -->
-    <BottomSheet :open="sheet === 'conferma'" title="Cambia per tutti e due" @close="chiudi">
+    <BottomSheet :open="sheet === 'conferma'" :title="regola.visibilita_spese_private === 'visibile' ? 'Serve il sì di entrambi' : 'Cambia per tutti e due'" @close="chiudi">
       <p class="text-[15px]">{{ testoConferma }}</p>
       <p v-if="errore" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errore }}</p>
-      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-5" @click="confermaRegola">{{ salvando ? 'Salvo…' : 'Conferma' }}</button>
+      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-5" @click="confermaRegola">{{ salvando ? 'Salvo…' : regola.visibilita_spese_private === 'visibile' ? `Chiedi a ${altroNome}` : 'Conferma' }}</button>
     </BottomSheet>
   </div>
 </template>
@@ -102,6 +109,7 @@ definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
+const { chiediVisibili, annullaVisibili, nascondiPrivate } = useVisibilita()
 const { getPercentualeEffettiva, salvaPercentuale } = useDivisione()
 
 const oggiStr = () => new Date().toLocaleDateString('sv-SE')
@@ -160,20 +168,36 @@ function chiedi(r: Regola) {
   const [campo, valore] = Object.entries(r)[0]!
   const attuale = campo === 'has_conto_comune' ? !!household.value?.has_conto_comune : household.value?.[campo]
   if (attuale === valore) return
+  // la mia richiesta è già partita, o c'è quella dell'altra persona a cui rispondere in alto
+  if (valore === 'visibile' && household.value?.visibili_chiesto_da) return
   errore.value = ''
   regola.value = r
   sheet.value = 'conferma'
 }
 const testoConferma = computed(() => {
   const r = regola.value
-  if (r.visibilita_spese_private === 'visibile') return `Tu e ${altroNome.value} vedrete le spese private e le entrate dell'altra persona, anche quelle già registrate.`
+  if (r.visibilita_spese_private === 'visibile') return `Chiedo a ${altroNome.value} se è d'accordo. Con il suo sì ognuno vedrà le spese private e le entrate dell'altra persona, anche quelle già registrate. Fino ad allora restano nascoste.`
   if (r.visibilita_spese_private === 'nascosta') return `Tu e ${altroNome.value} non vedrete più le spese private e le entrate dell'altra persona, anche quelle già registrate. Restano visibili le spese che uno paga per l'altro, perché contano nell'equilibrio.`
   if (r.has_conto_comune) return 'In Aggiungi potrete scegliere il conto comune per pagare le spese condivise.'
   return 'Il conto comune sparisce da Aggiungi e da Noi. Le spese già registrate restano.'
 })
 async function confermaRegola() {
-  errore.value = await salvaHousehold(regola.value)
+  const v = regola.value.visibilita_spese_private
+  if (!v) errore.value = await salvaHousehold(regola.value)
+  else {
+    salvando.value = true
+    errore.value = v === 'visibile' ? await chiediVisibili() : await nascondiPrivate()
+    salvando.value = false
+  }
   if (!errore.value) chiudi()
+}
+
+const inAttesa = computed(() => !!mioId.value && household.value?.visibili_chiesto_da === mioId.value)
+const erroreRitira = ref('')
+async function ritira() {
+  salvando.value = true
+  erroreRitira.value = await annullaVisibili()
+  salvando.value = false
 }
 
 async function salvaDivisione() {
