@@ -9,7 +9,7 @@
 
       <section v-if="members.length !== 2" class="blocco-lilac flex flex-col gap-4">
         <p class="text-[15px]">Noi si attiva quando entra il partner.</p>
-        <NuxtLink to="/impostazioni" class="btn bg-on-acc text-white h-14">Invita</NuxtLink>
+        <NuxtLink to="/casa" class="btn bg-on-acc text-white h-14">Invita</NuxtLink>
       </section>
 
       <template v-else>
@@ -80,41 +80,11 @@
           <div class="cifra text-[28px]">{{ eur0(comuneMese) }}</div>
         </section>
 
-        <!-- scelte di coppia -->
-        <section class="card p-5 flex flex-col gap-5">
-          <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Le vostre scelte</div>
-
-          <button type="button" class="flex items-center justify-between gap-3 text-left" @click="apri('divisione')">
-            <span>Divisione delle condivise</span>
-            <span class="text-fg-muted whitespace-nowrap">{{ fmtPct(percMia) }} / {{ fmtPct(100 - percMia) }} ›</span>
-          </button>
-
-          <div>
-            <div class="mb-2">Spese private dell'altro</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" :aria-pressed="household?.visibilita_spese_private === 'visibile'"
-                :class="household?.visibilita_spese_private === 'visibile' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-                class="rounded-full py-3 text-[14px] font-medium" @click="salvaHousehold({ visibilita_spese_private: 'visibile' })">Visibili</button>
-              <button type="button" :aria-pressed="household?.visibilita_spese_private === 'nascosta'"
-                :class="household?.visibilita_spese_private === 'nascosta' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-                class="rounded-full py-3 text-[14px] font-medium" @click="salvaHousehold({ visibilita_spese_private: 'nascosta' })">Nascoste</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="mb-2">Conto in comune</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" :aria-pressed="!!household?.has_conto_comune"
-                :class="household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-                class="rounded-full py-3 text-[14px] font-medium" @click="salvaHousehold({ has_conto_comune: true })">Sì</button>
-              <button type="button" :aria-pressed="!household?.has_conto_comune"
-                :class="!household?.has_conto_comune ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-                class="rounded-full py-3 text-[14px] font-medium" @click="salvaHousehold({ has_conto_comune: false })">No</button>
-            </div>
-          </div>
-          <p class="text-[13px] text-fg-muted -mt-2">Valgono per tutti e due.</p>
-          <p v-if="errore" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errore }}</p>
-        </section>
+        <!-- le regole stanno in La vostra casa -->
+        <NuxtLink to="/casa" class="card p-5 flex items-center justify-between gap-3">
+          <span>La vostra casa</span>
+          <span class="text-fg-muted whitespace-nowrap">{{ fmtPct(percMia) }} / {{ fmtPct(100 - percMia) }} ›</span>
+        </NuxtLink>
 
         <!-- pagamenti -->
         <button type="button" class="card p-5 flex items-center justify-between" @click="apri('pagamento')">
@@ -129,21 +99,6 @@
       <p class="text-[15px]">L'equilibrio riparte da zero da oggi. {{ altroNome }} lo vedrà.</p>
       <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
       <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-5" @click="siamoPari">{{ salvando ? 'Salvo…' : 'Conferma' }}</button>
-    </BottomSheet>
-
-    <!-- divisione -->
-    <BottomSheet :open="sheet === 'divisione'" title="Divisione" @close="chiudi">
-      <div class="grid grid-cols-3 gap-2 mb-4">
-        <button v-for="p in [50, 60, 40]" :key="p" type="button" class="rounded-full py-3 text-[14px] font-medium"
-          :class="fImporto === String(p) ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'" @click="fImporto = String(p)">
-          {{ p }} / {{ 100 - p }}
-        </button>
-      </div>
-      <label for="noi-perc" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">La tua quota (%)</label>
-      <input id="noi-perc" v-model="fImporto" type="text" inputmode="decimal" placeholder="50" class="field" />
-      <p class="mt-2 text-[13px] text-fg-muted">Da oggi in poi. {{ altroNome }}: {{ fmtPct(100 - (leggiImporto(fImporto) || 0)) }}%</p>
-      <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
-      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="salvaDivisione">{{ salvando ? 'Salvo…' : 'Salva' }}</button>
     </BottomSheet>
 
     <!-- pagamenti -->
@@ -186,7 +141,7 @@ const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
 const { calcola, leggiSpese, effetto } = useSaldo()
 const { ultimoPareggio } = useRisparmio()
-const { getPercentualeEffettiva, salvaPercentuale } = useDivisione()
+const { getPercentualeEffettiva } = useDivisione()
 
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -197,7 +152,6 @@ const fmtPct = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 const formatData = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 
 const pronto = ref(false)
-const errore = ref('')
 const mioId = ref('')
 const pareggio = ref<string | null>(null)
 const pareggiOk = ref(false)
@@ -304,7 +258,7 @@ onMounted(async () => {
 })
 
 // ---------- finestre ----------
-type Sheet = null | 'pari' | 'divisione' | 'pagamento'
+type Sheet = null | 'pari' | 'pagamento'
 const sheet = ref<Sheet>(null)
 const salvando = ref(false)
 const errSheet = ref('')
@@ -316,7 +270,6 @@ function apri(s: Exclude<Sheet, null>) {
   errSheet.value = ''
   fImporto.value = ''
   fData.value = oggiStr()
-  if (s === 'divisione') fImporto.value = fmtPct(percMia.value)
   if (s === 'pagamento') {
     // propone chi è indietro e quanto serve per pareggiare
     daUser.value = mio.value < -0.01 ? mioId.value : (altro.value?.user_id || mioId.value)
@@ -333,33 +286,6 @@ async function siamoPari() {
   if (error) { errSheet.value = error.message; return }
   chiudi()
   await carica()
-}
-
-async function salvaDivisione() {
-  errSheet.value = ''
-  const v = leggiImporto(fImporto.value)
-  if (isNaN(v) || v < 0 || v > 100) { errSheet.value = 'Scrivi un numero tra 0 e 100'; return }
-  if (!altro.value) return
-  salvando.value = true
-  try {
-    // due righe con la stessa data: la tua quota e quella dell'altro
-    await salvaPercentuale(household.value.id, mioId.value, v, null, oggiStr())
-    await salvaPercentuale(household.value.id, altro.value.user_id, Math.round((100 - v) * 10) / 10, null, oggiStr())
-  } catch (e: any) {
-    errSheet.value = e.message
-    salvando.value = false
-    return
-  }
-  salvando.value = false
-  chiudi()
-  await carica()
-}
-
-async function salvaHousehold(campi: Record<string, any>) {
-  errore.value = ''
-  const { error } = await supabase.from('households').update(campi).eq('id', household.value?.id)
-  if (error) errore.value = error.message
-  else await loadHousehold()
 }
 
 async function registra() {
