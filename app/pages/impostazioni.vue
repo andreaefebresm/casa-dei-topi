@@ -81,6 +81,10 @@
           <div v-if="pf.regime === 'ordinario'">
             <label for="im-costi" class="text-fg-muted text-[13px] block mb-2">Spese di lavoro deducibili, in % di quello che incassi</label>
             <input id="im-costi" v-model="fCosti" type="text" inputmode="decimal" placeholder="0" class="field" />
+            <p v-if="costiDaLavoro !== null" class="text-[13px] text-fg-muted mt-2">
+              Le tue spese in {{ nomeCatLavoro }} degli ultimi 12 mesi sono il {{ fmtPct(costiDaLavoro) }}% di quello che hai incassato.
+              <button type="button" class="underline underline-offset-4 text-fg" @click="fCosti = fmtPct(costiDaLavoro)">Usa questo valore</button>
+            </p>
           </div>
 
           <div v-if="pf.regime !== 'manuale'">
@@ -199,16 +203,14 @@
         </button>
       </section>
 
-      <!-- spese fisse -->
-      <section class="card p-5 flex flex-col gap-4">
-        <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Spese fisse</div>
-        <div class="flex flex-wrap gap-2">
-          <button v-for="c in categorieSpesa" :key="c.id" type="button" :aria-pressed="!!c.fissa"
-            :class="c.fissa ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2" @click="toggleFissa(c)"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="false" :size="28" /></span>{{ c.name }}</button>
-        </div>
-        <p v-if="fisseError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ fisseError }}</p>
-      </section>
+      <!-- categorie -->
+      <NuxtLink to="/categorie" class="card p-5 flex items-center justify-between gap-3">
+        <span class="flex flex-col">
+          <span>Categorie</span>
+          <span class="text-fg-muted text-[13px]">Nomi, icone, spese fisse</span>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </NuxtLink>
 
       <!-- ricorrenti -->
       <NuxtLink to="/ricorrenti" class="card p-5 flex items-center justify-between">
@@ -256,10 +258,8 @@ const loadingHousehold = ref(false)
 
 
 
-const categorieSpesa = ref<any[]>([])
-
-// spese fisse
-const fisseError = ref('')
+const categorie = ref<any[]>([])
+const categorieSpesa = computed(() => categorie.value.filter((c: any) => c.type === 'spesa'))
 
 
 // partita IVA / tasse
@@ -305,17 +305,6 @@ const partner = computed(() => members.value.find(m => m.user_id !== miaId.value
 
 
 
-// ---- spese fisse ----
-async function toggleFissa(c: any) {
-  fisseError.value = ''
-  const nuovo = !c.fissa
-  const { data, error } = await (supabase as any).from('categories')
-    .update({ fissa: nuovo }).eq('id', c.id).select('id')
-  if (error) { fisseError.value = error.message; return }
-  if (!data?.length) { fisseError.value = 'Non sono riuscita a salvare: manca il permesso di modificare le categorie.'; return }
-  c.fissa = nuovo
-}
-
 // ---- dati per fondo tasse e controllo di realismo ----
 // Supabase restituisce al massimo 1000 righe per richiesta
 async function leggiPagine(costruisci: (da: number, a: number) => any): Promise<any[]> {
@@ -334,14 +323,14 @@ async function caricaMieiDati() {
   if (!hid || !miaId.value) return
   const [g, s] = await Promise.all([
     leggiPagine((da, a) => (supabase as any).from('guadagni')
-      .select('id, importo, iva, data').eq('household_id', hid).eq('chi_guadagna', miaId.value)
+      .select('id, importo, iva, data, categoria_id').eq('household_id', hid).eq('chi_guadagna', miaId.value)
       .order('id').range(da, a)),
     leggiPagine((da, a) => (supabase as any).from('spese')
       .select('id, importo, data, categoria_id').eq('household_id', hid)
       .eq('pagatore_tipo', 'membro').eq('chi_paga', miaId.value)
       .order('id').range(da, a))
   ])
-  mieEntrate.value = g
+  mieEntrate.value = entrateDaLavoro(g, categorie.value)
   mieSpese.value = s
 }
 
@@ -385,13 +374,25 @@ const anteprima = computed(() => {
   return { ricavi, ...stimaTasse(ricavi, p) }
 })
 
+// spese di lavoro vere, in % degli incassi degli ultimi 12 mesi (per il regime ordinario)
+const fmtPct = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+const nomeCatLavoro = computed(() => categorieSpesa.value.find((c: any) => ruoloCategoria(c) === 'spese_lavoro')?.name || 'Lavoro')
+const costiDaLavoro = computed<number | null>(() => {
+  const ids = idsConRuolo(categorieSpesa.value, 'spese_lavoro')
+  if (!ids.size) return null
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1)
+  const da = d.toLocaleDateString('sv-SE')
+  const ricavi = mieEntrate.value.filter((g: any) => g.data > da).reduce((t: number, g: any) => t + Number(g.importo) - (Number(g.iva) || 0), 0)
+  const costi = mieSpese.value.filter((s: any) => s.data > da && ids.has(s.categoria_id)).reduce((t: number, s: any) => t + Number(s.importo), 0)
+  if (ricavi <= 0 || costi <= 0) return null
+  return Math.min(100, (costi / ricavi) * 100)
+})
+
 const fondo = computed<Fondo | null>(() => {
   if (!usaFiscale.value || !profiloForm.value) return null
   const p = profiloForm.value
-  const cat = categorieSpesa.value.find((c: any) => c.name === 'Tasse')
-  const pagato = cat
-    ? mieSpese.value.filter((s: any) => s.categoria_id === cat.id).reduce((t: number, r: any) => t + Number(r.importo), 0)
-    : 0
+  const tasse = idsConRuolo(categorieSpesa.value, 'tasse')
+  const pagato = mieSpese.value.filter((s: any) => tasse.has(s.categoria_id)).reduce((t: number, r: any) => t + Number(r.importo), 0)
   const imp = p.regime === 'manuale'
     ? { pct: null, mensile: null, impostePct: p.manualePct, profilo: null }
     : { pct: null, mensile: null, impostePct: 0, profilo: p }
@@ -460,11 +461,9 @@ onMounted(async () => {
 
   const { data: cats } = await (supabase as any)
     .from('categories')
-    .select('id, name, icon, fissa')
+    .select('*')
     .eq('household_id', household.value?.id)
-    .eq('type', 'spesa')
-    .eq('is_hidden', false)
-  categorieSpesa.value = cats || []
+  categorie.value = cats || []
 
   await caricaTasse()
 })

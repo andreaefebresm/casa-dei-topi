@@ -39,7 +39,9 @@ const salvando = ref(false)
 const errore = ref('')
 
 const prop = computed(() => entrata.value
-  ? proposta({ importo: entrata.value.importo, iva: entrata.value.iva }, props.imp, props.ancoraDaMettere)
+  ? proposta({ importo: entrata.value.importo, iva: entrata.value.iva },
+      // un rimborso o un regalo non paga tasse
+      entrata.value.lavoro ? props.imp : { ...props.imp, impostePct: 0, profilo: null }, props.ancoraDaMettere)
   : { tuo: 0, tasse: 0 })
 const totale = computed(() => prop.value.tuo + prop.value.tasse)
 
@@ -54,7 +56,7 @@ function segnaVisto(id: string) {
 async function carica() {
   const d = new Date(); d.setDate(d.getDate() - 21)
   let { data, error } = await supabase.from('guadagni')
-    .select('id, importo, iva, data, descrizione, conto_id')
+    .select('id, importo, iva, data, descrizione, conto_id, categoria_id')
     .eq('household_id', props.householdId).eq('chi_guadagna', props.userId)
     .gte('data', d.toLocaleDateString('sv-SE')).order('data', { ascending: false }).limit(10)
   if (error) {
@@ -65,7 +67,12 @@ async function carica() {
   }
   const gia = new Set(visti())
   const e = (data || []).find((r: any) => !r.conto_id && !gia.has(String(r.id)))
-  entrata.value = e ? { ...e, importo: Number(e.importo), iva: Number(e.iva) || 0 } : null
+  let lavoro = true
+  if (e?.categoria_id) {
+    const { data: cats } = await supabase.from('categories').select('*').eq('household_id', props.householdId).eq('type', 'guadagno')
+    lavoro = entrateDaLavoro([e], cats || []).length > 0
+  }
+  entrata.value = e ? { ...e, importo: Number(e.importo), iva: Number(e.iva) || 0, lavoro } : null
 }
 
 async function fatto() {

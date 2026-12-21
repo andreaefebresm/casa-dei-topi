@@ -90,6 +90,9 @@
           <div class="flex justify-between">
             <span class="text-fg-muted">Risparmio ancora da mettere da parte</span><span>−{{ eur2(disp.risparmioAncora) }}</span>
           </div>
+          <div v-if="disp.versatoFondi > 0" class="flex justify-between text-[13px] text-fg-muted pl-3">
+            <span>già messo in fondi e polizze</span><span>{{ eur2(disp.versatoFondi) }}</span>
+          </div>
           <div class="flex justify-between border-t border-border pt-2 mt-1">
             <span>Disponibile</span><span class="font-semibold">{{ eur2(disp.disponibile) }}</span>
           </div>
@@ -296,13 +299,7 @@ const saldoTesto = computed(() => {
 // ---------- caricamento ----------
 async function caricaCategorie() {
   if (!household.value) return
-  let { data, error } = await supabase.from('categories')
-    .select('id, name, icon, type, is_hidden, fissa').eq('household_id', household.value.id)
-  if (error) {
-    // colonna "fissa" non ancora creata
-    ;({ data } = await supabase.from('categories')
-      .select('id, name, icon, type, is_hidden').eq('household_id', household.value.id))
-  }
+  const { data } = await supabase.from('categories').select('*').eq('household_id', household.value.id)
   categorie.value = data || []
 }
 
@@ -354,7 +351,8 @@ async function caricaDisp() {
       contoCorrenteId: contoCorrente.value.id,
       contoRisparmioId: contoRisparmio.value?.id ?? null,
       fisse: fisse.value.map((c: any) => ({ id: c.id, name: c.name })),
-      risparmioTarget: risparmioTarget.value
+      risparmioTarget: risparmioTarget.value,
+      fondi: [...idsConRuolo(categorieSpesa.value, 'risparmio')]
     })
   } catch {
     disp.value = null

@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{ nome?: string | null; emoji?: string | 
 const ic = computed(() => iconaCategoria(props.nome, props.emoji, props.entrata))
 const colore = computed(() => `rgb(var(--acc-${ic.value.tinta}))`)
 // cibo fuori casa = posate; cibo a casa = carrello
-const chiave = computed(() => (ic.value.forma === 'cerchio' && ic.value.fuori ? 'posate' : ic.value.forma))
+const chiave = computed(() => chiavePittogramma(props.nome, props.emoji, props.entrata))
 
 // pittogrammi su griglia 24×24 (contenuto statico, non arriva da dati utente)
 const PITTO: Record<string, string> = {
@@ -31,6 +31,14 @@ const PITTO: Record<string, string> = {
   gocce: '<path d="M12 3c-3 4.5-6 8-6 11.2a6 6 0 0 0 12 0C18 11 15 7.5 12 3z"/>',
   impronta: '<ellipse cx="12" cy="16" rx="4.5" ry="3.8"/><circle cx="6" cy="10.5" r="1.7"/><circle cx="9.5" cy="6.5" r="1.7"/><circle cx="14.5" cy="6.5" r="1.7"/><circle cx="18" cy="10.5" r="1.7"/>',
   stella: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.8a3.7 3.7 0 1 0 0 6.4M7.5 11h5.5M7.5 13.2h5.5"/>',
+  divano: '<path d="M5.5 10.5V8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.5"/><path d="M3 12.5a1.8 1.8 0 0 1 3.5 0V14h11v-1.5a1.8 1.8 0 0 1 3.5 0V18H3z"/><path d="M5.5 18v2M18.5 18v2"/>',
+  rinnovo: '<path d="M19 9a7.5 7.5 0 0 0-13.6-1.5"/><path d="M19.5 3.5V9H14"/><path d="M5 15a7.5 7.5 0 0 0 13.6 1.5"/><path d="M4.5 20.5V15H10"/>',
+  regalo: '<rect x="4.5" y="10" width="15" height="10" rx="1.5"/><path d="M3.5 7h17v3h-17zM12 7v13"/><path d="M12 7c-1.2-2.5-4.5-3.6-5.2-1.8C6.2 6.6 9 7 12 7c3 0 5.8-.4 5.2-1.8C16.5 3.4 13.2 4.5 12 7z"/>',
+  valigetta: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17M12 11.5v2"/>',
+  libro: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>',
+  salvadanaio: '<path d="M8 4.5h8M8.5 4.5v2.2C6.4 7.8 5 10 5 12.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5.5c0-2.5-1.4-4.7-3.5-5.8V4.5"/><path d="M12 11v6M9 14h6"/>',
+  sigaretta: '<rect x="3" y="14" width="18" height="4" rx="1"/><path d="M16 14v4"/><path d="M17 11c0-1.5 1.5-1.5 1.5-3S17 6.5 17 5M20 11c0-1.5 1.5-1.5 1.5-3S20 6.5 20 5"/>',
+  foglia: '<path d="M5 19C5 10.5 10 5 20 4c0 10-5.5 15-15 15z"/><path d="M5 19 14 10"/>',
   anello: '<circle cx="6.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="17.5" cy="12" r="1.3"/>'
 }
 </script>

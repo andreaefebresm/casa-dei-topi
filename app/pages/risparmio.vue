@@ -32,6 +32,7 @@
             <template v-if="entrateAnno > 0 && mediaMesi !== null"> · </template>
             <template v-if="mediaMesi !== null">media {{ eur0(mediaMesi) }} al mese</template>
           </div>
+          <div v-if="fondiAnno > 0" class="text-[14px] text-fg-muted mt-1">di cui {{ eur0(fondiAnno) }} in fondi e polizze</div>
         </section>
 
         <!-- il gesto -->
@@ -308,6 +309,9 @@ const imp = ref<ImpostazioniRisparmio>({ pct: null, mensile: null, impostePct: 0
 const entrate = ref<any[]>([])
 const tassePagate = ref(0)
 const trasf = ref<any[]>([])
+const fondiVers = ref<any[]>([]) // versamenti in fondi e polizze (spese con ruolo risparmio)
+const catEntrate = ref<any[]>([])
+const fondiAnno = computed(() => fondiVers.value.filter((f: any) => f.data.startsWith(String(anno))).reduce((a: number, f: any) => a + Number(f.importo), 0))
 const obiettiviRaw = ref<any[]>([])
 const quote = ref<any[]>([])
 const obiettiviOk = ref(true)
@@ -324,6 +328,7 @@ const netto = (t: any) => (t.a_conto === contoRis.value?.id ? 1 : -1) * Number(t
 const perMese = computed(() => {
   const m = new Map<number, number>()
   for (const t of trasf.value) m.set(chiave(t.data), (m.get(chiave(t.data)) ?? 0) + netto(t))
+  for (const f of fondiVers.value) m.set(chiave(f.data), (m.get(chiave(f.data)) ?? 0) + Number(f.importo))
   return m
 })
 const nettoEntrata = (g: any) => Number(g.importo) - (Number(g.iva) || 0)
@@ -479,18 +484,23 @@ async function carica() {
   imp.value = await leggiImpostazioni(hid, mioId.value)
 
   const [g, cats] = await Promise.all([
-    leggi((x, y) => supabase.from('guadagni').select('id, importo, iva, data, conto_id')
+    leggi((x, y) => supabase.from('guadagni').select('id, importo, iva, data, conto_id, categoria_id')
       .eq('household_id', hid).eq('chi_guadagna', mioId.value).order('id').range(x, y)).catch(() => []),
-    supabase.from('categories').select('id, name, type').eq('household_id', hid)
+    supabase.from('categories').select('*').eq('household_id', hid)
   ])
+  catEntrate.value = (cats.data || []).filter((c: any) => c.type === 'guadagno')
   entrate.value = g.filter((r: any) => !r.conto_id)
-  const catTasse = (cats.data || []).find((c: any) => c.type === 'spesa' && c.name.trim().toLowerCase() === 'tasse')
+  const catSpesa = (cats.data || []).filter((c: any) => c.type === 'spesa')
+  const idsTasse = [...idsConRuolo(catSpesa, 'tasse')]
+  const idsFondi = [...idsConRuolo(catSpesa, 'risparmio')]
   tassePagate.value = 0
-  if (catTasse) {
-    const s = await leggi((x, y) => supabase.from('spese').select('id, importo')
+  fondiVers.value = []
+  if (idsTasse.length || idsFondi.length) {
+    const s = await leggi((x, y) => supabase.from('spese').select('id, importo, data, categoria_id')
       .eq('household_id', hid).eq('pagatore_tipo', 'membro').eq('chi_paga', mioId.value)
-      .eq('categoria_id', catTasse.id).order('id').range(x, y)).catch(() => [])
-    tassePagate.value = s.reduce((a: number, r: any) => a + Number(r.importo), 0)
+      .in('categoria_id', [...idsTasse, ...idsFondi]).order('id').range(x, y)).catch(() => [])
+    tassePagate.value = s.filter((r: any) => idsTasse.includes(r.categoria_id)).reduce((a: number, r: any) => a + Number(r.importo), 0)
+    fondiVers.value = s.filter((r: any) => idsFondi.includes(r.categoria_id))
   }
 
   await caricaMieSpese(hid, cats.data || [])
@@ -512,7 +522,7 @@ async function carica() {
 
 // quanto spendo io al mese: le mie spese private + la mia quota delle condivise (senza Tasse e Risparmi)
 async function caricaMieSpese(hid: string, cats: any[]) {
-  const fuori = new Set(cats.filter((c: any) => /^(tasse|risparmi)/i.test((c.name || '').trim())).map((c: any) => c.id))
+  const fuori = new Set(cats.filter((c: any) => ['tasse', 'risparmio'].includes(ruoloCategoria(c) || '')).map((c: any) => c.id))
   const pad2 = (k: number) => `${Math.floor(k / 12)}-${pad(k % 12 + 1)}-01`
   try {
     const [righe, perc] = await Promise.all([
