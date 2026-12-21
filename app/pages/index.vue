@@ -129,6 +129,15 @@
         </div>
       </section>
 
+      <!-- movimenti che sembrano ricorrenti, da confermare in Ricorrenti -->
+      <NuxtLink v-if="nSuggerite" to="/ricorrenti" class="card p-5 flex items-center gap-3">
+        <span class="flex-1 text-[15px]">
+          {{ nSuggerite === 1 ? 'Un movimento sembra ripetersi ogni mese' : `${nSuggerite} movimenti sembrano ripetersi ogni mese` }}:
+          li rendo ricorrenti?
+        </span>
+        <span class="freccia shrink-0">Guarda</span>
+      </NuxtLink>
+
       <!-- saldo con il partner -->
       <NuxtLink v-if="members.length === 2" to="/noi" class="blocco-lilac flex items-center gap-4 mt-2">
         <div class="flex -space-x-2 shrink-0" aria-hidden="true">
@@ -216,6 +225,8 @@ const { household, members, loading, loadHousehold } = useHousehold()
 const { calcola, leggiSpese } = useSaldo()
 const { leggiImpostazioni, targetMese, ultimoPareggio } = useRisparmio()
 const { genera } = useRicorrenti()
+const probabili = useRicorrenzeProbabili()
+const nSuggerite = ref(0)
 const { caricaConti, saldoConto, calcolaDisponibile } = useConti()
 
 const f0 = (n: number) => Math.round(n).toLocaleString('it-IT')
@@ -410,6 +421,9 @@ onMounted(async () => {
   await Promise.all([caricaDisp(), caricaInArrivo()])
   pronto.value = true
   caricaSaldo()
+  probabili.carica(household.value.id, mioId.value)
+    .then(l => { nSuggerite.value = l.length })
+    .catch(() => { nSuggerite.value = 0 })
 })
 
 // ---------- finestre ----------

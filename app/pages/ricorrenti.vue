@@ -9,7 +9,53 @@
       <AppHeader title="Ricorrenti" indietro="/" :count="righe.length" />
 
 
-      <p v-if="righe.length === 0" class="card p-5 text-center text-[14px] text-fg-muted">Nessuna ricorrenza. Si crea da Aggiungi, con "Ripeti ogni mese".</p>
+      <!-- suggerimenti: movimenti che sembrano ripetersi ogni mese -->
+      <template v-if="suggerite.length || fatta">
+        <h2 class="titolo text-[24px] px-1 pt-1">Sembrano ricorrenti</h2>
+        <p class="text-[13px] text-fg-muted px-1 -mt-1">
+          Li ho trovati guardando gli ultimi mesi. Non creo niente finché non confermi.
+        </p>
+
+        <section v-if="fatta" class="card p-5 flex flex-col gap-3">
+          <p class="text-[15px]">{{ fatta.titolo }} ora è una ricorrenza: la prossima arriva il {{ formatData(fatta.prossima) }}.</p>
+          <template v-if="fatta.categoria">
+            <p class="text-[14px] text-fg-muted">
+              Segno anche {{ fatta.categoria.name }} tra le spese fisse? Così "Puoi spendere" in Io la tiene da parte.
+            </p>
+            <div class="flex gap-2">
+              <button type="button" class="btn-primary h-10 flex-1" @click="segnaFissa(fatta.categoria)">Sì, è fissa</button>
+              <button type="button" class="btn-secondary h-10 flex-1" @click="fatta = null">No</button>
+            </div>
+          </template>
+          <button v-else type="button" class="btn-secondary h-10 self-start px-5" @click="fatta = null">Ok</button>
+        </section>
+
+        <section v-for="s in suggerite" :key="s.chiave" class="card p-5 border-2 border-dashed border-fg/20">
+          <div class="flex items-center gap-3">
+            <IconaCategoria :nome="nomeCat(s.categoria_id)" :emoji="icona(s.categoria_id)" :entrata="s.tipo === 'guadagno'" :size="44" />
+            <div class="flex-1 min-w-0">
+              <div class="truncate">{{ s.descrizione || nomeCat(s.categoria_id) }}</div>
+              <div class="text-fg-muted text-[13px]">
+                {{ s.tipo === 'guadagno' ? 'Entrata' : 'Uscita' }} · verso il {{ s.giorno }} · in {{ s.mesi }} mesi di fila
+              </div>
+            </div>
+            <span class="whitespace-nowrap">{{ s.tipo === 'guadagno' ? '+' : '−' }}€{{ f2(s.importo) }}</span>
+          </div>
+          <p class="mt-3 text-[13px] text-fg-muted">
+            {{ chiSuggerita(s) }}<template v-if="s.importoVaria"> · L'importo cambia un po': uso l'ultimo, lo puoi correggere dopo.</template>
+          </p>
+          <div class="mt-3 flex gap-2">
+            <button type="button" class="btn-primary h-10 flex-1" :disabled="occupata === s.chiave" @click="accetta(s)">Rendila ricorrente</button>
+            <button type="button" class="btn-secondary h-10" :disabled="occupata === s.chiave" @click="rifiuta(s)">Non lo è</button>
+          </div>
+        </section>
+
+        <h2 v-if="righe.length" class="titolo text-[24px] px-1 pt-3">Le tue ricorrenze</h2>
+      </template>
+
+      <p v-if="righe.length === 0 && !suggerite.length" class="card p-5 text-center text-[14px] text-fg-muted">
+        Nessuna ricorrenza. Si crea da Aggiungi, con "Ripeti ogni mese", oppure te la propongo io quando vedo una spesa che torna ogni mese.
+      </p>
 
       <section v-for="r in righe" :key="r.id" class="card p-5" :class="r.attiva ? '' : 'opacity-60'">
         <div class="flex items-center gap-3">
@@ -50,10 +96,12 @@
 definePageMeta({ middleware: 'auth' })
 
 import { useRicorrenti } from '~/composables/useRicorrenti'
+import { useRicorrenzeProbabili } from '~/composables/useRicorrenzeProbabili'
 
 const supabase = useSupabaseClient() as any
 const { household, members, loading, loadHousehold } = useHousehold()
 const { prossimaDopoOggi } = useRicorrenti()
+const probabili = useRicorrenzeProbabili()
 
 const pronto = ref(false)
 const errore = ref('')
@@ -61,6 +109,10 @@ const righe = ref<any[]>([])
 const categorie = ref<any[]>([])
 const bozza = reactive<Record<string, string>>({})
 const daEliminare = ref<string | null>(null)
+const mioId = ref('')
+const suggerite = ref<RicorrenzaProbabile[]>([])
+const occupata = ref<string | null>(null)
+const fatta = ref<null | { titolo: string; prossima: string; categoria: any | null }>(null)
 
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const nomeCat = (id: string) => categorie.value.find(c => c.id === id)?.name || '—'
@@ -74,7 +126,9 @@ const formatData = (d: string) =>
 async function carica() {
   if (!household.value) return
   const hid = household.value.id
-  const { data: c } = await supabase.from('categories').select('id, name, icon').eq('household_id', hid)
+  let { data: c, error: errC } = await supabase.from('categories').select('id, name, icon, type, fissa').eq('household_id', hid)
+  // colonna "fissa" non ancora creata
+  if (errC) ({ data: c } = await supabase.from('categories').select('id, name, icon, type').eq('household_id', hid))
   categorie.value = c || []
   const { data, error } = await supabase.from('ricorrenti').select('*').eq('household_id', hid).order('tipo').order('descrizione')
   if (error) { errore.value = error.message; return }
@@ -82,11 +136,72 @@ async function carica() {
   for (const r of righe.value) bozza[r.id] = f2(Number(r.importo))
 }
 
+async function caricaSuggerite() {
+  if (!household.value || !mioId.value) return
+  try {
+    suggerite.value = await probabili.carica(household.value.id, mioId.value)
+  } catch {
+    suggerite.value = []
+  }
+}
+
 onMounted(async () => {
   await loadHousehold()
-  await carica()
+  const { data: { session } } = await supabase.auth.getSession()
+  mioId.value = session?.user?.id || ''
+  await Promise.all([carica(), caricaSuggerite()])
   pronto.value = true
 })
+
+const nomeMembro = (id: string | null) => members.value.find((m: any) => m.user_id === id)?.display_name || '—'
+function chiSuggerita(s: RicorrenzaProbabile) {
+  if (s.tipo === 'guadagno') return 'Entrata tua'
+  const chi = s.pagatore_tipo === 'comune' ? 'il conto comune' : s.chi === mioId.value ? 'tu' : nomeMembro(s.chi)
+  const amb = s.ambito === 'privata' ? 'privata' : 'condivisa'
+  if (s.pagatoriDiversi) return `L'avete pagata un po' per uno: la segno come l'ultima volta (${chi}) · ${amb}`
+  return `${chi === 'tu' ? 'La paghi tu' : `La paga ${chi}`} · ${amb}`
+}
+
+async function accetta(s: RicorrenzaProbabile) {
+  if (!household.value) return
+  errore.value = ''
+  occupata.value = s.chiave
+  try {
+    const prossima = probabili.primaProssima(s)
+    await probabili.conferma(household.value.id, mioId.value, s)
+    const cat = categorie.value.find((c: any) => c.id === s.categoria_id)
+    fatta.value = {
+      titolo: s.descrizione || cat?.name || 'La spesa',
+      prossima,
+      // si propone solo se la colonna "fissa" esiste e la categoria non lo è già
+      categoria: s.tipo === 'spesa' && cat && cat.fissa === false ? cat : null
+    }
+    suggerite.value = suggerite.value.filter(x => x.chiave !== s.chiave)
+    await carica()
+  } catch (e: any) {
+    errore.value = `Non sono riuscita a crearla: ${e?.message || 'errore sconosciuto'}`
+  }
+  occupata.value = null
+}
+
+async function rifiuta(s: RicorrenzaProbabile) {
+  if (!household.value) return
+  occupata.value = s.chiave
+  await probabili.scarta(household.value.id, s)
+  suggerite.value = suggerite.value.filter(x => x.chiave !== s.chiave)
+  occupata.value = null
+}
+
+async function segnaFissa(cat: any) {
+  errore.value = ''
+  const { data, error } = await supabase.from('categories').update({ fissa: true }).eq('id', cat.id).select('id')
+  if (error || !data?.length) {
+    errore.value = error?.message || 'Non sono riuscita a salvare: manca il permesso di modificare le categorie.'
+    return
+  }
+  cat.fissa = true
+  fatta.value = null
+}
 
 async function salvaImporto(r: any) {
   errore.value = ''
