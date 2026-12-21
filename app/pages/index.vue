@@ -16,6 +16,8 @@
         </NuxtLink>
       </div>
 
+      <RichiestaVisibili :mio-id="mioId" />
+
       <!-- titolo grande con il conteggio -->
       <h1 class="font-display text-[58px] leading-[0.92] tracking-[-0.035em] px-1 -mt-1">
         Il tuo<br />mese
