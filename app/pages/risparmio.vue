@@ -350,7 +350,7 @@ const mediaMesi = computed<number | null>(() => {
 })
 
 // tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA)
-const fiscale = computed(() => imp.value.profilo
+const fiscale = computed(() => imp.value.profilo?.regime === 'nessuna' ? false : imp.value.profilo
   ? attivaOggi(imp.value.profilo) || calcolaFondo(entrate.value, imp.value, tassePagate.value).totale > 0.5
   : imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
 const chiusa = computed(() => imp.value.profilo ? chiusaIl(imp.value.profilo) : null)

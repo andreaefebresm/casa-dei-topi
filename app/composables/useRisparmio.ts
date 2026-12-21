@@ -29,6 +29,8 @@ export function aliquotaDaProfilo(p: ProfiloFiscale, entrate: { importo: any; iv
 // fondo tasse: IVA incassata + imposte stimate (calcolate anno per anno) − tasse già pagate
 export function calcolaFondo(entrate: { importo: any; iva: any; data: string }[], imp: ImpostazioniRisparmio, pagato: number): Fondo {
   let iva = 0
+  // senza partita IVA non c'è niente da versare
+  if (imp.profilo?.regime === 'nessuna') return { iva: 0, imposte: 0, pagato, totale: 0 }
   const perAnno = new Map<string, number>()
   for (const g of entrate) {
     iva += Number(g.iva) || 0
@@ -87,7 +89,8 @@ export const useRisparmio = () => {
     const tuo = imp.pct !== null && imp.pct > 0
       ? Math.round(netto * imp.pct) / 100
       : Math.max(0, Math.min(ancoraDaMettere, netto))
-    const tasse = (e.iva || 0) + Math.round(netto * imp.impostePct) / 100
+    const iva = imp.profilo?.regime === 'nessuna' ? 0 : (e.iva || 0)
+    const tasse = iva + Math.round(netto * imp.impostePct) / 100
     return { tuo: Math.round(tuo), tasse: Math.round(tasse) }
   }
 

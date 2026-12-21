@@ -33,8 +33,9 @@
       <section id="tasse" class="card p-5 flex flex-col gap-4">
         <div class="flex items-center justify-between gap-3">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Partita IVA e tasse</div>
-          <button v-if="!usaFiscale" type="button" class="text-[14px] underline underline-offset-4" @click="fiscaleAperto = true">Ho la partita IVA</button>
+          <button v-if="!usaFiscale" type="button" class="text-[14px] underline underline-offset-4" @click="apriFiscale">Ho la partita IVA</button>
         </div>
+        <p v-if="senzaPiva && !fiscaleAperto" class="text-[14px] text-fg-muted -mt-2">Non hai la partita IVA: l'app non ti propone di mettere da parte soldi per le tasse.</p>
 
         <div v-if="usaFiscale && chiusa" class="flex flex-col gap-3">
           <p class="text-[15px]">Non hai la partita IVA dal {{ dataLunga(chiusa) }}. Le entrate da quel giorno non hanno tasse da mettere da parte.</p>
@@ -115,6 +116,7 @@
           <button type="button" :disabled="loadingTax" class="btn-primary w-full disabled:opacity-40" @click="salvaTasse">
             {{ loadingTax ? 'Salvataggio…' : 'Salva' }}
           </button>
+          <button v-if="!profiloSalvato" type="button" :disabled="loadingTax" class="text-[14px] text-fg-muted underline underline-offset-4 self-start" @click="maiAvuta">Non ho la partita IVA</button>
           </template>
 
           <div v-if="fondo" class="border-t border-border pt-4 flex flex-col gap-2 text-[14px]">
@@ -134,6 +136,7 @@
             <div v-else class="flex flex-col gap-2">
               <p class="text-[14px]">Da oggi le nuove entrate non avranno tasse da mettere da parte. Le tasse sulle entrate di prima restano nel fondo finché non le paghi.</p>
               <button type="button" :disabled="loadingTax" class="btn-secondary w-full" @click="cambiaStato(false)">Conferma: non ho più la partita IVA</button>
+              <button type="button" :disabled="loadingTax" class="text-[14px] text-fg-muted underline underline-offset-4 self-start" @click="maiAvuta">Non l'ho mai avuta: togli tutte le tasse</button>
             </div>
           </template>
         </template>
@@ -271,6 +274,30 @@ const loadingTax = ref(false)
 const pctSalvata = ref(0)
 const profiloSalvato = ref(false)
 const confermaChiudi = ref(false)
+const senzaPiva = ref(false) // ha detto di non avere la partita IVA
+function apriFiscale() {
+  fiscaleAperto.value = true
+  if (pf.regime === 'nessuna') {
+    pf.regime = 'forfettario'
+    // prima non l'avevi: le tasse contano solo da oggi
+    pf.periodi = [{ dal: new Date().toLocaleDateString('sv-SE'), al: null }]
+  }
+}
+// "non ho la partita IVA": niente tasse, nemmeno sulle entrate passate
+async function maiAvuta() {
+  taxError.value = ''
+  loadingTax.value = true
+  const err = await aggiornaMembro({ profilo_fiscale: { ...PROFILO_VUOTO, regime: 'nessuna' }, accantonamento_pct: null })
+  loadingTax.value = false
+  if (err) { taxError.value = err; return }
+  pf.regime = 'nessuna'
+  delete pf.periodi
+  senzaPiva.value = true
+  profiloSalvato.value = false
+  pctSalvata.value = 0
+  fiscaleAperto.value = false
+  confermaChiudi.value = false
+}
 const chiusa = computed(() => (profiloSalvato.value ? chiusaIl(pf) : null))
 const dataLunga = (d: string) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
 const pf = reactive<ProfiloFiscale>({ ...PROFILO_VUOTO })
@@ -341,7 +368,8 @@ async function caricaTasse() {
     .select('accantonamento_pct')
     .eq('household_id', household.value.id).eq('user_id', miaId.value).maybeSingle()
   const manuale = me?.accantonamento_pct != null ? Number(me.accantonamento_pct) : null
-  profiloSalvato.value = !!imp.profilo
+  senzaPiva.value = imp.profilo?.regime === 'nessuna'
+  profiloSalvato.value = !!imp.profilo && !senzaPiva.value
   const p = imp.profilo ?? { ...PROFILO_VUOTO, ...(manuale ? { regime: 'manuale' as const, manualePct: manuale } : {}) }
   Object.assign(pf, p)
   impostePct.value = p.regime === 'manuale' && p.manualePct ? String(p.manualePct).replace('.', ',') : (manuale != null ? String(manuale).replace('.', ',') : '')
@@ -353,7 +381,7 @@ async function caricaTasse() {
 
 // il modulo fiscale è attivo se lo apri tu, se c'è già un profilo o un'imposta, o se hai entrate con IVA
 const usaFiscale = computed(() =>
-  fiscaleAperto.value || profiloSalvato.value || pctSalvata.value > 0 || mieEntrate.value.some((g: any) => Number(g.iva) > 0)
+  fiscaleAperto.value || (!senzaPiva.value && (profiloSalvato.value || pctSalvata.value > 0 || mieEntrate.value.some((g: any) => Number(g.iva) > 0)))
 )
 
 const pctDa = (v: string) => (v.trim() === '' ? 0 : parseNum(v))
@@ -430,6 +458,7 @@ async function salvaTasse() {
   if (err) { taxError.value = err; return }
   pctSalvata.value = manuale ?? 0
   profiloSalvato.value = true
+  senzaPiva.value = false
   taxOk.value = true
 }
 
