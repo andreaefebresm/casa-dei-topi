@@ -158,6 +158,7 @@ const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
 const { percentualeAllaData } = useSaldo()
 const { caricaConti } = useConti()
+const { leggiImpostazioni } = useRisparmio()
 
 // colori dei dati: variabili del tema, cambiano da sole tra chiaro e scuro
 const ENTRATE = 'rgb(var(--entrate))'
@@ -241,9 +242,8 @@ onMounted(async () => {
     percentuali.value = p.data ?? []
     regolamenti.value = reg.data ?? []
 
-    const { data: me } = await supabase.from('household_members').select('accantonamento_pct')
-      .eq('household_id', hid).eq('user_id', miaId.value).maybeSingle()
-    pct.value = Number(me?.accantonamento_pct) || 0
+    // percentuale a mano, oppure calcolata dal profilo fiscale
+    pct.value = (await leggiImpostazioni(hid, miaId.value)).impostePct
 
     // conti (se le tabelle non ci sono, il Report funziona lo stesso senza quella scheda)
     try {

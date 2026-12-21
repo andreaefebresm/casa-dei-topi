@@ -30,7 +30,7 @@
       </section>
 
       <!-- partita IVA (facoltativa) -->
-      <section class="card p-5 flex flex-col gap-4">
+      <section id="tasse" class="card p-5 flex flex-col gap-4">
         <div class="flex items-center justify-between gap-3">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Partita IVA e tasse</div>
           <button v-if="!usaFiscale" type="button" class="text-[14px] underline underline-offset-4" @click="fiscaleAperto = true">Ho la partita IVA</button>
@@ -38,9 +38,68 @@
 
         <template v-if="usaFiscale">
           <div>
-            <label for="im-imposte" class="text-fg-muted text-[13px] block mb-2">Imposte sull'imponibile (IRPEF + INPS), in %</label>
+            <div class="text-fg-muted text-[13px] mb-2">Regime</div>
+          <div class="grid gap-2" role="group" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+            <button type="button" :aria-pressed="pf.regime === 'forfettario'"
+              :class="pf.regime === 'forfettario' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.regime = 'forfettario'">Forfettario</button>
+            <button type="button" :aria-pressed="pf.regime === 'ordinario'"
+              :class="pf.regime === 'ordinario' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.regime = 'ordinario'">Ordinario</button>
+            <button type="button" :aria-pressed="pf.regime === 'manuale'"
+              :class="pf.regime === 'manuale' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.regime = 'manuale'">Lo so io</button>
+          </div>
+          </div>
+
+          <template v-if="pf.regime === 'forfettario'">
+            <div>
+              <label for="im-coeff" class="text-fg-muted text-[13px] block mb-2">Coefficiente di redditività (dipende dal codice ATECO)</label>
+              <select id="im-coeff" v-model.number="pf.coeff" class="field">
+                <option v-for="c in COEFFICIENTI" :key="c.v" :value="c.v">{{ c.v }}% · {{ c.l }}</option>
+              </select>
+            </div>
+            <div>
+              <div class="text-fg-muted text-[13px] mb-2">Imposta sostitutiva</div>
+          <div class="grid gap-2" role="group" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+            <button type="button" :aria-pressed="pf.aliquota === 5"
+              :class="pf.aliquota === 5 ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.aliquota = 5">5% (primi 5 anni)</button>
+            <button type="button" :aria-pressed="pf.aliquota === 15"
+              :class="pf.aliquota === 15 ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.aliquota = 15">15%</button>
+          </div>
+            </div>
+          </template>
+
+          <div v-if="pf.regime === 'ordinario'">
+            <label for="im-costi" class="text-fg-muted text-[13px] block mb-2">Spese di lavoro deducibili, in % di quello che incassi</label>
+            <input id="im-costi" v-model="fCosti" type="text" inputmode="decimal" placeholder="0" class="field" />
+          </div>
+
+          <div v-if="pf.regime !== 'manuale'">
+            <div class="text-fg-muted text-[13px] mb-2">Contributi</div>
+          <div class="grid gap-2" role="group" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+            <button type="button" :aria-pressed="pf.cassa === 'gs'"
+              :class="pf.cassa === 'gs' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.cassa = 'gs'">INPS Gest. separata</button>
+            <button type="button" :aria-pressed="pf.cassa === 'altra'"
+              :class="pf.cassa === 'altra' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+              class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="pf.cassa = 'altra'">Altra cassa</button>
+          </div>
+            <input v-if="pf.cassa === 'altra'" v-model="fCassa" type="text" inputmode="decimal" placeholder="Contributi in %, es. 14,5"
+              aria-label="Contributi della tua cassa in %" class="field mt-2" />
+          </div>
+
+          <div v-if="pf.regime === 'manuale'">
+            <label for="im-imposte" class="text-fg-muted text-[13px] block mb-2">Imposte e contributi su quello che incassi senza IVA, in %</label>
             <input id="im-imposte" v-model="impostePct" type="text" inputmode="decimal" placeholder="es. 25" class="field" />
           </div>
+
+          <p v-if="anteprima" class="text-[14px]">
+            Sui {{ eur(anteprima.ricavi) }} incassati negli ultimi 12 mesi: circa <b>{{ eur(anteprima.totale) }}</b>
+            tra imposte e contributi, il {{ Math.round(anteprima.aliquota) }}%. Ti proporrò di mettere da parte questa quota a ogni entrata, più l'IVA.
+          </p>
           <p v-if="taxError" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ taxError }}</p>
           <p v-if="taxOk" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-success shrink-0" />Salvato</p>
           <button type="button" :disabled="loadingTax" class="btn-primary w-full disabled:opacity-40" @click="salvaTasse">
@@ -50,13 +109,13 @@
           <div v-if="fondo" class="border-t border-border pt-4 flex flex-col gap-2 text-[14px]">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-1">Fondo tasse</div>
             <div class="flex justify-between"><span class="text-fg-muted">IVA incassata</span><span>{{ eur(fondo.iva) }}</span></div>
-            <div class="flex justify-between"><span class="text-fg-muted">Imposte accantonate</span><span>{{ eur(fondo.imposte) }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Imposte e contributi stimati</span><span>{{ eur(fondo.imposte) }}</span></div>
             <div class="flex justify-between"><span class="text-fg-muted">Pagato in Tasse</span><span>{{ eur(fondo.pagato) }}</span></div>
             <div class="flex justify-between items-center border-t border-border pt-3 mt-1">
               <span>Fondo</span>
-              <span class="font-display text-[22px]">{{ eur(fondo.iva + fondo.imposte - fondo.pagato) }}</span>
+              <span class="font-display text-[22px]">{{ eur(fondo.totale) }}</span>
             </div>
-            <p class="text-fg-muted text-[13px]">Stima, non consulenza fiscale.<template v-if="fondo.iva === 0"> Nessuna entrata con IVA.</template></p>
+            <p class="text-fg-muted text-[13px]">Stima, non consulenza fiscale: non conosce detrazioni, crediti né acconti già versati. Nel regime ordinario l'IVA sugli acquisti non è tolta.</p>
           </div>
         </template>
       </section>
@@ -154,6 +213,8 @@
 </template>
 
 <script setup lang="ts">
+import type { ProfiloFiscale } from '~/utils/stimaTasse'
+import type { Fondo } from '~/composables/useRisparmio'
 definePageMeta({ middleware: 'auth' })
 
 const supabase = useSupabaseClient()
@@ -192,6 +253,19 @@ const taxOk = ref(false)
 const taxError = ref('')
 const loadingTax = ref(false)
 const pctSalvata = ref(0)
+const profiloSalvato = ref(false)
+const pf = reactive<ProfiloFiscale>({ ...PROFILO_VUOTO })
+const fCosti = ref('')
+const fCassa = ref('')
+const COEFFICIENTI = [
+  { v: 78, l: 'professionisti, servizi' },
+  { v: 67, l: 'altre attività' },
+  { v: 86, l: 'costruzioni, immobili' },
+  { v: 62, l: 'intermediari del commercio' },
+  { v: 54, l: 'ambulanti non alimentari' },
+  { v: 40, l: 'commercio, alloggio, ristorazione' }
+]
+const { leggiImpostazioni } = useRisparmio()
 const mieEntrate = ref<any[]>([])
 const mieSpese = ref<any[]>([])
 
@@ -254,33 +328,55 @@ async function caricaMieiDati() {
 
 async function caricaTasse() {
   if (!household.value || !miaId.value) return
+  const imp = await leggiImpostazioni(household.value.id, miaId.value)
   const { data: me } = await (supabase as any).from('household_members')
     .select('accantonamento_pct')
     .eq('household_id', household.value.id).eq('user_id', miaId.value).maybeSingle()
-  impostePct.value = me?.accantonamento_pct != null ? String(me.accantonamento_pct).replace('.', ',') : ''
+  const manuale = me?.accantonamento_pct != null ? Number(me.accantonamento_pct) : null
+  profiloSalvato.value = !!imp.profilo
+  const p = imp.profilo ?? { ...PROFILO_VUOTO, ...(manuale ? { regime: 'manuale' as const, manualePct: manuale } : {}) }
+  Object.assign(pf, p)
+  impostePct.value = p.regime === 'manuale' && p.manualePct ? String(p.manualePct).replace('.', ',') : (manuale != null ? String(manuale).replace('.', ',') : '')
+  fCosti.value = p.costiPct ? String(p.costiPct).replace('.', ',') : ''
+  fCassa.value = p.cassaPct ? String(p.cassaPct).replace('.', ',') : ''
   pctSalvata.value = Number(me?.accantonamento_pct) || 0
   await caricaMieiDati()
 }
 
-// il modulo fiscale è attivo se lo apri tu, se c'è già un'imposta o se hai entrate con IVA
+// il modulo fiscale è attivo se lo apri tu, se c'è già un profilo o un'imposta, o se hai entrate con IVA
 const usaFiscale = computed(() =>
-  fiscaleAperto.value || pctSalvata.value > 0 || mieEntrate.value.some((g: any) => Number(g.iva) > 0)
+  fiscaleAperto.value || profiloSalvato.value || pctSalvata.value > 0 || mieEntrate.value.some((g: any) => Number(g.iva) > 0)
 )
 
-const fondo = computed(() => {
-  if (!usaFiscale.value) return null
-  const pct = parseNum(impostePct.value) || 0
-  let iva = 0, imponibile = 0
-  for (const r of mieEntrate.value) {
-    const i = Number(r.iva) || 0
-    iva += i
-    imponibile += Number(r.importo) - i
-  }
+const pctDa = (v: string) => (v.trim() === '' ? 0 : parseNum(v))
+// il profilo come è scritto adesso nel modulo (null se un numero non è valido)
+const profiloForm = computed<ProfiloFiscale | null>(() => {
+  const costi = pctDa(fCosti.value), cassa = pctDa(fCassa.value), man = pctDa(impostePct.value)
+  if ([costi, cassa, man].some(n => isNaN(n) || n < 0 || n > 100)) return null
+  return { ...pf, costiPct: costi, cassaPct: cassa, manualePct: man }
+})
+
+const anteprima = computed(() => {
+  const p = profiloForm.value
+  if (!p || p.regime === 'manuale') return null
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1)
+  const da = d.toLocaleDateString('sv-SE')
+  const ricavi = mieEntrate.value.filter((g: any) => g.data > da).reduce((t: number, g: any) => t + Number(g.importo) - (Number(g.iva) || 0), 0)
+  if (ricavi <= 0) return null
+  return { ricavi, ...stimaTasse(ricavi, p) }
+})
+
+const fondo = computed<Fondo | null>(() => {
+  if (!usaFiscale.value || !profiloForm.value) return null
+  const p = profiloForm.value
   const cat = categorieSpesa.value.find((c: any) => c.name === 'Tasse')
   const pagato = cat
     ? mieSpese.value.filter((s: any) => s.categoria_id === cat.id).reduce((t: number, r: any) => t + Number(r.importo), 0)
     : 0
-  return { iva, imposte: imponibile * (pct / 100), pagato }
+  const imp = p.regime === 'manuale'
+    ? { pct: null, mensile: null, impostePct: p.manualePct, profilo: null }
+    : { pct: null, mensile: null, impostePct: 0, profilo: p }
+  return calcolaFondo(mieEntrate.value, imp, pagato)
 })
 
 // ---- salvataggi ----
@@ -298,16 +394,22 @@ async function aggiornaMembro(campi: Record<string, any>) {
 async function salvaTasse() {
   taxError.value = ''
   taxOk.value = false
-  const pct = impostePct.value.trim() === '' ? null : parseNum(impostePct.value)
-  if (pct !== null && (isNaN(pct) || pct < 0 || pct > 100)) {
-    taxError.value = 'La percentuale va da 0 a 100'
-    return
-  }
+  const p = profiloForm.value
+  if (!p) { taxError.value = 'Le percentuali vanno da 0 a 100'; return }
   loadingTax.value = true
-  const err = await aggiornaMembro({ accantonamento_pct: pct })
+  // accantonamento_pct resta la percentuale "a mano" (la usa anche chi non ha ancora il profilo)
+  const manuale = p.regime === 'manuale' ? (impostePct.value.trim() === '' ? null : p.manualePct) : pctSalvata.value || null
+  let err = await aggiornaMembro({ profilo_fiscale: p, accantonamento_pct: manuale })
+  if (err && p.regime === 'manuale') {
+    // colonna profilo_fiscale non ancora creata: basta la percentuale
+    err = await aggiornaMembro({ accantonamento_pct: manuale })
+  } else if (err) {
+    err = `Per il calcolo automatico serve l'aggiornamento del database (${err})`
+  }
   loadingTax.value = false
   if (err) { taxError.value = err; return }
-  pctSalvata.value = pct ?? 0
+  pctSalvata.value = manuale ?? 0
+  profiloSalvato.value = p.regime !== 'manuale'
   taxOk.value = true
 }
 

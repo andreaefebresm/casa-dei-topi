@@ -1,8 +1,45 @@
+import type { ProfiloFiscale } from '~/utils/stimaTasse'
+
 // Regole del risparmio condivise da Io e Risparmio.
 export interface ImpostazioniRisparmio {
   pct: number | null        // obiettivo in % delle entrate (al netto dell'IVA)
   mensile: number | null    // obiettivo in euro al mese
-  impostePct: number        // imposte stimate sull'imponibile (partita IVA)
+  impostePct: number        // imposte + contributi stimati sull'imponibile (partita IVA), in %
+  profilo: ProfiloFiscale | null // se c'è, impostePct è calcolata dall'app
+}
+
+export interface Fondo {
+  iva: number      // IVA incassata
+  imposte: number  // imposte + contributi stimati, anno per anno
+  pagato: number   // spese in categoria Tasse
+  totale: number   // quanto tenere da parte adesso
+}
+
+const nettoIva = (g: any) => Number(g.importo) - (Number(g.iva) || 0)
+
+// aliquota da proporre per ogni entrata: quella media sugli incassi degli ultimi 12 mesi
+export function aliquotaDaProfilo(p: ProfiloFiscale, entrate: { importo: any; iva: any; data: string }[]) {
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1)
+  const da = d.toLocaleDateString('sv-SE')
+  const ricavi = entrate.filter(g => g.data > da).reduce((a, g) => a + nettoIva(g), 0)
+  // senza incassi recenti si usa una base indicativa, così la proposta non è zero
+  return stimaTasse(ricavi > 0 ? ricavi : 30000, p).aliquota
+}
+
+// fondo tasse: IVA incassata + imposte stimate (calcolate anno per anno) − tasse già pagate
+export function calcolaFondo(entrate: { importo: any; iva: any; data: string }[], imp: ImpostazioniRisparmio, pagato: number): Fondo {
+  let iva = 0
+  const perAnno = new Map<string, number>()
+  for (const g of entrate) {
+    iva += Number(g.iva) || 0
+    const a = g.data.slice(0, 4)
+    perAnno.set(a, (perAnno.get(a) ?? 0) + nettoIva(g))
+  }
+  let imposte = 0
+  for (const ricavi of perAnno.values()) {
+    imposte += imp.profilo ? stimaTasse(ricavi, imp.profilo).totale : ricavi * imp.impostePct / 100
+  }
+  return { iva, imposte, pagato, totale: iva + imposte - pagato }
 }
 
 export const useRisparmio = () => {
@@ -10,8 +47,14 @@ export const useRisparmio = () => {
 
   async function leggiImpostazioni(householdId: string, userId: string): Promise<ImpostazioniRisparmio> {
     let { data, error } = await supabase.from('household_members')
-      .select('risparmio_pct, risparmio_mensile, accantonamento_pct')
+      .select('risparmio_pct, risparmio_mensile, accantonamento_pct, profilo_fiscale')
       .eq('household_id', householdId).eq('user_id', userId).maybeSingle()
+    if (error) {
+      // colonna profilo_fiscale non ancora creata
+      ;({ data, error } = await supabase.from('household_members')
+        .select('risparmio_pct, risparmio_mensile, accantonamento_pct')
+        .eq('household_id', householdId).eq('user_id', userId).maybeSingle())
+    }
     if (error) {
       // colonna risparmio_pct non ancora creata
       ;({ data } = await supabase.from('household_members')
@@ -19,11 +62,15 @@ export const useRisparmio = () => {
         .eq('household_id', householdId).eq('user_id', userId).maybeSingle())
     }
     const n = (v: any) => (v === null || v === undefined || v === '' ? null : Number(v))
-    return {
-      pct: n(data?.risparmio_pct),
-      mensile: n(data?.risparmio_mensile),
-      impostePct: Number(data?.accantonamento_pct) || 0
+    const profilo = leggiProfilo(data?.profilo_fiscale)
+    let impostePct = Number(data?.accantonamento_pct) || 0
+    if (profilo) {
+      const d = new Date(); d.setFullYear(d.getFullYear() - 1)
+      const { data: g } = await supabase.from('guadagni').select('importo, iva, data, conto_id')
+        .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', d.toLocaleDateString('sv-SE'))
+      impostePct = aliquotaDaProfilo(profilo, (g || []).filter((r: any) => !r.conto_id))
     }
+    return { pct: n(data?.risparmio_pct), mensile: n(data?.risparmio_mensile), impostePct, profilo }
   }
 
   // obiettivo del mese in euro: in percentuale si calcola sulle entrate nette del mese

@@ -72,6 +72,40 @@
           </template>
         </section>
 
+
+        <!-- tasse -->
+        <section v-if="fiscale" class="card p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Tasse {{ anno }}</div>
+            <NuxtLink to="/impostazioni#tasse" class="freccia">{{ imp.profilo ? 'Cambia' : 'Calcola' }}</NuxtLink>
+          </div>
+          <template v-if="imp.profilo || imp.impostePct > 0">
+            <div>
+              <div class="text-[15px] text-fg-muted">Sui {{ eur0(entrateAnno) }} incassati quest'anno ti servono circa</div>
+              <div class="cifra text-[40px] mt-1">{{ eur0(stimaAnno.totale + ivaAnno) }}</div>
+            </div>
+            <div class="flex flex-col gap-1.5 text-[14px]">
+              <div v-if="stimaAnno.contributi > 0" class="flex justify-between"><span class="text-fg-muted">Contributi INPS</span><span>{{ eur0(stimaAnno.contributi) }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">{{ imp.profilo?.regime === 'forfettario' ? 'Imposta sostitutiva' : imp.profilo?.regime === 'ordinario' ? 'IRPEF e addizionali' : 'Imposte' }}</span><span>{{ eur0(stimaAnno.imposta) }}</span></div>
+              <div v-if="ivaAnno > 0" class="flex justify-between"><span class="text-fg-muted">IVA incassata</span><span>{{ eur0(ivaAnno) }}</span></div>
+            </div>
+            <div class="border-t border-border pt-3 flex flex-col gap-1.5">
+              <div class="flex justify-between items-baseline">
+                <span class="text-[15px]">Da tenere da parte adesso</span>
+                <span class="cifra text-[24px]">{{ eur0(Math.max(0, fondo.totale)) }}</span>
+              </div>
+              <p v-if="fondo.pagato > 0" class="text-[13px] text-fg-muted">Tolti {{ eur0(fondo.pagato) }} già pagati in Tasse.</p>
+              <p v-if="mancaTasse > 0.5" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />Sul conto risparmio mancano {{ eur0(mancaTasse) }}.</p>
+              <p v-else-if="fondo.totale > 0.5" class="text-[14px]">Coperte dal conto risparmio: il resto, {{ eur0(tuo) }}, è tuo.</p>
+            </div>
+            <p class="text-[13px] text-fg-muted">
+              Circa il {{ Math.round(imp.impostePct) }}% di ogni incasso senza IVA<template v-if="imp.profilo && imp.profilo.regime !== 'manuale'">. Imposte e contributi del {{ anno }} si pagano a giugno e novembre {{ anno + 1 }}, insieme agli acconti</template>.
+              Stima, non consulenza fiscale.
+            </p>
+          </template>
+          <p v-else class="text-[15px]">Dimmi il tuo regime e calcolo io quanto mettere da parte per le tasse.</p>
+        </section>
+
         <!-- obiettivi -->
         <div class="flex items-baseline justify-between px-1 pt-3">
           <h2 class="titolo text-[30px]">Obiettivi <span v-if="obiettivi.length" class="font-sans text-[18px] tracking-normal text-fg-muted">{{ obiettivi.length }}</span></h2>
@@ -223,6 +257,7 @@ const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
 const { caricaConti, saldoConto } = useConti()
 const { leggiImpostazioni, targetMese } = useRisparmio()
+import { stimaTasse } from '~/utils/stimaTasse'
 
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -237,7 +272,7 @@ const errore = ref('')
 const mioId = ref('')
 const contoCor = ref<any>(null)
 const contoRis = ref<any>(null)
-const imp = ref<ImpostazioniRisparmio>({ pct: null, mensile: null, impostePct: 0 })
+const imp = ref<ImpostazioniRisparmio>({ pct: null, mensile: null, impostePct: 0, profilo: null })
 const entrate = ref<any[]>([])
 const tassePagate = ref(0)
 const trasf = ref<any[]>([])
@@ -277,14 +312,19 @@ const mediaMesi = computed<number | null>(() => {
 })
 
 // tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA)
-const fiscale = computed(() => imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
+const fiscale = computed(() => !!imp.value.profilo || imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
+const fondo = computed(() => calcolaFondo(entrate.value, imp.value, tassePagate.value))
 const tasse = computed(() => {
   if (!fiscale.value || !contoRis.value) return 0
-  let iva = 0, imponibile = 0
-  for (const g of entrate.value) { iva += Number(g.iva) || 0; imponibile += nettoEntrata(g) }
-  const fondo = iva + imponibile * imp.value.impostePct / 100 - tassePagate.value
-  return Math.max(0, Math.min(fondo, contoRis.value.saldo))
+  return Math.max(0, Math.min(fondo.value.totale, contoRis.value.saldo))
 })
+// quanto manca sul conto risparmio per coprire il fondo tasse
+const mancaTasse = computed(() => Math.max(0, fondo.value.totale - (contoRis.value?.saldo ?? 0)))
+// stima sull'anno in corso: quello che dovrai sugli incassi fin qui
+const ivaAnno = computed(() => entrate.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + (Number(g.iva) || 0), 0))
+const stimaAnno = computed(() => imp.value.profilo
+  ? stimaTasse(entrateAnno.value, imp.value.profilo)
+  : { contributi: 0, imposta: entrateAnno.value * imp.value.impostePct / 100, totale: entrateAnno.value * imp.value.impostePct / 100 })
 const tuo = computed(() => (contoRis.value?.saldo ?? 0) - tasse.value)
 
 const obiettivi = computed(() => obiettiviRaw.value.map((o: any) => {
