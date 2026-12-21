@@ -65,30 +65,48 @@
         </button>
       </div>
 
+      <!-- entrata ricorrente registrata da sola: conta solo se è arrivata davvero -->
+      <section v-if="contoCorrente && attesa" class="blocco-lime flex flex-col gap-3">
+        <p class="text-[20px] leading-snug"><b>{{ attesa.nome }}</b>, {{ eur2(attesa.importo) }}: sono arrivati sul conto?</p>
+        <p class="text-[13px] text-fg-muted">Li aspettavi il {{ formatData(attesa.data) }}. Finché non confermi, non li conto in quello che puoi spendere.</p>
+        <p v-if="errAttesa" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errAttesa }}</p>
+        <div class="flex gap-2">
+          <button type="button" :disabled="salvando" class="btn bg-on-acc text-white h-14 flex-1" @click="confermaAttesa(true)">Sì, sono arrivati</button>
+          <button type="button" :disabled="salvando" class="rounded-full px-5 bg-white/60 text-on-acc text-[15px] font-medium" @click="confermaAttesa(false)">Non ancora</button>
+        </div>
+      </section>
+
       <!-- puoi spendere: il numero grande da solo -->
       <section v-if="contoCorrente && disp" class="px-1 pt-4">
         <div class="text-[15px] text-fg-muted">
-          {{ disp.disponibile < 0 ? 'Sei sotto di circa' : 'Puoi spendere circa' }}, fino a fine mese
+          {{ disp.disponibile < 0 ? 'Ti mancano circa' : 'Puoi spendere circa' }}, fino al {{ formatGiorno(disp.orizzonte.fine) }}
         </div>
         <div class="font-display text-[76px] leading-none tracking-[-0.04em] mt-2 flex items-center gap-3"
-          :class="disp.disponibile < 0 ? 'text-danger' : ''">
+          :class="disp.saldo < 0 ? 'text-danger' : ''">
           {{ eur0(Math.abs(dispArrotondato)) }}
         </div>
-        <div class="mt-3 flex items-center justify-end gap-3">
+        <div class="mt-3 flex items-center justify-between gap-3">
+          <span class="text-[13px] text-fg-muted">{{ perche }}</span>
           <button type="button" class="freccia shrink-0" @click="mostraCalcolo = !mostraCalcolo">
             {{ mostraCalcolo ? 'Nascondi' : 'Come si calcola' }}
           </button>
         </div>
         <div v-if="mostraCalcolo" class="card p-5 mt-3 flex flex-col gap-2 text-[14px] text-left">
           <div class="flex justify-between"><span class="text-fg-muted">Saldo day by day</span><span>{{ eur2(disp.saldo) }}</span></div>
-          <div class="flex justify-between">
-            <span class="text-fg-muted">Spese fisse ancora da pagare</span><span>−{{ eur2(disp.fisseRestanti) }}</span>
-          </div>
-          <div v-for="d in disp.dettaglio" :key="d.id" class="flex justify-between text-[13px] text-fg-muted pl-3">
-            <span>{{ d.name }}{{ d.esatta ? '' : ' (stima)' }}</span><span>{{ eur2(d.restante) }}</span>
+          <div v-if="disp.nonConfermate > 0" class="flex justify-between">
+            <span class="text-fg-muted">Entrate da confermare</span><span>−{{ eur2(disp.nonConfermate) }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-fg-muted">Risparmio ancora da mettere da parte</span><span>−{{ eur2(disp.risparmioAncora) }}</span>
+            <span class="text-fg-muted">Da pagare entro il {{ formatData(disp.orizzonte.fine) }}</span><span>−{{ eur2(disp.fisseRestanti) }}</span>
+          </div>
+          <div v-for="d in disp.dettaglio" :key="d.id" class="flex justify-between gap-3 text-[13px] text-fg-muted pl-3">
+            <span class="truncate">{{ d.nome }} · {{ d.data ? formatData(d.data) : 'stima' }}</span><span>{{ eur2(d.restante) }}</span>
+          </div>
+          <div v-if="disp.tasseAncora > 0.5" class="flex justify-between">
+            <span class="text-fg-muted">Tasse da mettere da parte (stima)</span><span>−{{ eur2(disp.tasseAncora) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Risparmio da mettere da parte</span><span>−{{ eur2(disp.risparmioAncora) }}</span>
           </div>
           <div v-if="disp.versatoFondi > 0" class="flex justify-between text-[13px] text-fg-muted pl-3">
             <span>già messo in fondi e polizze</span><span>{{ eur2(disp.versatoFondi) }}</span>
@@ -100,7 +118,8 @@
             <span>{{ mioSaldo > 0 ? `${altroNome} è indietro di` : `Sei indietro con ${altroNome} di` }}</span><span>{{ eur2(Math.abs(mioSaldo)) }}</span>
           </div>
           <p class="text-[13px] text-fg-muted">
-            Esclusi: entrate non ancora arrivate<template v-if="contoBuoni">, buoni pasto</template>.
+            Conto solo i soldi che hai già, non le entrate in arrivo<template v-if="contoBuoni"> e i buoni pasto</template>.
+            <template v-if="disp.orizzonte.motivo === 'mese'"> Se hai uno stipendio, aggiungilo con "Ripeti ogni mese": il calcolo si fermerà al giorno prima.</template>
             <template v-if="fisse.length === 0"> Nessuna spesa fissa segnata: numero ottimistico.</template>
           </p>
           <button type="button" class="self-start text-[14px] underline underline-offset-4" @click="apri('fisse')">
@@ -110,7 +129,7 @@
       </section>
 
       <!-- il gesto del risparmio, quando arriva un'entrata -->
-      <GestoRisparmio v-if="contoCorrente && contoRisparmio" :household-id="household.id" :user-id="mioId"
+      <GestoRisparmio v-if="contoCorrente && contoRisparmio && !attesa" :household-id="household.id" :user-id="mioId"
         :conto-corrente-id="contoCorrente.id" :conto-risparmio-id="contoRisparmio.id" :imp="imp"
         :ancora-da-mettere="disp?.risparmioAncora ?? 0" @fatto="ricarica" />
 
@@ -230,7 +249,8 @@ const { leggiImpostazioni, targetMese, ultimoPareggio } = useRisparmio()
 const { genera } = useRicorrenti()
 const probabili = useRicorrenzeProbabili()
 const nSuggerite = ref(0)
-const { caricaConti, saldoConto, calcolaDisponibile } = useConti()
+const { caricaConti, saldoConto } = useConti()
+const { calcola: calcolaPuoiSpendere, segnaArrivata, nonArrivata } = usePuoiSpendere()
 
 const f0 = (n: number) => Math.round(n).toLocaleString('it-IT')
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -239,6 +259,9 @@ const eur2 = (n: number) => `${n < 0 ? '−' : ''}€${f2(Math.abs(n))}`
 const oggiStr = () => new Date().toLocaleDateString('sv-SE')
 const formatData = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+
+const formatGiorno = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
 
 const num = (t: string) => leggiImporto(t, true)
 
@@ -265,6 +288,34 @@ const fisse = computed(() => categorieSpesa.value.filter((c: any) => c.fissa))
 
 // "circa": arrotondato alle decine, per non dare un'esattezza che il calcolo non ha
 const dispArrotondato = computed(() => (disp.value ? Math.round(disp.value.disponibile / 10) * 10 : 0))
+
+// perché il conto si ferma proprio quel giorno
+const perche = computed(() => {
+  const o = disp.value?.orizzonte
+  if (!o) return ''
+  if (o.motivo === 'ritardo') return 'Aspetto un\'entrata che non è ancora arrivata: guardo una settimana avanti.'
+  if (o.motivo === 'mese') return 'Guardo un mese avanti.'
+  const r = o.entrata
+  return `Il ${formatData(r.prossima)} arriva ${r.descrizione || categorie.value.find((c: any) => c.id === r.categoria_id)?.name || 'la tua entrata'}.`
+})
+
+// entrata ricorrente da confermare, una alla volta
+const attesa = computed(() => disp.value?.daConfermare?.[0] ?? null)
+const errAttesa = ref('')
+async function confermaAttesa(si: boolean) {
+  if (!attesa.value) return
+  errAttesa.value = ''
+  salvando.value = true
+  try {
+    if (si) segnaArrivata(String(attesa.value.id))
+    else await nonArrivata(attesa.value.id)
+    await caricaTarget()
+    await ricarica()
+  } catch (e: any) {
+    errAttesa.value = e?.message || 'Non sono riuscita a salvare'
+  }
+  salvando.value = false
+}
 
 const dataAllineamento = computed<string>(() => contoCorrente.value?.ultimo || oggiStr())
 const giorniDaAllineamento = computed(() => {
@@ -322,7 +373,7 @@ async function caricaTarget() {
     const d = new Date()
     const inizio = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
     const { data } = await supabase.from('guadagni').select('importo, iva, conto_id')
-      .eq('household_id', household.value.id).eq('chi_guadagna', mioId.value).gte('data', inizio)
+      .eq('household_id', household.value.id).eq('chi_guadagna', mioId.value).gte('data', inizio).lte('data', oggiStr())
     for (const g of data || []) if (!g.conto_id) entrateMese += Number(g.importo) - (Number(g.iva) || 0)
   }
   risparmioTarget.value = targetMese(imp.value, entrateMese)
@@ -355,15 +406,14 @@ async function caricaContiPagina() {
 async function caricaDisp() {
   if (!contoCorrente.value) { disp.value = null; return }
   try {
-    disp.value = await calcolaDisponibile({
+    disp.value = await calcolaPuoiSpendere({
       householdId: household.value.id,
       userId: mioId.value,
-      saldoCorrente: contoCorrente.value.saldo,
-      contoCorrenteId: contoCorrente.value.id,
-      contoRisparmioId: contoRisparmio.value?.id ?? null,
-      fisse: fisse.value.map((c: any) => ({ id: c.id, name: c.name })),
-      risparmioTarget: risparmioTarget.value,
-      fondi: [...idsConRuolo(categorieSpesa.value, 'risparmio')]
+      saldo: contoCorrente.value.saldo,
+      risparmio: contoRisparmio.value,
+      categorie: categorie.value,
+      target: risparmioTarget.value,
+      imp: imp.value
     })
   } catch {
     disp.value = null
