@@ -8,13 +8,20 @@
       <p v-else-if="!household" class="card p-5 text-[14px] text-fg-muted">Nessuna casa trovata.</p>
 
       <template v-else>
-        <!-- mese -->
+        <!-- periodo -->
+        <div class="flex rounded-full bg-surface p-1" role="group" aria-label="Periodo">
+          <button v-for="p in PERIODI" :key="p.k" type="button" :aria-pressed="periodo === p.k"
+            class="h-11 flex-1 rounded-full text-[14px] font-medium"
+            :class="periodo === p.k ? 'bg-primary text-primary-fg' : 'text-fg'" @click="periodo = p.k">{{ p.nome }}</button>
+        </div>
+
+        <!-- quale -->
         <div class="flex items-center justify-between">
-          <button type="button" aria-label="Mese precedente" class="h-11 w-11 flex items-center justify-center" @click="prevMese">
+          <button type="button" aria-label="Periodo precedente" class="h-11 w-11 flex items-center justify-center" @click="sposta(-1)">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="font-label text-[13px] uppercase tracking-[0.06em]">{{ meseLabel }}</span>
-          <button type="button" aria-label="Mese successivo" class="h-11 w-11 flex items-center justify-center" @click="nextMese">
+          <span class="font-label text-[15px]">{{ periodoLabel }}</span>
+          <button type="button" aria-label="Periodo successivo" class="h-11 w-11 flex items-center justify-center" @click="sposta(1)">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
@@ -25,6 +32,10 @@
             class="scheda" @click="vista = v">{{ v === 'io' ? 'Io' : 'Noi' }}</button>
         </div>
 
+        <AndamentoPeriodo v-if="periodo !== 'mese'" :voci="vociPeriodo" :periodo="periodo" :da="inizioPeriodo(viewKey, periodo)"
+          :vista="vista" :con-quota="hasPartner" :mio-id="miaId" />
+
+        <template v-else>
         <!-- intervallo -->
         <div class="grid grid-cols-2 gap-2" role="group" aria-label="Intervallo">
           <button v-for="r in [6, 12]" :key="r" type="button" :aria-pressed="range === r"
@@ -150,6 +161,7 @@
             <BarChartRows :serie="serieCat" :righe="righeCat" />
           </section>
         </template>
+        </template>
       </template>
     </div>
   </div>
@@ -176,6 +188,12 @@ const MESI_BREVI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott',
 const loading = ref(true)
 const vista = ref<'io' | 'noi'>('io')
 const range = ref(6)
+const PERIODI = [{ k: 'mese', nome: 'Mese' }, { k: 'trimestre', nome: 'Trimestre' }, { k: 'anno', nome: 'Anno' }] as const
+const route = useRoute()
+const router = useRouter()
+const daQuery = (v: unknown): 'mese' | Periodo => (v === 'trimestre' || v === 'anno' ? v : 'mese')
+const periodo = ref<'mese' | Periodo>(daQuery(route.query.periodo))
+if (route.query.vista === 'noi') vista.value = 'noi'
 const miaId = ref('')
 const spese = ref<any[]>([])
 const guadagni = ref<any[]>([])
@@ -199,12 +217,25 @@ const nowKey = now.getFullYear() * 12 + now.getMonth()
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
 // ?mese=2026-12 da Movimenti
-const qMese = useRoute().query.mese
+const qMese = route.query.mese
 const mq = typeof qMese === 'string' ? /^(\d{4})-(\d{2})$/.exec(qMese) : null
 if (mq) { viewYear.value = Number(mq[1]); viewMonth.value = Number(mq[2]) - 1 }
 const meseLabel = computed(() => `${MESI[viewMonth.value] ?? ''} ${viewYear.value}`)
-function prevMese() { if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value-- } else viewMonth.value-- }
-function nextMese() { if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ } else viewMonth.value++ }
+const periodoLabel = computed(() => {
+  if (periodo.value === 'mese') return meseLabel.value
+  if (periodo.value === 'anno') return String(viewYear.value)
+  const da = inizioPeriodo(viewYear.value * 12 + viewMonth.value, 'trimestre')
+  return `${mesiCorti(da)} ${annoDi(da)}`
+})
+function sposta(verso: 1 | -1) {
+  const k = viewYear.value * 12 + viewMonth.value + verso * (periodo.value === 'mese' ? 1 : mesiDi(periodo.value))
+  viewYear.value = Math.floor(k / 12)
+  viewMonth.value = k % 12
+}
+// tornando dalla pagina di una categoria si ritrova lo stesso periodo
+watch([periodo, vista, viewYear, viewMonth], () => {
+  router.replace({ query: { mese: `${viewYear.value}-${pad(viewMonth.value + 1)}`, periodo: periodo.value, vista: vista.value } })
+})
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (k: number) => `${Math.floor(k / 12)}-${pad((k % 12) + 1)}-01`
@@ -291,6 +322,9 @@ const viewKey = computed(() => viewYear.value * 12 + viewMonth.value)
 
 const percDi = (userId: string, s: any): number =>
   members.value.length === 1 ? 100 : percentualeAllaData(percentuali.value, userId, s.categoria_id, s.data)
+
+// trimestre e anno: la mia parte, non quello che ho pagato (vedi utils/confronti.ts)
+const vociPeriodo = computed(() => vociDi(spese.value, vista.value, miaId.value, s => percDi(miaId.value, s)))
 
 const pagataDaMe = (s: any) => s.pagatore_tipo === 'membro' && s.chi_paga === miaId.value
 const eTasse = (s: any) => ruoloCategoria(s.categories) === 'tasse'

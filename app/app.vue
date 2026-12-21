@@ -7,5 +7,5 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const showNav = computed(() => !['login', 'onboarding'].includes(route.name as string))
+const showNav = computed(() => !['login', 'onboarding', 'il-tuo-anno'].includes(route.name as string))
 </script>
