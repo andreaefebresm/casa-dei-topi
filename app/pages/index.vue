@@ -154,6 +154,12 @@
       </section>
 
       <!-- movimenti che sembrano ricorrenti, da confermare in Ricorrenti -->
+      <!-- a gennaio: il riassunto dell'anno appena finito -->
+      <NuxtLink v-if="annoFinito" :to="`/il-tuo-anno?anno=${annoFinito}`" class="blocco-sage flex items-center justify-between gap-3">
+        <span class="titolo text-[32px]">Il tuo {{ annoFinito }}</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M9 6l6 6-6 6"/></svg>
+      </NuxtLink>
+
       <NuxtLink v-if="nSuggerite" to="/ricorrenti" class="card p-5 flex items-center gap-3">
         <span class="flex-1 text-[15px]">
           {{ nSuggerite === 1 ? 'Un movimento sembra ripetersi ogni mese' : `${nSuggerite} movimenti sembrano ripetersi ogni mese` }}:
@@ -288,6 +294,16 @@ const { leggiImpostazioni, targetMese, ultimoPareggio } = useRisparmio()
 const { genera } = useRicorrenti()
 const probabili = useRicorrenzeProbabili()
 const nSuggerite = ref(0)
+// a gennaio, solo se l'anno appena finito ha abbastanza spese da raccontare
+const annoFinito = ref(0)
+async function cercaAnnoFinito(hid: string) {
+  const oggi = new Date()
+  if (oggi.getMonth() !== 0) return
+  const anno = oggi.getFullYear() - 1
+  const { count } = await supabase.from('spese').select('id', { count: 'exact', head: true })
+    .eq('household_id', hid).gte('data', `${anno}-01-01`).lte('data', `${anno}-12-31`)
+  if ((count ?? 0) >= 20) annoFinito.value = anno
+}
 const { caricaConti, nonSuiBuoni, saldoConto } = useConti()
 const { calcola: calcolaPuoiSpendere, segnaArrivata, nonArrivata } = usePuoiSpendere()
 
@@ -524,6 +540,7 @@ onMounted(async () => {
   await Promise.all([caricaDisp(), caricaInArrivo()])
   pronto.value = true
   caricaSaldo()
+  cercaAnnoFinito(household.value.id)
   probabili.carica(household.value.id, mioId.value)
     .then(l => { nSuggerite.value = l.length })
     .catch(() => { nSuggerite.value = 0 })
