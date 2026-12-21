@@ -46,6 +46,7 @@ export function calcolaFondo(entrate: { importo: any; iva: any; data: string }[]
 
 export const useRisparmio = () => {
   const supabase = useSupabaseClient() as any
+  const { nonSuiBuoni } = useConti()
 
   async function leggiImpostazioni(householdId: string, userId: string): Promise<ImpostazioniRisparmio> {
     let { data, error } = await supabase.from('household_members')
@@ -70,8 +71,9 @@ export const useRisparmio = () => {
       const d = new Date(); d.setFullYear(d.getFullYear() - 1)
       const { data: g } = await supabase.from('guadagni').select('importo, iva, data, conto_id')
         .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', d.toLocaleDateString('sv-SE'))
+      const conta = await nonSuiBuoni(householdId, userId).catch(() => (r: any) => !r.conto_id)
       impostePct = attivaOggi(profilo)
-        ? aliquotaDaProfilo(profilo, (g || []).filter((r: any) => !r.conto_id && inPeriodo(profilo, r.data)))
+        ? aliquotaDaProfilo(profilo, (g || []).filter((r: any) => conta(r) && inPeriodo(profilo, r.data)))
         : 0
     }
     return { pct: n(data?.risparmio_pct), mensile: n(data?.risparmio_mensile), impostePct, profilo }
