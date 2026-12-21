@@ -74,11 +74,13 @@
         </section>
 
 
-        <!-- tasse -->
-        <section v-if="fiscale" class="card p-5 flex flex-col gap-3">
+      </template>
+
+        <!-- tasse: anche senza conto risparmio -->
+        <section v-if="fiscale && !errore" class="card p-5 flex flex-col gap-3">
           <div class="flex items-center justify-between">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Tasse {{ anno }}</div>
-            <NuxtLink to="/impostazioni#tasse" class="freccia">{{ imp.profilo ? 'Cambia' : 'Calcola' }}</NuxtLink>
+            <NuxtLink to="/partita-iva" class="freccia">{{ imp.profilo ? 'Cambia' : 'Calcola' }}</NuxtLink>
           </div>
           <template v-if="imp.profilo || imp.impostePct > 0">
             <div>
@@ -96,8 +98,8 @@
                 <span class="cifra text-[24px]">{{ eur0(Math.max(0, fondo.totale)) }}</span>
               </div>
               <p v-if="fondo.pagato > 0" class="text-[13px] text-fg-muted">Tolti {{ eur0(fondo.pagato) }} già pagati in Tasse.</p>
-              <p v-if="mancaTasse > 0.5" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />Sul conto risparmio mancano {{ eur0(mancaTasse) }}.</p>
-              <p v-else-if="fondo.totale > 0.5" class="text-[14px]">Coperte dal conto risparmio: il resto, {{ eur0(tuo) }}, è tuo.</p>
+              <p v-if="contoRis && mancaTasse > 0.5" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />Sul conto risparmio mancano {{ eur0(mancaTasse) }}.</p>
+              <p v-else-if="contoRis && fondo.totale > 0.5" class="text-[14px]">Coperte dal conto risparmio: il resto, {{ eur0(tuo) }}, è tuo.</p>
             </div>
             <p v-if="chiusa" class="text-[13px] text-fg-muted">
               Senza partita IVA dal {{ new Date(chiusa).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) }}: le nuove entrate non hanno tasse da mettere da parte.
@@ -111,6 +113,7 @@
           <p v-else class="text-[15px]">Dimmi il tuo regime e calcolo io quanto mettere da parte per le tasse.</p>
         </section>
 
+      <template v-if="contoCor && contoRis">
         <!-- obiettivi -->
         <div class="flex items-baseline justify-between px-1 pt-3">
           <h2 class="titolo text-[30px]">Obiettivi <span v-if="obiettivi.length" class="font-sans text-[18px] tracking-normal text-fg-muted">{{ obiettivi.length }}</span></h2>

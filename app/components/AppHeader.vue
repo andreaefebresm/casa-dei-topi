@@ -1,6 +1,6 @@
 <template>
   <header class="flex items-start gap-3 pb-4 pt-1">
-    <NuxtLink v-if="indietro" :to="indietro" aria-label="Indietro"
+    <NuxtLink v-if="indietro" :to="indietro" aria-label="Indietro" @click.capture="torna"
       class="h-11 w-11 rounded-full bg-surface flex items-center justify-center shrink-0">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
     </NuxtLink>
@@ -22,6 +22,15 @@ const props = withDefaults(defineProps<{ title: string; indietro?: string; avata
   indietro: '',
   avatar: true
 })
+
+// torna alla pagina da cui sei arrivata; "indietro" serve se l'app si è aperta qui
+const router = useRouter()
+function torna(e: MouseEvent) {
+  if (!window.history.state?.back) return
+  e.preventDefault()
+  e.stopPropagation()
+  router.back()
+}
 
 const supabase = useSupabaseClient() as any
 
