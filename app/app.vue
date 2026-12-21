@@ -1,4 +1,5 @@
 <template>
+  <NuxtPwaManifest />
   <NuxtRouteAnnouncer />
   <NuxtPage />
   <BottomNav v-if="showNav" />
