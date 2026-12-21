@@ -32,6 +32,8 @@ export function calcolaFondo(entrate: { importo: any; iva: any; data: string }[]
   const perAnno = new Map<string, number>()
   for (const g of entrate) {
     iva += Number(g.iva) || 0
+    // imposte solo sulle entrate di quando la partita IVA era aperta
+    if (imp.profilo && !inPeriodo(imp.profilo, g.data)) continue
     const a = g.data.slice(0, 4)
     perAnno.set(a, (perAnno.get(a) ?? 0) + nettoIva(g))
   }
@@ -68,7 +70,9 @@ export const useRisparmio = () => {
       const d = new Date(); d.setFullYear(d.getFullYear() - 1)
       const { data: g } = await supabase.from('guadagni').select('importo, iva, data, conto_id')
         .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', d.toLocaleDateString('sv-SE'))
-      impostePct = aliquotaDaProfilo(profilo, (g || []).filter((r: any) => !r.conto_id))
+      impostePct = attivaOggi(profilo)
+        ? aliquotaDaProfilo(profilo, (g || []).filter((r: any) => !r.conto_id && inPeriodo(profilo, r.data)))
+        : 0
     }
     return { pct: n(data?.risparmio_pct), mensile: n(data?.risparmio_mensile), impostePct, profilo }
   }

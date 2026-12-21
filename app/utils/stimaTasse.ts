@@ -13,6 +13,24 @@ export interface ProfiloFiscale {
   cassaPct: number     // contributi in % se "altra" cassa
   costiPct: number     // ordinario: spese di lavoro deducibili, in % dei ricavi
   manualePct: number   // manuale: imposte + contributi in % dell'imponibile
+  // periodi con la partita IVA aperta (date "YYYY-MM-DD", null = senza limite).
+  // Assente = sempre aperta (profili salvati prima dei periodi).
+  periodi?: { dal: string | null; al: string | null }[]
+}
+
+// la partita IVA era aperta in quella data?
+export const inPeriodo = (p: ProfiloFiscale, data: string) =>
+  !p.periodi || p.periodi.some(x => (!x.dal || x.dal <= data) && (!x.al || x.al >= data))
+
+export const attivaOggi = (p: ProfiloFiscale) => inPeriodo(p, new Date().toLocaleDateString('sv-SE'))
+
+// se adesso è chiusa: il primo giorno senza partita IVA (il giorno dopo la fine dell'ultimo periodo)
+export function chiusaIl(p: ProfiloFiscale): string | null {
+  const al = attivaOggi(p) || !p.periodi?.length ? null : p.periodi[p.periodi.length - 1]!.al
+  if (!al) return null
+  const d = new Date(`${al}T12:00:00`)
+  d.setDate(d.getDate() + 1)
+  return d.toLocaleDateString('sv-SE')
 }
 
 export const PROFILO_VUOTO: ProfiloFiscale = {
@@ -95,6 +113,9 @@ export function leggiProfilo(v: any): ProfiloFiscale | null {
     cassa: v.cassa === 'altra' ? 'altra' : 'gs',
     cassaPct: n(v.cassaPct, 0),
     costiPct: n(v.costiPct, 0),
-    manualePct: n(v.manualePct, 0)
+    manualePct: n(v.manualePct, 0),
+    ...(Array.isArray(v.periodi)
+      ? { periodi: v.periodi.filter((x: any) => x && typeof x === 'object').map((x: any) => ({ dal: x.dal ?? null, al: x.al ?? null })) }
+      : {})
   }
 }
