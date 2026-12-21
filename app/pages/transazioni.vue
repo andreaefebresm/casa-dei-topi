@@ -294,14 +294,14 @@ function nomeChi(v: any) {
   return members.value.find(m => m.user_id === v.chi)?.display_name || '—'
 }
 
-// spese private di un altro membro, non rivelate, con visibilità "nascosta": non si mostrano
-const vociVisibili = computed(() =>
-  voci.value.filter(v => {
-    if (v.kind !== 'spesa' || v.ambito !== 'privata') return true
-    if (household.value?.visibilita_spese_private !== 'nascosta') return true
-    return v.created_by === miaId.value || v.rivelata
-  })
-)
+// con "Nascoste" le spese private e le entrate dell'altra persona non si mostrano (regola in utils/privacy)
+const vociVisibili = computed(() => {
+  const nascoste = privateNascoste(household.value)
+  return voci.value.filter(v =>
+    v.kind === 'spesa' ? vedoSpesa(v, miaId.value, nascoste)
+      : v.kind === 'guadagno' ? vedoEntrata(v, miaId.value, nascoste)
+        : true)
+})
 
 const vociFiltrate = computed(() => {
   const q = cercaTesto.value.trim().toLowerCase()
