@@ -47,8 +47,11 @@
               <div class="flex justify-between">
                 <span class="text-fg-muted">Uscite pagate da te</span><span>−{{ eur(meseCorrente.usc) }}</span>
               </div>
+              <div v-if="meseCorrente.fondi > 0" class="flex justify-between">
+                <span class="text-fg-muted">Messo in fondi e polizze</span><span>{{ eur(meseCorrente.fondi) }}</span>
+              </div>
             </div>
-            <p class="mt-3 text-[13px] text-fg-muted">Uscite: anche quelle per {{ altroNome }}.</p>
+            <p class="mt-3 text-[13px] text-fg-muted">Uscite: anche quelle per {{ altroNome }}.<template v-if="meseCorrente.fondi > 0"> I versamenti nei fondi restano tuoi: non sono uscite.</template></p>
           </section>
 
           <!-- conti -->
@@ -175,6 +178,7 @@ const range = ref(6)
 const miaId = ref('')
 const spese = ref<any[]>([])
 const guadagni = ref<any[]>([])
+const catEntrate = ref<any[]>([])
 const percentuali = ref<any[]>([])
 const regolamenti = ref<any[]>([])
 const trasferimenti = ref<any[]>([])
@@ -229,15 +233,17 @@ onMounted(async () => {
   if (household.value) {
     const hid = household.value.id
 
-    let guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna', hid)
-    if (guad.errore) guad = await leggiTutto('guadagni', 'id, importo, data, chi_guadagna', hid) // colonna iva assente
+    let guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna, categoria_id', hid)
+    if (guad.errore) guad = await leggiTutto('guadagni', 'id, importo, data, chi_guadagna, categoria_id', hid) // colonna iva assente
     const [s, p, reg] = await Promise.all([
-      leggiTutto('spese', '*, categories(name, icon)', hid),
+      leggiTutto('spese', '*, categories(*)', hid),
       supabase.from('divisione_percentuali')
         .select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid),
       supabase.from('regolamenti').select('id, da_user, a_user, importo, data').eq('household_id', hid)
     ])
     spese.value = s.righe
+    const { data: cg } = await supabase.from('categories').select('*').eq('household_id', hid).eq('type', 'guadagno')
+    catEntrate.value = cg ?? []
     guadagni.value = guad.righe
     percentuali.value = p.data ?? []
     regolamenti.value = reg.data ?? []
@@ -279,21 +285,26 @@ const percDi = (userId: string, s: any): number =>
   members.value.length === 1 ? 100 : percentualeAllaData(percentuali.value, userId, s.categoria_id, s.data)
 
 const pagataDaMe = (s: any) => s.pagatore_tipo === 'membro' && s.chi_paga === miaId.value
-const eTasse = (s: any) => (s.categories?.name || '').trim().toLowerCase() === 'tasse'
+const eTasse = (s: any) => ruoloCategoria(s.categories) === 'tasse'
+// versamenti in fondi e polizze: risparmio, non spesa
+const eFondo = (s: any) => ruoloCategoria(s.categories) === 'risparmio'
+// entrate che contano per le tasse (non rimborsi e regali, se le categorie lo dicono)
+const idsLavoro = computed(() => new Set(entrateDaLavoro(guadagni.value, catEntrate.value).map((g: any) => g.id)))
 
 // ---------- totali per mese ----------
-type Mese = { ent: number; usc: number; cond: number; iva: number; imponibile: number; tasse: number }
+type Mese = { ent: number; usc: number; cond: number; iva: number; imponibile: number; tasse: number; fondi: number }
 const perMese = computed(() => {
   const m = new Map<number, Mese>()
   const get = (k: number): Mese => {
     let a = m.get(k)
-    if (!a) { a = { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0 }; m.set(k, a) }
+    if (!a) { a = { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0, fondi: 0 }; m.set(k, a) }
     return a
   }
   for (const s of spese.value) {
     const a = get(chiave(s.data))
     if (pagataDaMe(s)) {
-      a.usc += Number(s.importo)
+      if (eFondo(s)) a.fondi += Number(s.importo)
+      else a.usc += Number(s.importo)
       if (eTasse(s)) a.tasse += Number(s.importo)
     }
     if (s.ambito === 'condivisa') a.cond += Number(s.importo)
@@ -303,12 +314,12 @@ const perMese = computed(() => {
     const a = get(chiave(g.data))
     const iva = Number(g.iva) || 0
     a.iva += iva
-    a.imponibile += Number(g.importo) - iva
+    if (idsLavoro.value.has(g.id)) a.imponibile += Number(g.importo) - iva
     a.ent += Number(g.importo) - iva // entrate al netto dell'IVA
   }
   return m
 })
-const mese = (k: number): Mese => perMese.value.get(k) ?? { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0 }
+const mese = (k: number): Mese => perMese.value.get(k) ?? { ent: 0, usc: 0, cond: 0, iva: 0, imponibile: 0, tasse: 0, fondi: 0 }
 const meseCorrente = computed(() => mese(viewKey.value))
 const bilancio = computed(() => meseCorrente.value.ent - meseCorrente.value.usc)
 
@@ -457,6 +468,7 @@ const righeCat = computed<RigaCat[]>(() => {
   for (const s of spese.value) {
     if (chiave(s.data) !== viewKey.value) continue
     if (io && !pagataDaMe(s)) continue
+    if (eFondo(s)) continue
     if (!io && s.ambito !== 'condivisa') continue
     const id: string = s.categoria_id ?? 'nessuna'
     let r = map.get(id)

@@ -101,6 +101,7 @@
             class="rounded-full pl-1.5 pr-4 py-1.5 text-[14px] inline-flex items-center gap-2"
             @click="categoriaId = c.id"><span class="chip-ico"><IconaCategoria :nome="c.name" :emoji="c.icon" :entrata="tipo === 'guadagno'" :size="28" /></span>{{ c.name }}</button>
         </div>
+        <p v-if="catScelta?.descrizione" class="mt-3 text-[13px] text-fg-muted">{{ catScelta.name }}: {{ catScelta.descrizione }}</p>
       </section>
 
       <!-- descrizione -->
@@ -186,6 +187,7 @@ const colonnePagatore = computed(() => mostraComune.value ? members.value.length
 const categorieFiltrate = computed(() =>
   categorie.value.filter(c => c.type === tipo.value && !c.is_hidden)
 )
+const catScelta = computed<any>(() => categorie.value.find(c => c.id === categoriaId.value))
 
 // i buoni sono tuoi: l'opzione c'è solo se il pagatore sei tu
 const puoBuoni = computed(() =>

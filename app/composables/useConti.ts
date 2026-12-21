@@ -89,7 +89,9 @@ export const useConti = () => {
     contoRisparmioId: string | null
     fisse: { id: string; name: string }[]
     risparmioTarget: number
+    fondi?: string[] // categorie con ruolo risparmio: versamenti in fondi e polizze
   }) {
+    const fondi = new Set(p.fondi ?? [])
     const oggi = new Date()
     const oggiStr = oggi.toLocaleDateString('sv-SE')
     const cur = oggi.getFullYear() * 12 + oggi.getMonth()
@@ -135,7 +137,9 @@ export const useConti = () => {
         if (restante > 0) dettaglio.push({ id: f.id, name: f.name, restante, esatta })
       }
     }
-    const fisseRestanti = dettaglio.reduce((a, d) => a + d.restante, 0)
+    // i versamenti fissi nei fondi sono risparmio: non si contano due volte
+    const fisseRestanti = dettaglio.filter(d => !fondi.has(d.id)).reduce((a, d) => a + d.restante, 0)
+    const fondiRestanti = dettaglio.filter(d => fondi.has(d.id)).reduce((a, d) => a + d.restante, 0)
 
     // risparmio target meno quanto già spostato (al netto dei prelievi) questo mese
     let trasferito = 0
@@ -146,12 +150,24 @@ export const useConti = () => {
         .gte('data', inizioMese).order('id').range(x, y))
       for (const r of t) trasferito += (r.a_conto === p.contoRisparmioId ? 1 : -1) * Number(r.importo)
     }
-    const risparmioAncora = Math.max(0, p.risparmioTarget - trasferito)
+    // versato questo mese in fondi e polizze: conta come risparmio
+    let versatoFondi = 0
+    if (fondi.size) {
+      const v = await leggi((x, y) => supabase.from('spese').select('id, importo')
+        .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
+        .in('categoria_id', [...fondi]).gte('data', inizioMese).lt('data', inizioProssimo)
+        .order('id').range(x, y))
+      versatoFondi = v.reduce((a: number, r: any) => a + Number(r.importo), 0)
+    }
+    trasferito += versatoFondi
+    // da tenere da parte: il target che manca, ma almeno i versamenti fissi nei fondi ancora da fare
+    const risparmioAncora = Math.max(Math.max(0, p.risparmioTarget - trasferito), fondiRestanti)
 
     return {
       saldo: p.saldoCorrente,
       fisseRestanti,
-      dettaglio,
+      dettaglio: dettaglio.filter(d => !fondi.has(d.id)),
+      versatoFondi,
       risparmioTarget: p.risparmioTarget,
       trasferito,
       risparmioAncora,
