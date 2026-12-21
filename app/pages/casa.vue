@@ -166,8 +166,8 @@ function chiedi(r: Regola) {
 }
 const testoConferma = computed(() => {
   const r = regola.value
-  if (r.visibilita_spese_private === 'visibile') return `Tu e ${altroNome.value} vedrete le spese private dell'altra persona, anche quelle già registrate.`
-  if (r.visibilita_spese_private === 'nascosta') return `In Movimenti tu e ${altroNome.value} non vedrete più le spese private dell'altra persona, anche quelle già registrate.`
+  if (r.visibilita_spese_private === 'visibile') return `Tu e ${altroNome.value} vedrete le spese private e le entrate dell'altra persona, anche quelle già registrate.`
+  if (r.visibilita_spese_private === 'nascosta') return `Tu e ${altroNome.value} non vedrete più le spese private e le entrate dell'altra persona, anche quelle già registrate. Restano visibili le spese che uno paga per l'altro, perché contano nell'equilibrio.`
   if (r.has_conto_comune) return 'In Aggiungi potrete scegliere il conto comune per pagare le spese condivise.'
   return 'Il conto comune sparisce da Aggiungi e da Noi. Le spese già registrate restano.'
 })

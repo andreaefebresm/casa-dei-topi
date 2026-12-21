@@ -132,7 +132,8 @@ async function carica() {
   categorie.value = c || []
   const { data, error } = await supabase.from('ricorrenti').select('*').eq('household_id', hid).order('tipo').order('descrizione')
   if (error) { errore.value = error.message; return }
-  righe.value = data || []
+  const nascoste = privateNascoste(household.value)
+  righe.value = (data || []).filter((r: any) => vedoRicorrente(r, mioId.value, nascoste))
   for (const r of righe.value) bozza[r.id] = f2(Number(r.importo))
 }
 
