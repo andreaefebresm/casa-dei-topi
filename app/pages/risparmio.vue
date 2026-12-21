@@ -111,6 +111,15 @@
           <h2 class="titolo text-[30px]">Obiettivi <span v-if="obiettivi.length" class="font-sans text-[18px] tracking-normal text-fg-muted">{{ obiettivi.length }}</span></h2>
           <button v-if="obiettiviOk" type="button" class="freccia" @click="apri('nuovo')">Nuovo</button>
         </div>
+        <section v-if="obiettiviOk && suggEmergenze" class="blocco-lilac flex flex-col gap-3">
+          <div class="font-label text-[12px] uppercase tracking-[0.06em]">Suggerito</div>
+          <p class="text-[20px] leading-snug">Un fondo <b>Emergenze</b> da <b>{{ eur0(suggEmergenze.target) }}</b></p>
+          <p class="text-[13px] text-fg-muted">
+            {{ suggEmergenze.mesi }} mesi delle tue spese, che sono circa {{ eur0(suggEmergenze.alMese) }} al mese<template v-if="suggEmergenze.mesi === 6">: con la partita IVA le entrate non sono regolari, quindi meglio 6 mesi invece di 3</template>.
+            <template v-if="suggEmergenze.gia > 0"> Ne hai già {{ eur0(suggEmergenze.gia) }} liberi nel risparmio.</template>
+          </p>
+          <button type="button" class="btn bg-on-acc text-white h-14" @click="apriSuggerito">Crea l'obiettivo</button>
+        </section>
         <p v-if="!obiettiviOk" class="px-1 text-[14px] text-fg-muted">Gli obiettivi arrivano dopo l'aggiornamento del database.</p>
         <p v-else-if="obiettivi.length === 0" class="px-1 text-[14px] text-fg-muted">Nessun obiettivo. Per esempio: Emergenze, Vacanza.</p>
         <div v-else class="-mx-3 px-3 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
@@ -160,6 +169,7 @@
           <div>
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Il tuo obiettivo</div>
             <div class="text-[16px] mt-1.5">{{ testoObiettivo }}</div>
+            <div v-if="suggPct && suggPct.pct !== imp.pct" class="text-[13px] text-fg-muted mt-1">Suggerito: {{ suggPct.pct }}% di ogni entrata</div>
           </div>
           <button type="button" class="freccia shrink-0" @click="apri('obiettivo')">Cambia</button>
         </section>
@@ -216,6 +226,15 @@
       <label for="ri-ob" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">{{ fInPct ? 'Percentuale' : 'Euro al mese' }}</label>
       <input id="ri-ob" v-model="fImporto" type="text" inputmode="decimal" :placeholder="fInPct ? 'es. 15' : 'es. 300'" class="field" />
       <p v-if="proiezione" class="mt-3 text-[14px] text-fg-muted">{{ proiezione }}</p>
+      <div v-if="suggPct" class="mt-4 rounded-[20px] bg-surface-muted p-4 text-[14px] flex flex-col gap-2">
+        <p v-if="suggPct.margine > 0">
+          Negli ultimi {{ suggPct.mesi === 1 ? 'mese' : `${suggPct.mesi} mesi` }}, tolte spese e tasse, ti sono rimasti in media
+          <b>{{ eur0(suggPct.margine) }}</b> al mese, il {{ suggPct.quota }}% di quello che ti è entrato.
+          Ti suggerisco il <b>{{ suggPct.pct }}%</b>: circa {{ eur0(suggPct.alMese) }} al mese, lasciando un margine per i mesi più cari.
+        </p>
+        <p v-else>Negli ultimi mesi le spese e le tasse hanno superato le entrate. Ti suggerisco di cominciare dal <b>{{ suggPct.pct }}%</b>.</p>
+        <button type="button" class="freccia self-start" @click="fInPct = true; fImporto = String(suggPct.pct)">Usa {{ suggPct.pct }}%</button>
+      </div>
       <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
       <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="salvaObiettivo">{{ salvando ? 'Salvo…' : 'Salva' }}</button>
     </BottomSheet>
@@ -256,6 +275,7 @@ definePageMeta({ middleware: 'auth' })
 const supabase = useSupabaseClient() as any
 const { household, members, loadHousehold } = useHousehold()
 const { caricaConti, saldoConto } = useConti()
+const { percentualeAllaData } = useSaldo()
 const { leggiImpostazioni, targetMese } = useRisparmio()
 import { stimaTasse } from '~/utils/stimaTasse'
 
@@ -279,6 +299,7 @@ const trasf = ref<any[]>([])
 const obiettiviRaw = ref<any[]>([])
 const quote = ref<any[]>([])
 const obiettiviOk = ref(true)
+const mieSpese = ref<number[]>([]) // le mie spese degli ultimi 3 mesi completi, per mese (dal più vecchio)
 
 const adesso = new Date()
 const anno = adesso.getFullYear()
@@ -340,6 +361,39 @@ const obiettivi = computed(() => obiettiviRaw.value.map((o: any) => {
   }
   return { id: o.id, nome: o.nome, target: t, coppia, mio, pct: t > 0 ? tot / t : 0, quando }
 }))
+// ---------- suggerimenti ----------
+// mesi completi con spese (al massimo 3)
+const mesiSpese = computed(() => mieSpese.value.filter(v => v > 0).length)
+const spesaMese = computed(() => mesiSpese.value ? mieSpese.value.reduce((a, v) => a + v, 0) / mesiSpese.value : 0)
+// fondo emergenze: 3 mesi di spese, 6 con la partita IVA; solo se non c'è già un obiettivo simile
+const suggEmergenze = computed(() => {
+  if (spesaMese.value < 50) return null
+  if (obiettiviRaw.value.some((o: any) => /emergen|imprevist|cuscinetto/i.test(o.nome))) return null
+  const mesi = fiscale.value ? 6 : 3
+  const target = Math.ceil((spesaMese.value * mesi) / 500) * 500
+  return { mesi, alMese: spesaMese.value, target, gia: Math.max(0, nonAssegnatiBase.value) }
+})
+// percentuale: tre quarti di quello che ti resta di solito, arrotondato a 5, tra 5% e 30%
+const suggPct = computed(() => {
+  const n = mesiSpese.value
+  if (!n) return null
+  let ent = 0
+  for (let k = cur - n; k < cur; k++) ent += entrate.value.filter(g => chiave(g.data) === k).reduce((a, g) => a + nettoEntrata(g), 0)
+  ent /= n
+  if (ent <= 0) return null
+  const dopoTasse = ent * (1 - imp.value.impostePct / 100)
+  const margine = dopoTasse - spesaMese.value
+  const quota = Math.round((margine / ent) * 100)
+  const pct = Math.min(30, Math.max(5, Math.floor((quota * 0.75) / 5) * 5))
+  return { mesi: n, margine, quota, pct, alMese: ent * pct / 100 }
+})
+function apriSuggerito() {
+  if (!suggEmergenze.value) return
+  apri('nuovo')
+  fNota.value = 'Emergenze'
+  fImporto.value = String(suggEmergenze.value.target)
+}
+const nonAssegnatiBase = computed(() => tuo.value - obiettivi.value.reduce((a, o) => a + o.mio, 0))
 const nonAssegnati = computed(() => tuo.value - obiettivi.value.reduce((a, o) => a + o.mio, 0))
 
 // ultimi 12 mesi
@@ -399,6 +453,7 @@ async function carica() {
     tassePagate.value = s.reduce((a: number, r: any) => a + Number(r.importo), 0)
   }
 
+  await caricaMieSpese(hid, cats.data || [])
   if (contoRis.value) {
     const id = contoRis.value.id
     trasf.value = await leggi((x, y) => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo, data')
@@ -415,6 +470,32 @@ async function carica() {
     : []
 }
 
+// quanto spendo io al mese: le mie spese private + la mia quota delle condivise (senza Tasse e Risparmi)
+async function caricaMieSpese(hid: string, cats: any[]) {
+  const fuori = new Set(cats.filter((c: any) => /^(tasse|risparmi)/i.test((c.name || '').trim())).map((c: any) => c.id))
+  const pad2 = (k: number) => `${Math.floor(k / 12)}-${pad(k % 12 + 1)}-01`
+  try {
+    const [righe, perc] = await Promise.all([
+      leggi((x, y) => supabase.from('spese').select('id, importo, data, ambito, spesa_per, chi_paga, pagatore_tipo, categoria_id')
+        .eq('household_id', hid).gte('data', pad2(cur - 3)).lt('data', pad2(cur)).order('id').range(x, y)),
+      supabase.from('divisione_percentuali').select('user_id, categoria_id, percentuale, decorrenza').eq('household_id', hid)
+    ])
+    const per = [0, 0, 0]
+    for (const r of righe) {
+      if (fuori.has(r.categoria_id)) continue
+      const i = chiave(r.data) - (cur - 3)
+      if (i < 0 || i > 2) continue
+      const v = Number(r.importo)
+      if (r.ambito === 'condivisa') {
+        const p = members.value.length < 2 ? 100 : percentualeAllaData(perc.data || [], mioId.value, r.categoria_id, r.data)
+        per[i]! += v * p / 100
+      } else if (r.spesa_per === mioId.value || ((!r.spesa_per || r.spesa_per === 'comune') && r.chi_paga === mioId.value)) {
+        per[i]! += v
+      }
+    }
+    mieSpese.value = per
+  } catch { mieSpese.value = [] }
+}
 async function ricarica() { await carica() }
 
 onMounted(async () => {
