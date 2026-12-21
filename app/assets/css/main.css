@@ -306,4 +306,16 @@ body {
   .field {
     @apply w-full rounded-2xl border border-transparent bg-surface-muted px-4 py-3.5 text-fg outline-none placeholder:text-fg-muted focus:border-fg;
   }
+  /* Safari su iPhone dà ai campi data una larghezza minima propria e li fa uscire dalla card */
+  input.field[type='date'],
+  input.field[type='time'] {
+    @apply block min-w-0 max-w-full;
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 3.25rem;
+  }
+  input.field[type='date']::-webkit-date-and-time-value,
+  input.field[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
