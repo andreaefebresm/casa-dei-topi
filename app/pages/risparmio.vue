@@ -82,7 +82,7 @@
           </div>
           <template v-if="imp.profilo || imp.impostePct > 0">
             <div>
-              <div class="text-[15px] text-fg-muted">Sui {{ eur0(entrateAnno) }} incassati quest'anno ti servono circa</div>
+              <div class="text-[15px] text-fg-muted">Sui {{ eur0(imp.profilo ? imponibileAnno : entrateAnno) }} incassati quest'anno<template v-if="chiusa"> con la partita IVA</template> ti servono circa</div>
               <div class="cifra text-[40px] mt-1">{{ eur0(stimaAnno.totale + ivaAnno) }}</div>
             </div>
             <div class="flex flex-col gap-1.5 text-[14px]">
@@ -99,7 +99,11 @@
               <p v-if="mancaTasse > 0.5" class="text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />Sul conto risparmio mancano {{ eur0(mancaTasse) }}.</p>
               <p v-else-if="fondo.totale > 0.5" class="text-[14px]">Coperte dal conto risparmio: il resto, {{ eur0(tuo) }}, è tuo.</p>
             </div>
-            <p class="text-[13px] text-fg-muted">
+            <p v-if="chiusa" class="text-[13px] text-fg-muted">
+              Senza partita IVA dal {{ new Date(chiusa).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) }}: le nuove entrate non hanno tasse da mettere da parte.
+              Restano quelle di prima, finché non le paghi. Stima, non consulenza fiscale.
+            </p>
+            <p v-else class="text-[13px] text-fg-muted">
               Circa il {{ Math.round(imp.impostePct) }}% di ogni incasso senza IVA<template v-if="imp.profilo && imp.profilo.regime !== 'manuale'">. Imposte e contributi del {{ anno }} si pagano a giugno e novembre {{ anno + 1 }}, insieme agli acconti</template>.
               Stima, non consulenza fiscale.
             </p>
@@ -286,7 +290,7 @@ const { household, members, loadHousehold } = useHousehold()
 const { caricaConti, saldoConto } = useConti()
 const { percentualeAllaData } = useSaldo()
 const { leggiImpostazioni, targetMese } = useRisparmio()
-import { stimaTasse } from '~/utils/stimaTasse'
+import { stimaTasse, attivaOggi, chiusaIl, inPeriodo } from '~/utils/stimaTasse'
 
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -346,11 +350,15 @@ const mediaMesi = computed<number | null>(() => {
 })
 
 // tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA)
-const fiscale = computed(() => !!imp.value.profilo || imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
-// per le tasse contano solo le entrate da lavoro (non rimborsi e regali, se le categorie lo dicono)
-const entrateLavoro = computed(() => entrateDaLavoro(entrate.value, catEntrate.value))
-const entrateAnnoLavoro = computed(() => entrateLavoro.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + nettoEntrata(g), 0))
-const fondo = computed(() => calcolaFondo(entrateLavoro.value, imp.value, tassePagate.value))
+const fiscale = computed(() => imp.value.profilo
+  ? attivaOggi(imp.value.profilo) || calcolaFondo(entrate.value, imp.value, tassePagate.value).totale > 0.5
+  : imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
+const chiusa = computed(() => imp.value.profilo ? chiusaIl(imp.value.profilo) : null)
+// entrate dell'anno su cui si pagano imposte (con la partita IVA aperta)
+const imponibileAnno = computed(() => entrate.value
+  .filter(g => g.data.startsWith(String(anno)) && (!imp.value.profilo || inPeriodo(imp.value.profilo, g.data)))
+  .reduce((a, g) => a + nettoEntrata(g), 0))
+const fondo = computed(() => calcolaFondo(entrate.value, imp.value, tassePagate.value))
 const tasse = computed(() => {
   if (!fiscale.value || !contoRis.value) return 0
   return Math.max(0, Math.min(fondo.value.totale, contoRis.value.saldo))
@@ -360,8 +368,8 @@ const mancaTasse = computed(() => Math.max(0, fondo.value.totale - (contoRis.val
 // stima sull'anno in corso: quello che dovrai sugli incassi fin qui
 const ivaAnno = computed(() => entrate.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + (Number(g.iva) || 0), 0))
 const stimaAnno = computed(() => imp.value.profilo
-  ? stimaTasse(entrateAnnoLavoro.value, imp.value.profilo)
-  : { contributi: 0, imposta: entrateAnnoLavoro.value * imp.value.impostePct / 100, totale: entrateAnnoLavoro.value * imp.value.impostePct / 100 })
+  ? stimaTasse(imponibileAnno.value, imp.value.profilo)
+  : { contributi: 0, imposta: entrateAnno.value * imp.value.impostePct / 100, totale: entrateAnno.value * imp.value.impostePct / 100 })
 const tuo = computed(() => (contoRis.value?.saldo ?? 0) - tasse.value)
 
 const obiettivi = computed(() => obiettiviRaw.value.map((o: any) => {

@@ -36,7 +36,13 @@
           <button v-if="!usaFiscale" type="button" class="text-[14px] underline underline-offset-4" @click="fiscaleAperto = true">Ho la partita IVA</button>
         </div>
 
+        <div v-if="usaFiscale && chiusa" class="flex flex-col gap-3">
+          <p class="text-[15px]">Non hai la partita IVA dal {{ dataLunga(chiusa) }}. Le entrate da quel giorno non hanno tasse da mettere da parte.</p>
+          <button type="button" :disabled="loadingTax" class="btn-secondary w-full" @click="cambiaStato(true)">Ho di nuovo la partita IVA</button>
+        </div>
+
         <template v-if="usaFiscale">
+          <template v-if="!chiusa">
           <div>
             <div class="text-fg-muted text-[13px] mb-2">Regime</div>
           <div class="grid gap-2" role="group" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
@@ -109,6 +115,7 @@
           <button type="button" :disabled="loadingTax" class="btn-primary w-full disabled:opacity-40" @click="salvaTasse">
             {{ loadingTax ? 'Salvataggio…' : 'Salva' }}
           </button>
+          </template>
 
           <div v-if="fondo" class="border-t border-border pt-4 flex flex-col gap-2 text-[14px]">
             <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-1">Fondo tasse</div>
@@ -121,6 +128,14 @@
             </div>
             <p class="text-fg-muted text-[13px]">Stima, non consulenza fiscale: non conosce detrazioni, crediti né acconti già versati. Nel regime ordinario l'IVA sugli acquisti non è tolta.</p>
           </div>
+
+          <template v-if="profiloSalvato && !chiusa">
+            <button v-if="!confermaChiudi" type="button" class="text-[14px] text-fg-muted underline underline-offset-4 self-start" @click="confermaChiudi = true">Non ho più la partita IVA</button>
+            <div v-else class="flex flex-col gap-2">
+              <p class="text-[14px]">Da oggi le nuove entrate non avranno tasse da mettere da parte. Le tasse sulle entrate di prima restano nel fondo finché non le paghi.</p>
+              <button type="button" :disabled="loadingTax" class="btn-secondary w-full" @click="cambiaStato(false)">Conferma: non ho più la partita IVA</button>
+            </div>
+          </template>
         </template>
       </section>
 
@@ -216,6 +231,7 @@
 
 <script setup lang="ts">
 import type { ProfiloFiscale } from '~/utils/stimaTasse'
+import { chiusaIl } from '~/utils/stimaTasse'
 import type { Fondo } from '~/composables/useRisparmio'
 definePageMeta({ middleware: 'auth' })
 
@@ -254,6 +270,9 @@ const taxError = ref('')
 const loadingTax = ref(false)
 const pctSalvata = ref(0)
 const profiloSalvato = ref(false)
+const confermaChiudi = ref(false)
+const chiusa = computed(() => (profiloSalvato.value ? chiusaIl(pf) : null))
+const dataLunga = (d: string) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
 const pf = reactive<ProfiloFiscale>({ ...PROFILO_VUOTO })
 const fCosti = ref('')
 const fCassa = ref('')
@@ -410,8 +429,26 @@ async function salvaTasse() {
   loadingTax.value = false
   if (err) { taxError.value = err; return }
   pctSalvata.value = manuale ?? 0
-  profiloSalvato.value = p.regime !== 'manuale'
+  profiloSalvato.value = true
   taxOk.value = true
+}
+
+// apre o chiude la partita IVA da oggi; i periodi passati restano per il fondo tasse
+async function cambiaStato(apri: boolean) {
+  taxError.value = ''
+  const p = profiloForm.value
+  if (!p) { taxError.value = 'Le percentuali vanno da 0 a 100'; return }
+  const oggi = new Date().toLocaleDateString('sv-SE')
+  const ieri = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toLocaleDateString('sv-SE') })()
+  const periodi = (p.periodi ?? [{ dal: null, al: null }]).map(x => ({ ...x }))
+  if (apri) periodi.push({ dal: oggi, al: null })
+  else periodi[periodi.length - 1]!.al = ieri
+  loadingTax.value = true
+  const err = await aggiornaMembro({ profilo_fiscale: { ...p, periodi } })
+  loadingTax.value = false
+  if (err) { taxError.value = err; return }
+  pf.periodi = periodi
+  confermaChiudi.value = false
 }
 
 onMounted(async () => {
