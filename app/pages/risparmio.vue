@@ -82,7 +82,7 @@
           </div>
           <template v-if="imp.profilo || imp.impostePct > 0">
             <div>
-              <div class="text-[15px] text-fg-muted">Sui {{ eur0(imp.profilo ? imponibileAnno : entrateAnno) }} incassati quest'anno<template v-if="chiusa"> con la partita IVA</template> ti servono circa</div>
+              <div class="text-[15px] text-fg-muted">Sui {{ eur0(imponibileAnno) }} incassati quest'anno<template v-if="chiusa"> con la partita IVA</template> ti servono circa</div>
               <div class="cifra text-[40px] mt-1">{{ eur0(stimaAnno.totale + ivaAnno) }}</div>
             </div>
             <div class="flex flex-col gap-1.5 text-[14px]">
@@ -352,16 +352,17 @@ const mediaMesi = computed<number | null>(() => {
   return s / n
 })
 
-// tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA)
+// tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA, solo entrate da lavoro)
+const entrateLavoro = computed(() => entrateDaLavoro(entrate.value, catEntrate.value))
 const fiscale = computed(() => imp.value.profilo?.regime === 'nessuna' ? false : imp.value.profilo
-  ? attivaOggi(imp.value.profilo) || calcolaFondo(entrate.value, imp.value, tassePagate.value).totale > 0.5
-  : imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
+  ? attivaOggi(imp.value.profilo) || calcolaFondo(entrateLavoro.value, imp.value, tassePagate.value).totale > 0.5
+  : imp.value.impostePct > 0 || entrateLavoro.value.some(g => Number(g.iva) > 0))
 const chiusa = computed(() => imp.value.profilo ? chiusaIl(imp.value.profilo) : null)
 // entrate dell'anno su cui si pagano imposte (con la partita IVA aperta)
-const imponibileAnno = computed(() => entrate.value
+const imponibileAnno = computed(() => entrateLavoro.value
   .filter(g => g.data.startsWith(String(anno)) && (!imp.value.profilo || inPeriodo(imp.value.profilo, g.data)))
   .reduce((a, g) => a + nettoEntrata(g), 0))
-const fondo = computed(() => calcolaFondo(entrate.value, imp.value, tassePagate.value))
+const fondo = computed(() => calcolaFondo(entrateLavoro.value, imp.value, tassePagate.value))
 const tasse = computed(() => {
   if (!fiscale.value || !contoRis.value) return 0
   return Math.max(0, Math.min(fondo.value.totale, contoRis.value.saldo))
@@ -369,10 +370,10 @@ const tasse = computed(() => {
 // quanto manca sul conto risparmio per coprire il fondo tasse
 const mancaTasse = computed(() => Math.max(0, fondo.value.totale - (contoRis.value?.saldo ?? 0)))
 // stima sull'anno in corso: quello che dovrai sugli incassi fin qui
-const ivaAnno = computed(() => entrate.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + (Number(g.iva) || 0), 0))
+const ivaAnno = computed(() => entrateLavoro.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + (Number(g.iva) || 0), 0))
 const stimaAnno = computed(() => imp.value.profilo
   ? stimaTasse(imponibileAnno.value, imp.value.profilo)
-  : { contributi: 0, imposta: entrateAnno.value * imp.value.impostePct / 100, totale: entrateAnno.value * imp.value.impostePct / 100 })
+  : { contributi: 0, imposta: imponibileAnno.value * imp.value.impostePct / 100, totale: imponibileAnno.value * imp.value.impostePct / 100 })
 const tuo = computed(() => (contoRis.value?.saldo ?? 0) - tasse.value)
 
 const obiettivi = computed(() => obiettiviRaw.value.map((o: any) => {

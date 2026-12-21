@@ -11,10 +11,6 @@ export interface Conto {
 
 export const useConti = () => {
   const supabase = useSupabaseClient() as any
-  const pad = (n: number) => String(n).padStart(2, '0')
-  // chiave mese assoluta ↔ "YYYY-MM-01" (niente fusi orari)
-  const chiaveMese = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1
-  const dataMese = (k: number) => `${Math.floor(k / 12)}-${pad((k % 12) + 1)}-01`
 
   // Supabase restituisce al massimo 1000 righe per richiesta
   async function leggi(costruisci: (da: number, a: number) => any): Promise<any[]> {
@@ -51,6 +47,8 @@ export const useConti = () => {
   // Una spesa o un'entrata senza conto_id appartiene al day by day; con conto_id appartiene a quel conto.
   async function saldoConto(c: Conto, userId: string, householdId: string): Promise<{ saldo: number; ultimo: string }> {
     let saldo = c.saldo_iniziale
+    // un'entrata con data futura non è ancora sul conto
+    const oggi = new Date().toLocaleDateString('sv-SE')
 
     const sulConto = (q: any) =>
       c.tipo === 'corrente' ? q.or(`conto_id.is.null,conto_id.eq.${c.id}`) : q.eq('conto_id', c.id)
@@ -58,7 +56,7 @@ export const useConti = () => {
     if (c.tipo === 'corrente' || c.tipo === 'buoni' || c.tipo === 'altro') {
       const [guadagni, spese, regolamenti] = await Promise.all([
         leggi((x, y) => sulConto(supabase.from('guadagni').select('id, importo')
-          .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo))
+          .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo).lte('data', oggi))
           .order('id').range(x, y)),
         leggi((x, y) => sulConto(supabase.from('spese').select('id, importo')
           .eq('household_id', householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', userId)
@@ -93,103 +91,5 @@ export const useConti = () => {
     return { saldo, ultimo }
   }
 
-  // Disponibile = saldo day by day + altri conti che contano − fisse ancora da pagare − risparmio ancora da trasferire
-  async function calcolaDisponibile(p: {
-    householdId: string
-    userId: string
-    saldoCorrente: number
-    altri: { id: string; nome: string; saldo: number }[] // altri conti che contano in "Puoi spendere"
-    contoRisparmioId: string | null
-    fisse: { id: string; name: string }[]
-    risparmioTarget: number
-    fondi?: string[] // categorie con ruolo risparmio: versamenti in fondi e polizze
-  }) {
-    const fondi = new Set(p.fondi ?? [])
-    const oggi = new Date()
-    const oggiStr = oggi.toLocaleDateString('sv-SE')
-    const cur = oggi.getFullYear() * 12 + oggi.getMonth()
-    const inizioMese = dataMese(cur)
-    const inizioProssimo = dataMese(cur + 1)
-
-    // mesi completi di storico disponibili (al massimo 3, il corrente escluso)
-    const { data: primo } = await supabase.from('spese').select('data')
-      .eq('household_id', p.householdId).order('data', { ascending: true }).limit(1)
-    const primoKey = primo?.[0] ? chiaveMese(primo[0].data) : cur
-    const mesi = Math.max(0, cur - Math.max(primoKey, cur - 3))
-
-    const dettaglio: { id: string; name: string; restante: number; esatta: boolean }[] = []
-
-    if (p.fisse.length) {
-      const ids = p.fisse.map(f => f.id)
-      const [storico, questoMese, ricorrenti] = await Promise.all([
-        mesi > 0
-          ? leggi((x, y) => supabase.from('spese').select('id, importo, categoria_id')
-              .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
-              .in('categoria_id', ids).gte('data', dataMese(cur - 3)).lt('data', inizioMese)
-              .order('id').range(x, y))
-          : Promise.resolve([] as any[]),
-        leggi((x, y) => supabase.from('spese').select('id, importo, categoria_id')
-          .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
-          .in('categoria_id', ids).gte('data', inizioMese).lt('data', inizioProssimo)
-          .order('id').range(x, y)),
-        supabase.from('ricorrenti').select('importo, categoria_id')
-          .eq('household_id', p.householdId).eq('tipo', 'spesa').eq('attiva', true)
-          .eq('chi_paga', p.userId).in('categoria_id', ids)
-          .gt('prossima', oggiStr).lt('prossima', inizioProssimo)
-          .then((r: any) => r.data || [])
-      ])
-
-      for (const f of p.fisse) {
-        const tot = storico.filter((s: any) => s.categoria_id === f.id).reduce((a: number, s: any) => a + Number(s.importo), 0)
-        const media = mesi > 0 ? tot / mesi : 0
-        const pagato = questoMese.filter((s: any) => s.categoria_id === f.id).reduce((a: number, s: any) => a + Number(s.importo), 0)
-        const inArrivo = ricorrenti.filter((r: any) => r.categoria_id === f.id).reduce((a: number, r: any) => a + Number(r.importo), 0)
-        // con ricorrenze note in arrivo si usa l'importo esatto, altrimenti la media meno il già pagato
-        const esatta = inArrivo > 0
-        const restante = esatta ? inArrivo : Math.max(0, media - pagato)
-        if (restante > 0) dettaglio.push({ id: f.id, name: f.name, restante, esatta })
-      }
-    }
-    // i versamenti fissi nei fondi sono risparmio: non si contano due volte
-    const fisseRestanti = dettaglio.filter(d => !fondi.has(d.id)).reduce((a, d) => a + d.restante, 0)
-    const fondiRestanti = dettaglio.filter(d => fondi.has(d.id)).reduce((a, d) => a + d.restante, 0)
-
-    // risparmio target meno quanto già spostato (al netto dei prelievi) questo mese
-    let trasferito = 0
-    if (p.contoRisparmioId && p.risparmioTarget > 0) {
-      const t = await leggi((x, y) => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo')
-        .or(`da_conto.eq.${p.contoRisparmioId},a_conto.eq.${p.contoRisparmioId}`)
-        .gte('data', inizioMese).order('id').range(x, y))
-      for (const r of t) trasferito += (r.a_conto === p.contoRisparmioId ? 1 : -1) * Number(r.importo)
-    }
-    // versato questo mese in fondi e polizze: conta come risparmio
-    let versatoFondi = 0
-    if (fondi.size) {
-      const v = await leggi((x, y) => supabase.from('spese').select('id, importo')
-        .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
-        .in('categoria_id', [...fondi]).gte('data', inizioMese).lt('data', inizioProssimo)
-        .order('id').range(x, y))
-      versatoFondi = v.reduce((a: number, r: any) => a + Number(r.importo), 0)
-    }
-    trasferito += versatoFondi
-    // da tenere da parte: il target che manca, ma almeno i versamenti fissi nei fondi ancora da fare
-    const risparmioAncora = Math.max(Math.max(0, p.risparmioTarget - trasferito), fondiRestanti)
-
-    const saldoAltri = p.altri.reduce((a, c) => a + c.saldo, 0)
-
-    return {
-      saldo: p.saldoCorrente,
-      altri: p.altri,
-      fisseRestanti,
-      dettaglio: dettaglio.filter(d => !fondi.has(d.id)),
-      versatoFondi,
-      risparmioTarget: p.risparmioTarget,
-      trasferito,
-      risparmioAncora,
-      mesiStorico: mesi,
-      disponibile: p.saldoCorrente + saldoAltri - fisseRestanti - risparmioAncora
-    }
-  }
-
-  return { caricaConti, nonSuiBuoni, saldoConto, calcolaDisponibile }
+  return { caricaConti, nonSuiBuoni, saldoConto }
 }

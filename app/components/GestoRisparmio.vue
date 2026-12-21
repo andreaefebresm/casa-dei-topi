@@ -58,12 +58,12 @@ async function carica() {
   let { data, error } = await supabase.from('guadagni')
     .select('id, importo, iva, data, descrizione, conto_id, categoria_id')
     .eq('household_id', props.householdId).eq('chi_guadagna', props.userId)
-    .gte('data', d.toLocaleDateString('sv-SE')).order('data', { ascending: false }).limit(10)
+    .gte('data', d.toLocaleDateString('sv-SE')).lte('data', new Date().toLocaleDateString('sv-SE')).order('data', { ascending: false }).limit(10)
   if (error) {
     ;({ data } = await supabase.from('guadagni')
       .select('id, importo, iva, data, descrizione')
       .eq('household_id', props.householdId).eq('chi_guadagna', props.userId)
-      .gte('data', d.toLocaleDateString('sv-SE')).order('data', { ascending: false }).limit(10))
+      .gte('data', d.toLocaleDateString('sv-SE')).lte('data', new Date().toLocaleDateString('sv-SE')).order('data', { ascending: false }).limit(10))
   }
   const gia = new Set(visti())
   const e = (data || []).find((r: any) => !r.conto_id && !gia.has(String(r.id)))
