@@ -51,13 +51,14 @@
         <div>
           <div class="text-fg-muted text-[13px] mb-2">Icona</div>
           <div class="grid grid-cols-6 gap-2">
-            <button v-for="p in PITTOGRAMMI" :key="p.chiave" type="button" :aria-label="p.nome"
+            <button v-for="p in iconeVisibili" :key="p.chiave" type="button" :aria-label="p.nome"
               :aria-pressed="iconaScelta === p.chiave"
               class="rounded-[14px] p-1 flex items-center justify-center"
               :class="iconaScelta === p.chiave ? 'ring-2 ring-fg' : ''" @click="f.icona = `p:${p.chiave}`; iconaToccata = true">
               <IconaCategoria :emoji="`p:${p.chiave}`" :size="40" />
             </button>
           </div>
+          <button v-if="!tutteIcone" type="button" class="btn-secondary h-12 w-full mt-3" @click="tutteIcone = true">Tutte le icone ({{ PITTOGRAMMI.length }})</button>
         </div>
 
         <label v-if="tipo === 'spesa'" class="flex items-center justify-between gap-3 cursor-pointer">
@@ -160,6 +161,19 @@ watch(() => f.nome, n => {
 })
 
 const iconaScelta = computed(() => chiavePittogramma(f.nome, f.icona, tipo.value === 'guadagno'))
+// all'inizio solo le più comuni, più l'ultima presa dal resto della lista
+const tutteIcone = ref(false)
+const comuni = PITTOGRAMMI.slice(0, PITTOGRAMMI_COMUNI)
+const nonComune = ref<(typeof PITTOGRAMMI)[number] | null>(null)
+const iconeVisibili = computed(() => {
+  if (tutteIcone.value) return PITTOGRAMMI
+  return nonComune.value ? [nonComune.value, ...comuni.slice(0, -1)] : comuni
+})
+function tieniVisibile() {
+  if (comuni.some(p => p.chiave === iconaScelta.value)) return
+  nonComune.value = PITTOGRAMMI.find(p => p.chiave === iconaScelta.value) ?? null
+}
+watch(iconaScelta, tieniVisibile)
 const altre = computed(() => lista.value.filter(c => c.id !== sel.value?.id))
 const nomeDi = (id: string) => categorie.value.find(c => c.id === id)?.name || ''
 
@@ -176,6 +190,7 @@ function apri(c: any) {
   destinazione.value = ''
   confermaElimina.value = false
   iconaToccata.value = false
+  tutteIcone.value = false
   f.nome = c?.name ?? ''
   f.descrizione = c?.descrizione ?? ''
   // se l'icona è ancora indovinata dal nome, la scelta parte da quella
@@ -183,6 +198,8 @@ function apri(c: any) {
   f.fissa = !!c?.fissa
   f.nascosta = !!c?.is_hidden
   f.ruolo = c?.ruolo ?? null
+  nonComune.value = null
+  tieniVisibile()
   aperta.value = true
 }
 function chiudi() { aperta.value = false }
