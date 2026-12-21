@@ -16,6 +16,9 @@ export interface Voce {
   icona: string
   descrizione: string
   gruppo: Gruppo
+  necessaria: boolean
+  condivisa: boolean
+  mia: number // quanto di questa spesa tocca a me: in Io è l'importo, in Noi solo la mia quota
 }
 
 const chiaveMese = (d: string) => {
@@ -37,8 +40,10 @@ export function vociDi(spese: any[], vista: Vista, mioId: string, quota: (s: any
   const righe: Voce[] = []
   for (const s of spese) {
     let importo = Number(s.importo)
+    let mia = importo
     if (s.ambito === 'condivisa') {
-      if (vista === 'io') importo *= quota(s) / 100
+      mia = importo * quota(s) / 100
+      if (vista === 'io') importo = mia
     } else {
       if (vista === 'noi') continue
       const beneficiario = s.spesa_per && s.spesa_per !== 'comune' ? s.spesa_per : s.chi_paga
@@ -55,7 +60,10 @@ export function vociDi(spese: any[], vista: Vista, mioId: string, quota: (s: any
       nome: s.categories?.name ?? 'Senza categoria',
       icona: s.categories?.icon ?? '',
       descrizione: s.descrizione ?? '',
-      gruppo
+      gruppo,
+      necessaria: categoriaNecessaria(s.categories),
+      condivisa: s.ambito === 'condivisa',
+      mia
     })
   }
   return righe
@@ -109,52 +117,20 @@ export function perCategoria(voci: Voce[]): Map<string, Categoria> {
   return m
 }
 
-export interface Cambio { categoria: Categoria; diff: number; motivo: string }
-
 export const euro0 = (n: number) => `${n < 0 ? '−' : ''}€${Math.round(Math.abs(n)).toLocaleString('it-IT', { useGrouping: 'always' } as any)}`
-const nSpese = (n: number) => (n === 1 ? '1 spesa' : `${n} spese`)
+export interface Riga { id: string; nome: string; icona: string; ora: number; prima: number | null }
 
-// perché è cambiata: una spesa sola, più (o meno) volte, oppure un importo medio diverso
-export function motivoCambio(ora: Categoria | undefined, prima: Categoria | undefined): string {
-  const a = prima?.volte ?? 0
-  const b = ora?.volte ?? 0
-  if (!a) return `${nSpese(b)}, prima nessuna`
-  if (!b) return `nessuna spesa, erano ${a}`
-  const diff = ora!.totale - prima!.totale
-  if (diff > 0 && b > 1) {
-    const grande = ora!.voci.reduce((x, v) => (v.importo > x.importo ? v : x))
-    if (grande.importo >= diff * 0.8 && grande.importo >= ora!.totale * 0.4) {
-      return grande.descrizione ? `soprattutto ${grande.descrizione}` : `soprattutto una spesa da ${euro0(grande.importo)}`
-    }
-  }
-  const perVolte = (b - a) * prima!.media
-  const perImporto = b * (ora!.media - prima!.media)
-  // se i due valori medi arrotondati sono uguali, dirlo non spiega niente
-  if (Math.abs(perImporto) > Math.abs(perVolte) && Math.round(ora!.media) !== Math.round(prima!.media)) {
-    return `${euro0(ora!.media)} a volta, erano ${euro0(prima!.media)}`
-  }
-  return a === b ? `${nSpese(b)}, come prima` : `${nSpese(b)}, ${a === 1 ? 'era 1' : `erano ${a}`}`
-}
-
-// le categorie di tutti i giorni che si sono mosse di più, in euro.
-// Poche: su dati veri quasi tutte cambiano di oltre il 15% da un trimestre all'altro.
-export function cambiPrincipali(ora: Voce[], prima: Voce[], quante = 3, minimo = 10): Cambio[] {
-  const a = perCategoria(prima.filter(v => v.gruppo === 'giorno'))
-  const b = perCategoria(ora.filter(v => v.gruppo === 'giorno'))
-  return [...new Set([...a.keys(), ...b.keys()])]
+// ogni categoria con i suoi due numeri, dalla più grande. prima = null: non c'è un periodo con cui confrontare
+export function affianca(ora: Voce[], prima: Voce[] | null): Riga[] {
+  const b = perCategoria(ora)
+  const a = perCategoria(prima ?? [])
+  return [...new Set([...b.keys(), ...a.keys()])]
     .map((id) => {
-      const x = b.get(id)
-      const y = a.get(id)
-      const base = (x ?? y)!
-      return {
-        categoria: x ?? { ...base, totale: 0, volte: 0, media: 0, voci: [] },
-        diff: (x?.totale ?? 0) - (y?.totale ?? 0),
-        motivo: motivoCambio(x, y)
-      }
+      const c = (b.get(id) ?? a.get(id))!
+      return { id, nome: c.nome, icona: c.icona, ora: b.get(id)?.totale ?? 0, prima: prima ? a.get(id)?.totale ?? 0 : null }
     })
-    .filter(c => Math.abs(c.diff) >= minimo)
-    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff))
-    .slice(0, quante)
+    .filter(r => Math.abs(r.ora) >= 0.5 || Math.abs(r.prima ?? 0) >= 0.5)
+    .sort((x, y) => Math.max(y.ora, y.prima ?? 0) - Math.max(x.ora, x.prima ?? 0))
 }
 
 export interface Tendenza { categoria: Categoria; valori: number[]; diff: number; sempre: boolean }
@@ -189,7 +165,14 @@ export const MESI_LUNGHI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 
 export const mesiCorti = (da: number) => `${MESI_LUNGHI[da % 12]!.slice(0, 3)} – ${MESI_LUNGHI[(da + 2) % 12]!.slice(0, 3)}`
 export const annoDi = (da: number) => Math.floor(da / 12)
 
-// «€150 in meno di lug – set»: niente giudizi, spendere di più non è sempre un male
-export function fraseDiff(diff: number, rispettoA: string): string {
-  return Math.abs(diff) < 1 ? `Come ${rispettoA}` : `${euro0(Math.abs(diff))} in ${diff > 0 ? 'più' : 'meno'} di ${rispettoA}`
+export const differenza = (ora: number, prima: number): string =>
+  Math.abs(ora - prima) < 1 ? 'uguale' : `${euro0(Math.abs(ora - prima))} in ${ora > prima ? 'più' : 'meno'}`
+
+// nome del periodo, con la data di arrivo se è in corso: «lug – set, fino al 22 set»
+export function nomePeriodo(i: Intervallo): string {
+  const nome = i.mesi === 12 ? String(annoDi(i.da)) : mesiCorti(i.da)
+  if (!i.fino) return nome
+  const mese = i.da + i.fino.mese
+  const ultimo = new Date(annoDi(mese), (mese % 12) + 1, 0).getDate()
+  return `${nome}, fino al ${Math.min(i.fino.giorno, ultimo)} ${MESI_LUNGHI[mese % 12]!.slice(0, 3)}`
 }

@@ -32,3 +32,14 @@ export function entrateDaLavoro<T extends { categoria_id?: string | null }>(entr
   if (!lavoro.size) return entrate
   return entrate.filter(g => !g.categoria_id || lavoro.has(g.categoria_id))
 }
+
+// Necessaria: non si può evitare (casa, bollette, spesa, salute). A scelta: si può decidere di spendere meno.
+// Non è la stessa cosa di «fissa»: un abbonamento è fisso ma si può disdire, la spesa varia ma non si può saltare.
+// Finché nessuno sceglie in Categorie si propone in base al nome.
+const NECESSARIE = /(^|[^a-zà-ù])(casa|affitt|mutuo|condomin|bollett|utenz|luce|gas|acqua|internet|spesa|cibo|aliment|supermerc|salut|farmac|medic|dentist|trasport|benzin|assicuraz|bambin|figli|asilo|scuol|animal|veterin|tass)/
+export function categoriaNecessaria(c: any): boolean {
+  if (typeof c?.necessaria === 'boolean') return c.necessaria
+  const ruolo = ruoloCategoria(c)
+  if (ruolo === 'tasse' || ruolo === 'spese_lavoro') return true
+  return NECESSARIE.test(String(c?.name ?? '').toLowerCase())
+}

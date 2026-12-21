@@ -39,10 +39,11 @@ export const useAndamento = () => {
   }
 
   const hasPartner = computed(() => members.value.length > 1)
+  const altroNome = computed<string>(() => members.value.find((m: any) => m.user_id !== mioId.value)?.display_name || 'il partner')
   const voci = (vista: Vista): Voce[] => vociDi(spese.value, vista, mioId.value, s =>
     hasPartner.value ? percentualeAllaData(percentuali.value, mioId.value, s.categoria_id, s.data) : 100)
 
-  return { carica, caricamento, errore, mioId, spese, hasPartner, voci }
+  return { carica, caricamento, errore, mioId, spese, hasPartner, altroNome, voci }
 }
 
 // la categoria scelta in fondo a «Il tuo anno»: resta su questo telefono, l'altra persona non la vede
