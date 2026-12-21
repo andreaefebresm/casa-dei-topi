@@ -77,18 +77,15 @@
         </div>
       </section>
 
-      <!-- su quale conto: solo se hai i buoni pasto e il pagatore sei tu -->
-      <section v-if="puoBuoni" class="card p-5">
+      <!-- su quale conto: solo se ne hai più di uno e il pagatore sei tu -->
+      <section v-if="puoScegliereConto" class="card p-5">
         <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-3">
           {{ tipo === 'guadagno' ? 'Va su' : 'Pagata con' }}
         </div>
-        <div class="grid grid-cols-2 gap-2" role="group">
-          <button type="button" :aria-pressed="!usaBuoni"
-            :class="!usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full py-3 text-[14px] font-medium" @click="usaBuoni = false">Conto</button>
-          <button type="button" :aria-pressed="usaBuoni"
-            :class="usaBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full py-3 text-[14px] font-medium" @click="usaBuoni = true">Buoni pasto</button>
+        <div class="flex flex-wrap gap-2" role="group">
+          <button v-for="c in [{ id: '', nome: 'Day by day' }, ...contiExtra]" :key="c.id" type="button" :aria-pressed="contoId === c.id"
+            :class="contoId === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+            class="rounded-full py-3 px-4 flex-auto text-[14px] font-medium" @click="contoId = c.id">{{ c.nome }}</button>
         </div>
       </section>
 
@@ -116,8 +113,8 @@
         <input id="ag-data" v-model="data" type="date" class="field" />
       </section>
 
-      <!-- ripeti ogni mese (non con i buoni: le ricorrenze vanno sempre sul day by day) -->
-      <section v-if="!usaBuoni" class="card p-5">
+      <!-- ripeti ogni mese (solo sul day by day: le ricorrenze vanno sempre lì) -->
+      <section v-if="!contoId" class="card p-5">
         <label class="flex items-center justify-between gap-4 cursor-pointer">
           <span>
             <span class="block text-[15px]">Ripeti ogni mese</span>
@@ -164,14 +161,16 @@ const loading = ref(false)
 const error = ref('')
 
 const { dopo, genera } = useRicorrenti()
+const { caricaConti } = useConti()
 const ripeti = ref(false)
 const giornoRipetizione = computed(() => Number(data.value.slice(8, 10)) || 1)
 
 const categorie = ref<any[]>([])
 
-// conto buoni pasto (se l'hai creato dalla Home)
-const contoBuoni = ref<any>(null)
-const usaBuoni = ref(false)
+// buoni pasto e altri conti creati da Io; '' = day by day
+const contiExtra = ref<any[]>([])
+const contoId = ref('')
+const usaBuoni = computed(() => contiExtra.value.find(c => c.id === contoId.value)?.tipo === 'buoni')
 
 // tu per primo, poi gli altri
 const membriOrdinati = computed(() =>
@@ -189,9 +188,9 @@ const categorieFiltrate = computed(() =>
 )
 const catScelta = computed<any>(() => categorie.value.find(c => c.id === categoriaId.value))
 
-// i buoni sono tuoi: l'opzione c'è solo se il pagatore sei tu
-const puoBuoni = computed(() =>
-  !!contoBuoni.value && pagatoreTipo.value === 'membro' && chiPaga.value === miaId.value)
+// i conti sono tuoi: la scelta c'è solo se il pagatore sei tu
+const puoScegliereConto = computed(() =>
+  contiExtra.value.length > 0 && pagatoreTipo.value === 'membro' && chiPaga.value === miaId.value)
 
 onMounted(async () => {
   await loadHousehold()
@@ -210,13 +209,12 @@ onMounted(async () => {
   categorie.value = cats || []
   if (categorieFiltrate.value.length > 0) categoriaId.value = categorieFiltrate.value[0].id
 
-  // se la tabella o la colonna non ci sono ancora, il form funziona lo stesso senza l'opzione buoni
+  // se la tabella non c'è ancora, il form funziona lo stesso senza la scelta del conto
   try {
-    const { data: cb } = await (supabase as any).from('conti').select('id')
-      .eq('household_id', household.value?.id).eq('user_id', miaId.value).eq('tipo', 'buoni').maybeSingle()
-    contoBuoni.value = cb ?? null
+    const lista = await caricaConti(household.value?.id, miaId.value)
+    contiExtra.value = [...lista.filter(c => c.tipo === 'altro'), ...lista.filter(c => c.tipo === 'buoni')]
   } catch {
-    contoBuoni.value = null
+    contiExtra.value = []
   }
 })
 
@@ -231,7 +229,7 @@ watch(tipo, (nuovo) => {
   categoriaId.value = categorieFiltrate.value[0]?.id || ''
   iva.value = ''
   mostraIva.value = false
-  usaBuoni.value = false
+  contoId.value = ''
   if (nuovo === 'guadagno') tornaAPersona()
 })
 
@@ -240,9 +238,10 @@ watch(perChi, (nuovo) => {
   if (nuovo !== 'condivisa') tornaAPersona()
 })
 
-// se il pagatore non sei più tu, i buoni non valgono
-watch(puoBuoni, (v) => { if (!v) usaBuoni.value = false })
-watch(usaBuoni, (v) => { if (v) { ripeti.value = false; iva.value = ''; mostraIva.value = false } })
+// se il pagatore non sei più tu, i tuoi conti non valgono
+watch(puoScegliereConto, (v) => { if (!v) contoId.value = '' })
+watch(contoId, (v) => { if (v) ripeti.value = false })
+watch(usaBuoni, (v) => { if (v) { iva.value = ''; mostraIva.value = false } })
 
 // IVA contenuta in un importo lordo: importo × 22 / 122
 function calcolaIva22() {
@@ -279,9 +278,8 @@ async function submit() {
     ? members.value[0].user_id
     : condivisa ? 'comune' : perChi.value
 
-  // senza conto_id il movimento è del day by day; la colonna si scrive solo con i buoni
-  const suBuoni = usaBuoni.value && !!contoBuoni.value
-  const contoCampo = suBuoni ? { conto_id: contoBuoni.value.id } : {}
+  // senza conto_id il movimento è del day by day; la colonna si scrive solo per gli altri conti
+  const contoCampo = contoId.value ? { conto_id: contoId.value } : {}
 
   try {
     if (tipo.value === 'spesa') {
@@ -315,7 +313,7 @@ async function submit() {
       if (err) throw err
     }
 
-    if (ripeti.value && !suBuoni) {
+    if (ripeti.value && !contoId.value) {
       const giorno = giornoRipetizione.value
       const { error: errR } = await supabase.from('ricorrenti').insert({
         household_id: household.value.id,

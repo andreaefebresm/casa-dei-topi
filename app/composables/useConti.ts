@@ -1,10 +1,12 @@
 export interface Conto {
   id: string
   user_id: string | null
-  tipo: 'corrente' | 'risparmio' | 'comune' | 'buoni'
+  tipo: 'corrente' | 'risparmio' | 'comune' | 'buoni' | 'altro'
   nome: string
   saldo_iniziale: number
   data_saldo: string
+  nel_disponibile?: boolean // solo 'altro': conta in "Puoi spendere"
+  chiuso?: boolean          // tolto dall'elenco, i movimenti restano
 }
 
 export const useConti = () => {
@@ -27,11 +29,22 @@ export const useConti = () => {
     return righe
   }
 
-  async function caricaConti(householdId: string, userId: string): Promise<Conto[]> {
+  // i conti chiusi servono solo dove si mostrano i movimenti vecchi
+  async function caricaConti(householdId: string, userId: string, ancheChiusi = false): Promise<Conto[]> {
     const { data, error } = await supabase.from('conti').select('*')
       .eq('household_id', householdId).eq('user_id', userId)
     if (error) throw error
-    return (data || []).map((c: any) => ({ ...c, saldo_iniziale: Number(c.saldo_iniziale) }))
+    return (data || [])
+      .filter((c: any) => ancheChiusi || !c.chiuso)
+      .map((c: any) => ({ ...c, saldo_iniziale: Number(c.saldo_iniziale) }))
+      .sort((a: Conto, b: Conto) => a.nome.localeCompare(b.nome))
+  }
+
+  // i buoni pasto non sono soldi: le entrate sui buoni restano fuori da obiettivi e tasse,
+  // quelle su qualsiasi altro conto contano
+  async function nonSuiBuoni(householdId: string, userId: string): Promise<(r: any) => boolean> {
+    const buoni = new Set((await caricaConti(householdId, userId, true)).filter(c => c.tipo === 'buoni').map(c => c.id))
+    return r => !r.conto_id || !buoni.has(r.conto_id)
   }
 
   // saldo = saldo iniziale + movimenti DOPO la data del saldo (il saldo vale a fine giornata)
@@ -40,9 +53,9 @@ export const useConti = () => {
     let saldo = c.saldo_iniziale
 
     const sulConto = (q: any) =>
-      c.tipo === 'buoni' ? q.eq('conto_id', c.id) : q.or(`conto_id.is.null,conto_id.eq.${c.id}`)
+      c.tipo === 'corrente' ? q.or(`conto_id.is.null,conto_id.eq.${c.id}`) : q.eq('conto_id', c.id)
 
-    if (c.tipo === 'corrente' || c.tipo === 'buoni') {
+    if (c.tipo === 'corrente' || c.tipo === 'buoni' || c.tipo === 'altro') {
       const [guadagni, spese, regolamenti] = await Promise.all([
         leggi((x, y) => sulConto(supabase.from('guadagni').select('id, importo')
           .eq('household_id', householdId).eq('chi_guadagna', userId).gt('data', c.data_saldo))
@@ -80,12 +93,12 @@ export const useConti = () => {
     return { saldo, ultimo }
   }
 
-  // Disponibile = saldo day by day − fisse ancora da pagare − risparmio ancora da trasferire
+  // Disponibile = saldo day by day + altri conti che contano − fisse ancora da pagare − risparmio ancora da trasferire
   async function calcolaDisponibile(p: {
     householdId: string
     userId: string
     saldoCorrente: number
-    contoCorrenteId: string
+    altri: { id: string; nome: string; saldo: number }[] // altri conti che contano in "Puoi spendere"
     contoRisparmioId: string | null
     fisse: { id: string; name: string }[]
     risparmioTarget: number
@@ -145,8 +158,7 @@ export const useConti = () => {
     let trasferito = 0
     if (p.contoRisparmioId && p.risparmioTarget > 0) {
       const t = await leggi((x, y) => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo')
-        .in('da_conto', [p.contoCorrenteId, p.contoRisparmioId])
-        .in('a_conto', [p.contoCorrenteId, p.contoRisparmioId])
+        .or(`da_conto.eq.${p.contoRisparmioId},a_conto.eq.${p.contoRisparmioId}`)
         .gte('data', inizioMese).order('id').range(x, y))
       for (const r of t) trasferito += (r.a_conto === p.contoRisparmioId ? 1 : -1) * Number(r.importo)
     }
@@ -163,8 +175,11 @@ export const useConti = () => {
     // da tenere da parte: il target che manca, ma almeno i versamenti fissi nei fondi ancora da fare
     const risparmioAncora = Math.max(Math.max(0, p.risparmioTarget - trasferito), fondiRestanti)
 
+    const saldoAltri = p.altri.reduce((a, c) => a + c.saldo, 0)
+
     return {
       saldo: p.saldoCorrente,
+      altri: p.altri,
       fisseRestanti,
       dettaglio: dettaglio.filter(d => !fondi.has(d.id)),
       versatoFondi,
@@ -172,9 +187,9 @@ export const useConti = () => {
       trasferito,
       risparmioAncora,
       mesiStorico: mesi,
-      disponibile: p.saldoCorrente - fisseRestanti - risparmioAncora
+      disponibile: p.saldoCorrente + saldoAltri - fisseRestanti - risparmioAncora
     }
   }
 
-  return { caricaConti, saldoConto, calcolaDisponibile }
+  return { caricaConti, nonSuiBuoni, saldoConto, calcolaDisponibile }
 }

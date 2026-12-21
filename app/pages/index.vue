@@ -34,12 +34,13 @@
 
       <!-- card dei conti che scorrono di lato -->
       <div v-if="contoCorrente" class="-mx-3 px-3 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none]">
-        <section v-for="c in carte" :key="c.k" :class="c.classe"
+        <section v-for="c in carte" :key="c.id" :class="c.classe"
           class="snap-start shrink-0 w-[78%] min-h-[248px] flex flex-col !p-4">
           <div class="flex items-start justify-between">
             <span class="h-12 w-12 rounded-full bg-on-acc text-white flex items-center justify-center" aria-hidden="true">
               <svg v-if="c.k === 'corrente'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15.5 14.5h2"/></svg>
               <svg v-else-if="c.k === 'risparmio'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 2.5v3M9 13h6"/></svg>
+              <svg v-else-if="c.k === 'altro'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="7" rx="7.5" ry="3"/><path d="M4.5 7v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V7M4.5 12v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5"/></svg>
               <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/></svg>
             </span>
             <button type="button" class="h-12 w-12 rounded-full border border-on-acc/60 flex items-center justify-center"
@@ -47,7 +48,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </button>
           </div>
-          <h2 class="font-display text-[36px] leading-[0.95] tracking-[-0.03em] mt-auto pt-6">{{ c.nome }}</h2>
+          <h2 class="font-display text-[36px] leading-[0.95] tracking-[-0.03em] mt-auto pt-6 line-clamp-2 break-words">{{ c.nome }}</h2>
           <div class="mt-4 flex items-center gap-3">
             <span class="rounded-full bg-white/55 px-3.5 py-2 text-[16px] whitespace-nowrap">{{ eur2(c.saldo) }}</span>
             <div v-if="c.barra !== null" class="flex-1 min-w-0">
@@ -59,9 +60,9 @@
             <div v-else class="text-[12px] text-fg-muted">{{ c.nota }}</div>
           </div>
         </section>
-        <button v-if="!contoBuoni" type="button" @click="apri('buoni')"
+        <button type="button" @click="apri('nuovo')"
           class="snap-start shrink-0 w-[40%] rounded-[28px] border-2 border-dashed border-fg/25 flex flex-col items-center justify-center gap-2 text-[14px] text-fg-muted">
-          <span class="text-[28px] leading-none">+</span>Buoni pasto
+          <span class="text-[28px] leading-none">+</span>Aggiungi conto
         </button>
       </div>
 
@@ -81,6 +82,7 @@
         </div>
         <div v-if="mostraCalcolo" class="card p-5 mt-3 flex flex-col gap-2 text-[14px] text-left">
           <div class="flex justify-between"><span class="text-fg-muted">Saldo day by day</span><span>{{ eur2(disp.saldo) }}</span></div>
+          <div v-for="a in disp.altri" :key="a.id" class="flex justify-between gap-3"><span class="text-fg-muted truncate">{{ a.nome }}</span><span class="whitespace-nowrap">{{ a.saldo < 0 ? '' : '+' }}{{ eur2(a.saldo) }}</span></div>
           <div class="flex justify-between">
             <span class="text-fg-muted">Spese fisse ancora da pagare</span><span>−{{ eur2(disp.fisseRestanti) }}</span>
           </div>
@@ -100,7 +102,7 @@
             <span>{{ mioSaldo > 0 ? `${altroNome} è indietro di` : `Sei indietro con ${altroNome} di` }}</span><span>{{ eur2(Math.abs(mioSaldo)) }}</span>
           </div>
           <p class="text-[13px] text-fg-muted">
-            Esclusi: entrate non ancora arrivate<template v-if="contoBuoni">, buoni pasto</template>.
+            Esclusi: entrate non ancora arrivate{{ esclusi }}.
             <template v-if="fisse.length === 0"> Nessuna spesa fissa segnata: numero ottimistico.</template>
           </p>
           <button type="button" class="self-start text-[14px] underline underline-offset-4" @click="apri('fisse')">
@@ -172,27 +174,64 @@
       </button>
     </BottomSheet>
 
-    <!-- imposta saldo (day by day, risparmio o buoni pasto) -->
-    <BottomSheet :open="sheet === 'corrente' || sheet === 'risparmio' || sheet === 'buoni'"
-      :title="sheet === 'risparmio' ? 'Conto risparmio' : sheet === 'buoni' ? 'Buoni pasto' : 'Conto day by day'" @close="chiudi">
+    <!-- aggiungi un conto -->
+    <BottomSheet :open="sheet === 'nuovo'" title="Nuovo conto" @close="chiudi">
+      <div v-if="!contoBuoni" class="grid grid-cols-2 gap-2 mb-4" role="group" aria-label="Tipo di conto">
+        <button type="button" :aria-pressed="!fBuoni" :class="!fBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+          class="rounded-full py-3 text-[14px] font-medium" @click="fBuoni = false">Conto o contanti</button>
+        <button type="button" :aria-pressed="fBuoni" :class="fBuoni ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+          class="rounded-full py-3 text-[14px] font-medium" @click="fBuoni = true">Buoni pasto</button>
+      </div>
+      <template v-if="!fBuoni">
+        <label for="sh-nome" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Nome</label>
+        <input id="sh-nome" v-model="fNome" type="text" maxlength="30" placeholder="es. Contanti, seconda carta" class="field mb-4" />
+      </template>
       <label for="sh-saldo" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Saldo di oggi (€)</label>
       <input id="sh-saldo" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
+      <label v-if="!fBuoni" class="flex items-center justify-between gap-4 mt-5 cursor-pointer">
+        <span class="text-[15px]">Conta in "Puoi spendere"</span>
+        <input v-model="fConta" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
+      </label>
       <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
-      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4"
-        @click="salvaConto(sheet === 'risparmio' ? 'risparmio' : sheet === 'buoni' ? 'buoni' : 'corrente')">
-        {{ salvando ? 'Salvo…' : 'Salva' }}
+      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-5" @click="creaConto">
+        {{ salvando ? 'Salvo…' : 'Aggiungi' }}
       </button>
     </BottomSheet>
 
+    <!-- uno degli altri conti -->
+    <BottomSheet :open="sheet === 'conto'" :title="contoAperto?.nome || 'Conto'" @close="chiudi">
+      <div class="grid grid-cols-2 gap-2 mb-5">
+        <button type="button" class="btn-secondary" @click="apriSposta(contoAperto!.id)">Sposta soldi</button>
+        <button type="button" class="btn-secondary" @click="apriRiallinea(contoAperto!.id)">Correggi saldo</button>
+      </div>
+      <label for="sh-rinomina" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Nome</label>
+      <input id="sh-rinomina" v-model="fNome" type="text" maxlength="30" class="field" />
+      <label class="flex items-center justify-between gap-4 mt-5 cursor-pointer">
+        <span class="text-[15px]">Conta in "Puoi spendere"</span>
+        <input v-model="fConta" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
+      </label>
+      <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
+      <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-5" @click="modificaConto">
+        {{ salvando ? 'Salvo…' : 'Salva' }}
+      </button>
+      <button v-if="!confermaTogli" type="button" class="w-full text-[14px] text-fg-muted underline underline-offset-4 py-4" @click="confermaTogli = true">Elimina conto</button>
+      <template v-else>
+        <p class="mt-4 text-[13px] text-fg-muted">Il saldo sparisce da Io. I movimenti già registrati restano. Non si annulla.</p>
+        <button type="button" :disabled="salvando" class="btn-secondary w-full mt-3" @click="togliConto">Conferma: elimina</button>
+      </template>
+    </BottomSheet>
+
+    <SpostaSoldi :open="sheet === 'sposta'" :household-id="household?.id || ''" :conti="contiSposta" :da="spostaDa" :a="spostaA"
+      @close="chiudi" @fatto="spostato" />
+
     <!-- riallinea -->
     <BottomSheet :open="sheet === 'riallinea'" title="Correggi saldo" @close="chiudi">
-      <div v-if="contiRiallinea.length > 1" class="grid gap-2 mb-4" role="group" aria-label="Conto"
-        :style="{ gridTemplateColumns: `repeat(${contiRiallinea.length}, minmax(0, 1fr))` }">
-        <button v-for="o in contiRiallinea" :key="o.k" type="button" :aria-pressed="contoScelto === o.k"
-          :class="contoScelto === o.k ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-full py-3 text-[14px] font-medium" @click="apriRiallinea(o.k)">{{ o.l }}</button>
+      <div v-if="contiRiallinea.length > 1" class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Conto">
+        <button v-for="o in contiRiallinea" :key="o.id" type="button" :aria-pressed="contoScelto === o.id"
+          :class="contoScelto === o.id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
+          class="rounded-full py-3 px-4 flex-auto text-[14px] font-medium" @click="apriRiallinea(o.id)">{{ o.nome }}</button>
       </div>
-      <label for="sh-reale" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Saldo in banca oggi (€)</label>
+      <label for="sh-reale" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Saldo vero di oggi (€)</label>
       <input id="sh-reale" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
       <p v-if="differenza !== null" class="mt-3 text-[14px]">
         Saldo nell'app: {{ eur2(saldoScelto) }} ·
@@ -230,7 +269,7 @@ const { leggiImpostazioni, targetMese, ultimoPareggio } = useRisparmio()
 const { genera } = useRicorrenti()
 const probabili = useRicorrenzeProbabili()
 const nSuggerite = ref(0)
-const { caricaConti, saldoConto, calcolaDisponibile } = useConti()
+const { caricaConti, nonSuiBuoni, saldoConto, calcolaDisponibile } = useConti()
 
 const f0 = (n: number) => Math.round(n).toLocaleString('it-IT')
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -242,8 +281,6 @@ const formatData = (d: string) =>
 
 const num = (t: string) => leggiImporto(t, true)
 
-type TipoConto = 'corrente' | 'risparmio' | 'buoni'
-
 const pronto = ref(false)
 const mioId = ref('')
 const categorie = ref<any[]>([])
@@ -253,6 +290,7 @@ const contiErrore = ref('')
 const contoCorrente = ref<any>(null)
 const contoRisparmio = ref<any>(null)
 const contoBuoni = ref<any>(null)
+const contiAltri = ref<any[]>([])
 const disp = ref<any>(null)
 const mostraCalcolo = ref(false)
 const saldoTotali = ref<Record<string, number> | null>(null)
@@ -281,20 +319,31 @@ const mioNome = computed(() =>
 const carte = computed(() => {
   const l: any[] = []
   if (contoCorrente.value) l.push({
-    k: 'corrente', nome: 'Day by day', classe: 'blocco-lime', saldo: contoCorrente.value.saldo, barra: null,
+    k: 'corrente', id: contoCorrente.value.id, nome: 'Day by day', classe: 'blocco-lime', saldo: contoCorrente.value.saldo, barra: null,
     nota: giorniDaAllineamento.value > 14 ? `Corretto ${giorniDaAllineamento.value} giorni fa` : `Corretto ${etichettaAllineamento.value}`,
-    azioneNome: 'Correggi saldo', azione: () => apriRiallinea('corrente')
+    azioneNome: 'Correggi saldo', azione: () => apriRiallinea(contoCorrente.value.id)
   })
   if (contoRisparmio.value) l.push({
-    k: 'risparmio', nome: 'Risparmio', classe: 'blocco-sage', saldo: contoRisparmio.value.saldo, barra: null, nota: '',
+    k: 'risparmio', id: contoRisparmio.value.id, nome: 'Risparmio', classe: 'blocco-sage', saldo: contoRisparmio.value.saldo, barra: null, nota: '',
     azioneNome: 'Apri Risparmio', azione: () => navigateTo('/risparmio')
   })
+  for (const c of contiAltri.value) l.push({
+    k: 'altro', id: c.id, nome: c.nome, classe: 'blocco-lilac', saldo: c.saldo, barra: null,
+    nota: c.nel_disponibile ? '' : 'Fuori da "Puoi spendere"',
+    azioneNome: `Apri ${c.nome}`, azione: () => apriConto(c.id)
+  })
   if (contoBuoni.value) l.push({
-    k: 'buoni', nome: 'Buoni pasto', classe: 'blocco-sand', saldo: contoBuoni.value.saldo, barra: null, nota: '',
-    azioneNome: 'Correggi saldo', azione: () => apriRiallinea('buoni')
+    k: 'buoni', id: contoBuoni.value.id, nome: 'Buoni pasto', classe: 'blocco-sand', saldo: contoBuoni.value.saldo, barra: null, nota: '',
+    azioneNome: 'Correggi saldo', azione: () => apriRiallinea(contoBuoni.value.id)
   })
   return l
 })
+
+// cosa resta fuori da "Puoi spendere", oltre alle entrate future
+const esclusi = computed(() => [
+  ...(contoBuoni.value ? ['buoni pasto'] : []),
+  ...contiAltri.value.filter(c => !c.nel_disponibile).map(c => c.nome)
+].map(n => `, ${n}`).join(''))
 
 // ricorrenti dei prossimi 30 giorni (tue, o pagate dal conto comune)
 const inArrivo = ref<any[]>([])
@@ -323,7 +372,8 @@ async function caricaTarget() {
     const inizio = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
     const { data } = await supabase.from('guadagni').select('importo, iva, conto_id')
       .eq('household_id', household.value.id).eq('chi_guadagna', mioId.value).gte('data', inizio)
-    for (const g of data || []) if (!g.conto_id) entrateMese += Number(g.importo) - (Number(g.iva) || 0)
+    const conta = await nonSuiBuoni(household.value.id, mioId.value).catch(() => (r: any) => !r.conto_id)
+    for (const g of data || []) if (conta(g)) entrateMese += Number(g.importo) - (Number(g.iva) || 0)
   }
   risparmioTarget.value = targetMese(imp.value, entrateMese)
 }
@@ -336,19 +386,23 @@ async function caricaContiPagina() {
     const cor = lista.find(c => c.tipo === 'corrente')
     const ris = lista.find(c => c.tipo === 'risparmio')
     const buo = lista.find(c => c.tipo === 'buoni')
-    const [sc, sr, sb] = await Promise.all([
+    const altri = lista.filter(c => c.tipo === 'altro')
+    const [sc, sr, sb, sa] = await Promise.all([
       cor ? saldoConto(cor, mioId.value, hid) : Promise.resolve(null),
       ris ? saldoConto(ris, mioId.value, hid) : Promise.resolve(null),
-      buo ? saldoConto(buo, mioId.value, hid) : Promise.resolve(null)
+      buo ? saldoConto(buo, mioId.value, hid) : Promise.resolve(null),
+      Promise.all(altri.map(c => saldoConto(c, mioId.value, hid)))
     ])
     contoCorrente.value = cor && sc ? { ...cor, ...sc } : null
     contoRisparmio.value = ris && sr ? { ...ris, ...sr } : null
     contoBuoni.value = buo && sb ? { ...buo, ...sb } : null
+    contiAltri.value = altri.map((c, i) => ({ ...c, ...sa[i] }))
   } catch (e: any) {
     contiErrore.value = e?.message || 'errore sconosciuto'
     contoCorrente.value = null
     contoRisparmio.value = null
     contoBuoni.value = null
+    contiAltri.value = []
   }
 }
 
@@ -359,7 +413,7 @@ async function caricaDisp() {
       householdId: household.value.id,
       userId: mioId.value,
       saldoCorrente: contoCorrente.value.saldo,
-      contoCorrenteId: contoCorrente.value.id,
+      altri: contiAltri.value.filter(c => c.nel_disponibile).map(c => ({ id: c.id, nome: c.nome, saldo: c.saldo })),
       contoRisparmioId: contoRisparmio.value?.id ?? null,
       fisse: fisse.value.map((c: any) => ({ id: c.id, name: c.name })),
       risparmioTarget: risparmioTarget.value,
@@ -425,29 +479,34 @@ onMounted(async () => {
 })
 
 // ---------- finestre ----------
-type Sheet = null | 'iniziale' | 'corrente' | 'risparmio' | 'buoni' | 'riallinea' | 'fisse'
+type Sheet = null | 'iniziale' | 'nuovo' | 'conto' | 'sposta' | 'riallinea' | 'fisse'
 const sheet = ref<Sheet>(null)
 const salvando = ref(false)
 const errSheet = ref('')
 const fImporto = ref('')
 const fRisp = ref('')
-const fData = ref(oggiStr())
-const fNota = ref('')
-const contoScelto = ref<TipoConto>('corrente')
+const fNome = ref('')
+const fConta = ref(true)
+const fBuoni = ref(false)
+const contoScelto = ref('') // id del conto da correggere o modificare
+const confermaTogli = ref(false)
+const spostaDa = ref('')
+const spostaA = ref('')
 
 function apri(s: Exclude<Sheet, null>) {
   errSheet.value = ''
   fImporto.value = ''
   fRisp.value = ''
-  fNota.value = ''
-  fData.value = oggiStr()
-  contoScelto.value = 'corrente'
+  fNome.value = ''
+  fConta.value = true
+  fBuoni.value = false
+  confermaTogli.value = false
   sheet.value = s
 }
 // il campo parte dal saldo che l'app conosce: si corregge solo quello che non torna
-function apriRiallinea(k: TipoConto) {
+function apriRiallinea(id: string) {
   apri('riallinea')
-  contoScelto.value = k
+  contoScelto.value = id
   fImporto.value = saldoPerCampo(saldoScelto.value)
 }
 function chiudi() { sheet.value = null }
@@ -457,21 +516,75 @@ async function ricarica() {
   await caricaDisp()
 }
 
-const NOMI: Record<TipoConto, string> = { corrente: 'Day by day', risparmio: 'Risparmio', buoni: 'Buoni pasto' }
+// ---------- altri conti ----------
+const contoAperto = computed(() => contiAltri.value.find(c => c.id === contoScelto.value) ?? null)
+function apriConto(id: string) {
+  apri('conto')
+  contoScelto.value = id
+  fNome.value = contoAperto.value?.nome ?? ''
+  fConta.value = !!contoAperto.value?.nel_disponibile
+}
 
-async function salvaConto(tipo: TipoConto) {
+// tra i buoni pasto e gli altri conti non passano soldi
+const contiSposta = computed(() =>
+  [contoCorrente.value, contoRisparmio.value, ...contiAltri.value].filter(Boolean).map((c: any) => ({ id: c.id, nome: c.nome })))
+function apriSposta(verso: string) {
+  spostaDa.value = contoCorrente.value.id
+  spostaA.value = verso
+  apri('sposta')
+}
+async function spostato() {
+  chiudi()
+  await ricarica()
+}
+
+const nomeUsato = (nome: string, tranne = '') =>
+  contiRiallinea.value.some(c => c.id !== tranne && c.nome.toLowerCase() === nome.toLowerCase())
+
+async function creaConto() {
   errSheet.value = ''
+  const nome = fBuoni.value ? 'Buoni pasto' : fNome.value.trim()
+  if (!nome) { errSheet.value = 'Dai un nome al conto'; return }
+  if (nomeUsato(nome)) { errSheet.value = 'Hai già un conto con questo nome'; return }
   const v = num(fImporto.value)
   if (isNaN(v)) { errSheet.value = 'Importo non valido'; return }
+  // contano i movimenti DOPO la data del saldo: con la data di ieri entrano anche quelli di oggi,
+  // che su un conto appena creato sono per forza successivi
+  const ieri = new Date(); ieri.setDate(ieri.getDate() - 1)
   salvando.value = true
   const { error } = await supabase.from('conti').insert({
     household_id: household.value.id,
     user_id: mioId.value,
-    tipo,
-    nome: NOMI[tipo],
+    tipo: fBuoni.value ? 'buoni' : 'altro',
+    nome,
     saldo_iniziale: v,
-    data_saldo: oggiStr()
+    data_saldo: ieri.toLocaleDateString('sv-SE'),
+    ...(fBuoni.value ? {} : { nel_disponibile: fConta.value })
   })
+  salvando.value = false
+  if (error) { errSheet.value = error.message; return }
+  chiudi()
+  await ricarica()
+}
+
+async function modificaConto() {
+  errSheet.value = ''
+  const nome = fNome.value.trim()
+  if (!nome) { errSheet.value = 'Dai un nome al conto'; return }
+  if (nomeUsato(nome, contoScelto.value)) { errSheet.value = 'Hai già un conto con questo nome'; return }
+  salvando.value = true
+  const { data, error } = await supabase.from('conti').update({ nome, nel_disponibile: fConta.value })
+    .eq('id', contoScelto.value).select('id')
+  salvando.value = false
+  if (error || !data?.length) { errSheet.value = error?.message || 'Non sono riuscita a salvare'; return }
+  chiudi()
+  await ricarica()
+}
+
+async function togliConto() {
+  errSheet.value = ''
+  salvando.value = true
+  const { error } = await supabase.rpc('togli_conto', { p_id: contoScelto.value })
   salvando.value = false
   if (error) { errSheet.value = error.message; return }
   chiudi()
@@ -500,16 +613,9 @@ async function salvaIniziale() {
 }
 
 // i conti tra cui scegliere nel riallineamento
-const contiRiallinea = computed(() => {
-  const l: { k: TipoConto; l: string }[] = [{ k: 'corrente', l: 'Day by day' }]
-  if (contoRisparmio.value) l.push({ k: 'risparmio', l: 'Risparmio' })
-  if (contoBuoni.value) l.push({ k: 'buoni', l: 'Buoni' })
-  return l
-})
-const contoDaRiallineare = computed(() =>
-  contoScelto.value === 'corrente' ? contoCorrente.value
-    : contoScelto.value === 'risparmio' ? contoRisparmio.value
-      : contoBuoni.value)
+const contiRiallinea = computed<any[]>(() =>
+  [contoCorrente.value, contoRisparmio.value, ...contiAltri.value, contoBuoni.value].filter(Boolean))
+const contoDaRiallineare = computed(() => contiRiallinea.value.find(c => c.id === contoScelto.value) ?? null)
 const saldoScelto = computed(() => contoDaRiallineare.value?.saldo ?? 0)
 const differenza = computed<number | null>(() => {
   const v = num(fImporto.value)

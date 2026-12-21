@@ -65,6 +65,7 @@
               <div class="mt-4 flex flex-col gap-2 text-[14px]">
                 <div class="flex justify-between"><span class="text-fg-muted">Day by day</span><span>{{ eurSegno(deltaConti.cor) }}</span></div>
                 <div v-if="contoRis" class="flex justify-between"><span class="text-fg-muted">Risparmio</span><span>{{ eurSegno(deltaConti.ris) }}</span></div>
+                <div v-for="a in deltaConti.altri" :key="a.id" class="flex justify-between gap-3"><span class="text-fg-muted truncate">{{ a.nome }}</span><span class="whitespace-nowrap">{{ eurSegno(a.v) }}</span></div>
               </div>
 
               <div v-if="moduloFiscale" class="mt-4 pt-4 border-t border-border flex flex-col gap-2 text-[14px]">
@@ -185,6 +186,8 @@ const trasferimenti = ref<any[]>([])
 const rettifiche = ref<any[]>([])
 const contoCor = ref<any>(null)
 const contoRis = ref<any>(null)
+const contiAltri = ref<any[]>([])
+const idBuoni = ref('')
 const contiOk = ref(false)
 const pct = ref(0)
 
@@ -233,7 +236,8 @@ onMounted(async () => {
   if (household.value) {
     const hid = household.value.id
 
-    let guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna, categoria_id', hid)
+    let guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna, categoria_id, conto_id', hid)
+    if (guad.errore) guad = await leggiTutto('guadagni', 'id, importo, iva, data, chi_guadagna, categoria_id', hid) // colonna conto_id assente
     if (guad.errore) guad = await leggiTutto('guadagni', 'id, importo, data, chi_guadagna, categoria_id', hid) // colonna iva assente
     const [s, p, reg] = await Promise.all([
       leggiTutto('spese', '*, categories(*)', hid),
@@ -258,7 +262,9 @@ onMounted(async () => {
       const lista = await caricaConti(hid, miaId.value)
       contoCor.value = lista.find(c => c.tipo === 'corrente') ?? null
       contoRis.value = lista.find(c => c.tipo === 'risparmio') ?? null
-      const ids = [contoCor.value?.id, contoRis.value?.id].filter(Boolean) as string[]
+      contiAltri.value = lista.filter(c => c.tipo === 'altro')
+      idBuoni.value = lista.find(c => c.tipo === 'buoni')?.id ?? ''
+      const ids = [contoCor.value?.id, contoRis.value?.id, ...contiAltri.value.map(c => c.id)].filter(Boolean) as string[]
       if (ids.length) {
         const [t, r] = await Promise.all([
           supabase.from('trasferimenti').select('id, da_conto, a_conto, importo, data')
@@ -341,9 +347,11 @@ function deltaConto(c: any, key: number): number | null {
   if (c.data_saldo >= a) return null // il conto non esisteva ancora
   const dopo = (d: string) => d > c.data_saldo && d >= da && d < a
   let v = 0
+  // senza conto_id il movimento è del day by day
+  const suo = (r: any) => r.conto_id === c.id || (c.tipo === 'corrente' && !r.conto_id)
+  for (const g of guadagni.value) if (g.chi_guadagna === miaId.value && suo(g) && dopo(g.data)) v += Number(g.importo)
+  for (const s of spese.value) if (pagataDaMe(s) && suo(s) && dopo(s.data)) v -= Number(s.importo)
   if (c.tipo === 'corrente') {
-    for (const g of guadagni.value) if (g.chi_guadagna === miaId.value && dopo(g.data)) v += Number(g.importo)
-    for (const s of spese.value) if (pagataDaMe(s) && dopo(s.data)) v -= Number(s.importo)
     for (const r of regolamenti.value) {
       if (!dopo(r.data)) continue
       if (r.a_user === miaId.value) v += Number(r.importo)
@@ -367,10 +375,11 @@ const deltaConti = computed(() => {
   const cor = deltaConto(contoCor.value, viewKey.value)
   if (cor === null) return null
   const ris = contoRis.value ? (deltaConto(contoRis.value, viewKey.value) ?? 0) : 0
-  const totale = cor + ris
+  const altri = contiAltri.value.map(c => ({ id: c.id, nome: c.nome, v: deltaConto(c, viewKey.value) ?? 0 }))
+  const totale = cor + ris + altri.reduce((a, c) => a + c.v, 0)
   const fondo = moduloFiscale.value ? fondoMese.value : 0
   return {
-    cor, ris, totale, fondo,
+    cor, ris, altri, totale, fondo,
     tua: totale - fondo,
     parziale: contoCor.value.data_saldo >= iso(viewKey.value)
   }
@@ -397,6 +406,15 @@ const spiegazioni = computed(() => {
       else if (t.da_conto === contoRis.value.id) verso -= Number(t.importo)
     }
     if (Math.abs(verso) > 0.004) righe.push({ label: verso > 0 ? 'Messo da parte' : 'Prelevato dal risparmio', valore: eur(Math.abs(verso)) })
+  }
+
+  // i buoni pasto stanno nel bilancio ma non in questi conti
+  if (idBuoni.value) {
+    let buoni = 0
+    const mio = (r: any) => r.conto_id === idBuoni.value && r.data >= da && r.data < a
+    for (const g of guadagni.value) if (g.chi_guadagna === miaId.value && mio(g)) buoni += Number(g.importo)
+    for (const s of spese.value) if (pagataDaMe(s) && mio(s)) buoni -= Number(s.importo)
+    if (Math.abs(buoni) > 0.004) righe.push({ label: 'Buoni pasto, a parte', valore: eurSegno(buoni) })
   }
 
   let nonReg = 0
