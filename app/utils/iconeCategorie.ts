@@ -1,7 +1,6 @@
 // Famiglie di categorie: colore (tinta) e pittogramma (forma) delle icone.
-// La FORMA dice che cos'è la spesa; il QUADRATO scuro dietro dice "fuori casa".
-// Es.: cibo = cerchio, ristorante = cerchio + quadrato.
-// Le categorie nel database hanno solo nome ed emoji: la famiglia si ricava da lì.
+// Se l'icona è stata scelta a mano (campo icon = "p:<chiave>") vale quella;
+// altrimenti la famiglia si ricava dal nome o dalla vecchia emoji.
 
 export type Forma =
   | 'cerchio'      // cibo
@@ -26,12 +25,90 @@ export type Forma =
   | 'salvadanaio'  // risparmi, fondi
   | 'sigaretta'    // sigarette
   | 'foglia'       // giardino, piante
+  | 'caffe'        // caffè e colazioni
+  | 'calice'       // aperitivi e vino
+  | 'pizza'        // pizza e asporto
+  | 'gelato'       // gelati e dolci
+  | 'chiave'       // affitto e mutuo
+  | 'attrezzi'     // riparazioni
+  | 'letto'        // camera e hotel
+  | 'lavatrice'    // elettrodomestici e pulizie
+  | 'lampadina'    // luce
+  | 'fiamma'       // gas e riscaldamento
+  | 'telefono'     // telefono
+  | 'wifi'         // internet
+  | 'auto'         // auto e taxi
+  | 'bici'         // bici e monopattino
+  | 'benzina'      // carburante
+  | 'valigia'      // weekend e bagagli
+  | 'spiaggia'     // mare
+  | 'montagna'     // montagna e trekking
+  | 'medicina'     // farmacia
+  | 'dente'        // dentista
+  | 'occhiali'     // vista
+  | 'manubrio'     // palestra
+  | 'pallone'      // sport
+  | 'forbici'      // parrucchiere
+  | 'maglietta'    // vestiti
+  | 'computer'     // elettronica
+  | 'gioco'        // giochi
+  | 'musica'       // musica e concerti
+  | 'tv'           // streaming
+  | 'foto'         // foto e hobby
+  | 'palloncini'   // feste
+  | 'bimbo'        // bambini
+  | 'gatto'        // gatti
+  | 'ombrello'     // assicurazioni
+  | 'carta'        // banca e rate
+  | 'scontrino'    // multe e pagamenti vari
+  | 'grafico'      // investimenti
+  | 'stellina'     // desideri ed extra
 
 export type Tinta = 'lime' | 'sage' | 'lilac' | 'sand'
 
 export interface Icona { forma: Forma; tinta: Tinta; fuori: boolean }
 
 const FAMIGLIE: { forma: Forma; tinta: Tinta; parole: string[]; emoji: string[] }[] = [
+  // le più specifiche vengono prima; niente emoji, così le categorie già esistenti non cambiano icona
+  { forma: 'caffe', tinta: 'lime', parole: ['caff', 'colazion'], emoji: [] },
+  { forma: 'calice', tinta: 'lime', parole: ['aperitiv', 'vino', 'vini', 'enotec', 'cocktail'], emoji: [] },
+  { forma: 'pizza', tinta: 'lime', parole: ['pizz', 'delivery', 'asporto'], emoji: [] },
+  { forma: 'gelato', tinta: 'lime', parole: ['gelat', 'dolci', 'pasticc'], emoji: [] },
+  { forma: 'chiave', tinta: 'sand', parole: ['affitt', 'mutuo'], emoji: [] },
+  { forma: 'attrezzi', tinta: 'sand', parole: ['riparaz', 'manutenz', 'ferrament', 'idraulic', 'elettricist'], emoji: [] },
+  { forma: 'letto', tinta: 'sand', parole: ['hotel', 'albergh', 'alloggi', 'camera'], emoji: [] },
+  { forma: 'lavatrice', tinta: 'sand', parole: ['elettrodom', 'lavander', 'lavatric', 'pulizi'], emoji: [] },
+  { forma: 'lampadina', tinta: 'lilac', parole: ['luce', 'elettricit'], emoji: [] },
+  { forma: 'fiamma', tinta: 'lilac', parole: ['gas', 'riscald', 'metano'], emoji: [] },
+  { forma: 'telefono', tinta: 'lilac', parole: ['telefon', 'cellular', 'ricaric'], emoji: [] },
+  { forma: 'wifi', tinta: 'lilac', parole: ['internet', 'wifi', 'wi fi', 'fibra'], emoji: [] },
+  { forma: 'auto', tinta: 'sage', parole: ['auto ', 'macchina', 'taxi', 'bollo', 'meccanic'], emoji: [] },
+  { forma: 'bici', tinta: 'sage', parole: ['bici', 'monopattin'], emoji: [] },
+  { forma: 'benzina', tinta: 'sage', parole: ['benzin', 'carbur', 'diesel'], emoji: [] },
+  { forma: 'valigia', tinta: 'sage', parole: ['weekend', 'gite', 'gita'], emoji: [] },
+  { forma: 'spiaggia', tinta: 'sage', parole: ['mare', 'spiagg'], emoji: [] },
+  { forma: 'montagna', tinta: 'sage', parole: ['montagn', 'trekking', 'campegg', 'sci '], emoji: [] },
+  { forma: 'medicina', tinta: 'lilac', parole: ['farmac', 'medicin'], emoji: [] },
+  { forma: 'dente', tinta: 'lilac', parole: ['dentist', 'denti '], emoji: [] },
+  { forma: 'occhiali', tinta: 'lilac', parole: ['occhial', 'ottic', 'oculist'], emoji: [] },
+  { forma: 'manubrio', tinta: 'lilac', parole: ['palestr', 'fitness', 'piscin', 'yoga'], emoji: [] },
+  { forma: 'pallone', tinta: 'lime', parole: ['sport', 'calcio', 'calcett', 'padel', 'tennis'], emoji: [] },
+  { forma: 'forbici', tinta: 'lilac', parole: ['parrucch', 'barbier', 'capell'], emoji: [] },
+  { forma: 'maglietta', tinta: 'lilac', parole: ['vestit', 'abbigl'], emoji: [] },
+  { forma: 'computer', tinta: 'lilac', parole: ['elettronic', 'tecnolog', 'computer', 'software'], emoji: [] },
+  { forma: 'gioco', tinta: 'lime', parole: ['giochi', 'videogioc', 'gaming'], emoji: [] },
+  { forma: 'musica', tinta: 'lime', parole: ['music', 'concert'], emoji: [] },
+  { forma: 'tv', tinta: 'lime', parole: ['streaming', 'netflix', 'tv ', 'film'], emoji: [] },
+  { forma: 'foto', tinta: 'lime', parole: ['foto'], emoji: [] },
+  { forma: 'palloncini', tinta: 'lilac', parole: ['feste', 'festa', 'matrimon'], emoji: [] },
+  { forma: 'bimbo', tinta: 'sand', parole: ['bambin', 'bimb', 'figli', 'asilo', 'nido', 'neonat', 'pannolin'], emoji: [] },
+  { forma: 'gatto', tinta: 'sand', parole: ['gatt'], emoji: [] },
+  { forma: 'ombrello', tinta: 'sand', parole: ['assicuraz'], emoji: [] },
+  { forma: 'carta', tinta: 'sand', parole: ['banca', 'commission', 'prestit', 'rate ', 'carta '], emoji: [] },
+  { forma: 'scontrino', tinta: 'sand', parole: ['multe', 'multa', 'scontrin'], emoji: [] },
+  { forma: 'grafico', tinta: 'sage', parole: ['invest', 'azioni', 'etf '], emoji: [] },
+  { forma: 'stellina', tinta: 'lime', parole: ['desider', 'extra', 'sfizi'], emoji: [] },
+  // famiglie generali
   { forma: 'salvadanaio', tinta: 'sage', parole: ['risparm', 'fondo', 'fondi', 'salvadan', 'polizz', 'pensione'], emoji: ['🐷'] },
   { forma: 'regalo', tinta: 'lilac', parole: ['regal', 'compleann'], emoji: ['🎁'] },
   { forma: 'rinnovo', tinta: 'lime', parole: ['abbonam', 'streaming', 'netflix', 'spotify'], emoji: [] },
@@ -63,29 +140,77 @@ const ha = (n: string, p: string) => (' ' + n + ' ').includes(' ' + p)
 
 // pittogrammi che si possono scegliere per una categoria (il campo icon diventa "p:<chiave>")
 export const PITTOGRAMMI: { chiave: Forma; nome: string; tinta: Tinta }[] = [
+  // le più comuni: sono quelle che si vedono prima di aprire tutta la lista
   { chiave: 'cerchio', nome: 'Carrello', tinta: 'lime' },
   { chiave: 'posate', nome: 'Posate', tinta: 'lime' },
   { chiave: 'tetto', nome: 'Casa', tinta: 'sand' },
-  { chiave: 'divano', nome: 'Divano', tinta: 'sand' },
-  { chiave: 'foglia', nome: 'Foglia', tinta: 'sage' },
   { chiave: 'mezzaluna', nome: 'Fulmine', tinta: 'lilac' },
   { chiave: 'pillola', nome: 'Tram', tinta: 'sage' },
-  { chiave: 'arco', nome: 'Aereo', tinta: 'sage' },
   { chiave: 'croce', nome: 'Cuore', tinta: 'lilac' },
-  { chiave: 'gocce', nome: 'Goccia', tinta: 'lilac' },
-  { chiave: 'fiore', nome: 'Biglietto', tinta: 'lime' },
-  { chiave: 'rinnovo', nome: 'Rinnovo', tinta: 'lime' },
   { chiave: 'rombo', nome: 'Borsa', tinta: 'lilac' },
+  { chiave: 'fiore', nome: 'Biglietto', tinta: 'lime' },
+  { chiave: 'arco', nome: 'Aereo', tinta: 'sage' },
   { chiave: 'regalo', nome: 'Regalo', tinta: 'lilac' },
   { chiave: 'valigetta', nome: 'Valigetta', tinta: 'sand' },
+  { chiave: 'rinnovo', nome: 'Rinnovo', tinta: 'lime' },
+  { chiave: 'divano', nome: 'Divano', tinta: 'sand' },
   { chiave: 'libro', nome: 'Libro', tinta: 'sage' },
   { chiave: 'barre', nome: 'Monete', tinta: 'sand' },
   { chiave: 'salvadanaio', nome: 'Barattolo', tinta: 'sage' },
-  { chiave: 'sigaretta', nome: 'Sigaretta', tinta: 'sand' },
-  { chiave: 'impronta', nome: 'Impronta', tinta: 'sand' },
   { chiave: 'stella', nome: 'Euro', tinta: 'lime' },
-  { chiave: 'anello', nome: 'Puntini', tinta: 'sand' }
+  { chiave: 'anello', nome: 'Puntini', tinta: 'sand' },
+  // mangiare e bere
+  { chiave: 'caffe', nome: 'Tazzina', tinta: 'lime' },
+  { chiave: 'calice', nome: 'Calice', tinta: 'lime' },
+  { chiave: 'pizza', nome: 'Pizza', tinta: 'lime' },
+  { chiave: 'gelato', nome: 'Gelato', tinta: 'lime' },
+  // casa e utenze
+  { chiave: 'chiave', nome: 'Chiave', tinta: 'sand' },
+  { chiave: 'attrezzi', nome: 'Chiave inglese', tinta: 'sand' },
+  { chiave: 'letto', nome: 'Letto', tinta: 'sand' },
+  { chiave: 'lavatrice', nome: 'Lavatrice', tinta: 'sand' },
+  { chiave: 'foglia', nome: 'Foglia', tinta: 'sage' },
+  { chiave: 'lampadina', nome: 'Lampadina', tinta: 'lilac' },
+  { chiave: 'fiamma', nome: 'Fiamma', tinta: 'lilac' },
+  { chiave: 'telefono', nome: 'Telefono', tinta: 'lilac' },
+  { chiave: 'wifi', nome: 'Wi-Fi', tinta: 'lilac' },
+  // muoversi e viaggiare
+  { chiave: 'auto', nome: 'Auto', tinta: 'sage' },
+  { chiave: 'bici', nome: 'Bici', tinta: 'sage' },
+  { chiave: 'benzina', nome: 'Benzina', tinta: 'sage' },
+  { chiave: 'valigia', nome: 'Trolley', tinta: 'sage' },
+  { chiave: 'spiaggia', nome: 'Ombrellone', tinta: 'sage' },
+  { chiave: 'montagna', nome: 'Montagna', tinta: 'sage' },
+  // salute e persona
+  { chiave: 'medicina', nome: 'Medicina', tinta: 'lilac' },
+  { chiave: 'dente', nome: 'Dente', tinta: 'lilac' },
+  { chiave: 'occhiali', nome: 'Occhiali', tinta: 'lilac' },
+  { chiave: 'manubrio', nome: 'Manubrio', tinta: 'lilac' },
+  { chiave: 'gocce', nome: 'Goccia', tinta: 'lilac' },
+  { chiave: 'forbici', nome: 'Forbici', tinta: 'lilac' },
+  { chiave: 'maglietta', nome: 'Maglietta', tinta: 'lilac' },
+  // tempo libero
+  { chiave: 'pallone', nome: 'Pallone', tinta: 'lime' },
+  { chiave: 'gioco', nome: 'Videogiochi', tinta: 'lime' },
+  { chiave: 'musica', nome: 'Musica', tinta: 'lime' },
+  { chiave: 'tv', nome: 'TV', tinta: 'lime' },
+  { chiave: 'foto', nome: 'Fotocamera', tinta: 'lime' },
+  { chiave: 'computer', nome: 'Computer', tinta: 'lilac' },
+  { chiave: 'palloncini', nome: 'Palloncino', tinta: 'lilac' },
+  { chiave: 'sigaretta', nome: 'Sigaretta', tinta: 'sand' },
+  // famiglia e animali
+  { chiave: 'bimbo', nome: 'Bimbo', tinta: 'sand' },
+  { chiave: 'gatto', nome: 'Gatto', tinta: 'sand' },
+  { chiave: 'impronta', nome: 'Impronta', tinta: 'sand' },
+  // soldi e altro
+  { chiave: 'carta', nome: 'Carta', tinta: 'sand' },
+  { chiave: 'scontrino', nome: 'Scontrino', tinta: 'sand' },
+  { chiave: 'grafico', nome: 'Grafico', tinta: 'sage' },
+  { chiave: 'ombrello', nome: 'Ombrello', tinta: 'sand' },
+  { chiave: 'stellina', nome: 'Stella', tinta: 'lime' }
 ]
+// quante se ne vedono prima di «Tutte le icone»
+export const PITTOGRAMMI_COMUNI = 18
 
 export function iconaCategoria(nome?: string | null, emoji?: string | null, entrata = false): Icona {
   // icona scelta a mano

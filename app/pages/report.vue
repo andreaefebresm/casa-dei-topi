@@ -253,7 +253,9 @@ onMounted(async () => {
     regolamenti.value = reg.data ?? []
 
     // percentuale a mano, oppure calcolata dal profilo fiscale
-    pct.value = (await leggiImpostazioni(hid, miaId.value)).impostePct
+    const impR = await leggiImpostazioni(hid, miaId.value)
+    pct.value = impR.impostePct
+    senzaPiva.value = impR.profilo?.regime === 'nessuna'
 
     // conti (se le tabelle non ci sono, il Report funziona lo stesso senza quella scheda)
     try {
@@ -329,7 +331,8 @@ const mese = (k: number): Mese => perMese.value.get(k) ?? { ent: 0, usc: 0, cond
 const meseCorrente = computed(() => mese(viewKey.value))
 const bilancio = computed(() => meseCorrente.value.ent - meseCorrente.value.usc)
 
-const moduloFiscale = computed(() => pct.value > 0 || guadagni.value.some((g: any) => Number(g.iva) > 0))
+const senzaPiva = ref(false)
+const moduloFiscale = computed(() => !senzaPiva.value && (pct.value > 0 || guadagni.value.some((g: any) => Number(g.iva) > 0)))
 // variazione del fondo tasse nel mese: IVA + imposte accantonate − tasse pagate
 const fondoMese = computed(() => {
   const a = meseCorrente.value

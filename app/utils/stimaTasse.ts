@@ -3,7 +3,8 @@
 // Valori 2026: IRPEF 23% / 33% / 43% (Legge di Bilancio 2026), INPS Gestione Separata 26,07%
 // con massimale 122.295 € (circolare INPS n. 8/2026). Da aggiornare ogni anno.
 
-export type Regime = 'forfettario' | 'ordinario' | 'manuale'
+// 'nessuna' = non ho la partita IVA (né adesso né prima): niente tasse da mettere da parte
+export type Regime = 'forfettario' | 'ordinario' | 'manuale' | 'nessuna'
 
 export interface ProfiloFiscale {
   regime: Regime
@@ -20,12 +21,13 @@ export interface ProfiloFiscale {
 
 // la partita IVA era aperta in quella data?
 export const inPeriodo = (p: ProfiloFiscale, data: string) =>
-  !p.periodi || p.periodi.some(x => (!x.dal || x.dal <= data) && (!x.al || x.al >= data))
+  p.regime !== 'nessuna' && (!p.periodi || p.periodi.some(x => (!x.dal || x.dal <= data) && (!x.al || x.al >= data)))
 
 export const attivaOggi = (p: ProfiloFiscale) => inPeriodo(p, new Date().toLocaleDateString('sv-SE'))
 
 // se adesso è chiusa: il primo giorno senza partita IVA (il giorno dopo la fine dell'ultimo periodo)
 export function chiusaIl(p: ProfiloFiscale): string | null {
+  if (p.regime === 'nessuna') return null
   const al = attivaOggi(p) || !p.periodi?.length ? null : p.periodi[p.periodi.length - 1]!.al
   if (!al) return null
   const d = new Date(`${al}T12:00:00`)
@@ -82,7 +84,9 @@ function contributiSu(reddito: number, p: ProfiloFiscale) {
 export function stimaTasse(ricavi: number, p: ProfiloFiscale): Stima {
   const ric = Math.max(0, ricavi)
   let reddito = 0, contributi = 0, imposta = 0
-  if (p.regime === 'manuale') {
+  if (p.regime === 'nessuna') {
+    // niente
+  } else if (p.regime === 'manuale') {
     imposta = ric * (p.manualePct || 0) / 100
   } else if (p.regime === 'forfettario') {
     reddito = ric * (p.coeff || 0) / 100
@@ -104,7 +108,7 @@ export function stimaTasse(ricavi: number, p: ProfiloFiscale): Stima {
 
 // legge il profilo salvato nel database (jsonb) completando i campi mancanti
 export function leggiProfilo(v: any): ProfiloFiscale | null {
-  if (!v || typeof v !== 'object' || !['forfettario', 'ordinario', 'manuale'].includes(v.regime)) return null
+  if (!v || typeof v !== 'object' || !['forfettario', 'ordinario', 'manuale', 'nessuna'].includes(v.regime)) return null
   const n = (x: any, d: number) => (x === null || x === undefined || isNaN(Number(x)) ? d : Number(x))
   return {
     regime: v.regime,

@@ -165,11 +165,28 @@
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Messo da parte, mese per mese</div>
           <div class="relative mt-4" style="height: 130px">
             <div class="absolute inset-x-0 border-t border-border" :style="{ top: `${BASE}px` }" />
-            <div class="absolute inset-0 flex gap-[5px]">
-              <div v-for="m in mesi" :key="m.k" class="flex-1 relative" :title="`${m.nome}: ${eur0(m.v)}`">
-                <i class="absolute inset-x-0 rounded-[6px] block" :class="m.v < 0 ? 'bg-warning' : 'bg-fg'"
+            <div class="absolute inset-y-0 -inset-x-[2.5px] flex">
+              <button v-for="m in mesi" :key="m.k" type="button" class="flex-1 relative rounded-[8px]"
+                :aria-label="`${m.nome} ${m.anno}: ${m.senzaDati ? 'nessun dato' : euroSegno(m.v)}`" :aria-pressed="meseScelto === m.k"
+                @click="meseScelto = meseScelto === m.k ? null : m.k">
+                <i class="absolute inset-x-[2.5px] rounded-[6px] block transition-opacity"
+                  :class="[m.v < 0 ? 'bg-warning' : 'bg-fg', meseScelto !== null && meseScelto !== m.k ? 'opacity-30' : '']"
                   :style="m.v >= 0 ? { top: `${BASE - h(m.v)}px`, height: `${Math.max(1, h(m.v))}px` } : { top: `${BASE}px`, height: `${h(m.v)}px` }" />
-                <span class="absolute bottom-0 inset-x-0 text-center text-[10px] text-fg-muted">{{ m.sigla }}</span>
+                <span class="absolute bottom-0 inset-x-0 text-center text-[10px]" :class="meseScelto === m.k ? 'text-fg font-semibold' : 'text-fg-muted'">{{ m.sigla }}</span>
+              </button>
+            </div>
+          </div>
+          <div aria-live="polite">
+            <div v-if="dettaglioMese" class="border-t border-border mt-4 pt-4">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="text-[15px] first-letter:uppercase">{{ dettaglioMese.nome }} {{ dettaglioMese.anno }}</span>
+                <span v-if="dettaglioMese.senzaDati" class="text-[14px] text-fg-muted">Nessun dato</span>
+                <span v-else class="cifra text-[28px]">{{ euroSegno(dettaglioMese.v) }}</span>
+              </div>
+              <div v-if="dettaglioMese.righe.length > 1" class="flex flex-col gap-1.5 text-[14px] mt-3">
+                <div v-for="r in dettaglioMese.righe" :key="r.nome" class="flex justify-between">
+                  <span class="text-fg-muted">{{ r.nome }}</span><span>{{ euroSegno(r.v) }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -336,7 +353,7 @@ const mediaMesi = computed<number | null>(() => {
 })
 
 // tasse: IVA incassata + imposte stimate − tasse già pagate (solo con la partita IVA)
-const fiscale = computed(() => imp.value.profilo
+const fiscale = computed(() => imp.value.profilo?.regime === 'nessuna' ? false : imp.value.profilo
   ? attivaOggi(imp.value.profilo) || calcolaFondo(entrate.value, imp.value, tassePagate.value).totale > 0.5
   : imp.value.impostePct > 0 || entrate.value.some(g => Number(g.iva) > 0))
 const chiusa = computed(() => imp.value.profilo ? chiusaIl(imp.value.profilo) : null)
@@ -431,8 +448,26 @@ const nonAssegnati = computed(() => tuo.value - obiettivi.value.reduce((a, o) =>
 const BASE = 80
 const mesi = computed(() => Array.from({ length: 12 }, (_, i) => {
   const k = cur - 11 + i
-  return { k, v: perMese.value.get(k) ?? 0, sigla: MESI[k % 12]!.charAt(0), nome: MESI[k % 12] }
+  return {
+    k, v: perMese.value.get(k) ?? 0, sigla: MESI[k % 12]!.charAt(0), nome: MESI[k % 12]!, anno: Math.floor(k / 12),
+    // prima del saldo iniziale i trasferimenti non si conoscono: non è uno zero
+    senzaDati: !perMese.value.has(k) && !!contoRis.value && k < chiave(contoRis.value.data_saldo)
+  }
 }))
+const euroSegno = (n: number) => `${n < 0 ? '−' : ''}${eur2(Math.abs(n))}`
+// il mese toccato nel grafico, con quello che lo compone
+const meseScelto = ref<number | null>(null)
+const dettaglioMese = computed(() => {
+  const m = mesi.value.find(x => x.k === meseScelto.value)
+  if (!m) return null
+  const delMese = trasf.value.filter(t => chiave(t.data) === m.k).map(netto)
+  const righe = [
+    { nome: 'Versati nel risparmio', v: delMese.filter(v => v > 0).reduce((a, v) => a + v, 0) },
+    { nome: 'Prelevati', v: delMese.filter(v => v < 0).reduce((a, v) => a + v, 0) },
+    { nome: 'Fondi e polizze', v: fondiVers.value.filter(f => chiave(f.data) === m.k).reduce((a, f) => a + Number(f.importo), 0) }
+  ].filter(r => r.v !== 0)
+  return { ...m, righe }
+})
 const massimo = computed(() => Math.max(1, ...mesi.value.map(m => Math.abs(m.v))))
 // stessa scala sopra e sotto lo zero; sotto c'è meno spazio, quindi si taglia a 32px
 const h = (v: number) => Math.min(v < 0 ? 32 : BASE, (Math.abs(v) / massimo.value) * BASE)
