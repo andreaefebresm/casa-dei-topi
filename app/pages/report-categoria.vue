@@ -19,27 +19,24 @@
         </div>
 
         <section class="blocco-lime">
-          <div class="font-label text-[13px] text-fg-muted">{{ vista === 'noi' ? 'Insieme' : hasPartner ? 'La tua parte' : 'Hai speso' }}</div>
-          <div class="cifra text-[52px] mt-4 whitespace-nowrap">{{ euro0(ora?.totale ?? 0) }}</div>
-          <p v-if="prima" class="mt-2 text-[15px]">{{ frase }}</p>
-          <BarrePeriodo class="mt-4" v-bind="grafico" />
+          <div class="text-[15px]">{{ vista === 'io' ? 'Hai speso' : `Tu e ${altroNome} avete speso` }}</div>
+          <div class="cifra text-[52px] mt-3 whitespace-nowrap">{{ euro0(ora?.totale ?? 0) }}</div>
+          <p v-if="prima" class="mt-2 text-[15px]">{{ differenza(ora?.totale ?? 0, prima.totale) }} rispetto a {{ nomePrima }} ({{ euro0(prima.totale) }})</p>
+          <ComposizioneQuota v-if="altroNome && ora" class="mt-4 pt-4 border-t border-border" :voci="ora.voci" :vista="vista" :altro-nome="altroNome" />
         </section>
 
-        <div v-if="ora?.volte" class="grid grid-cols-2 gap-3">
-          <section class="card p-5">
-            <div class="font-label text-[13px] text-fg-muted">Quante volte</div>
-            <div class="cifra text-[40px] mt-4">{{ ora.volte }}</div>
-            <p v-if="prima?.volte" class="mt-2 text-[13px] text-fg-muted">{{ prima.volte === 1 ? 'era 1' : `erano ${prima.volte}` }}</p>
-          </section>
-          <section class="card p-5">
-            <div class="font-label text-[13px] text-fg-muted">Ogni volta</div>
-            <div class="cifra text-[40px] mt-4 whitespace-nowrap">{{ euro0(ora.media) }}</div>
-            <p v-if="prima?.volte" class="mt-2 text-[13px] text-fg-muted">erano {{ euro0(prima.media) }}</p>
-          </section>
-        </div>
+        <section v-if="perche.length" class="card p-5">
+          <h2 class="text-[17px] font-medium">Perché è cambiata</h2>
+          <p v-for="t in perche" :key="t" class="mt-3 text-[15px]">{{ t }}</p>
+        </section>
+
+        <section v-if="grafico.valori.length > 1" class="card p-5">
+          <h2 class="text-[17px] font-medium">Mese per mese</h2>
+          <BarrePeriodo class="mt-2" v-bind="grafico" />
+        </section>
 
         <section v-if="grandi.length" class="card p-5">
-          <h2 class="font-label text-[13px] text-fg-muted">Le più grandi</h2>
+          <h2 class="text-[17px] font-medium">Le spese più grandi</h2>
           <div v-for="v in grandi" :key="v.id" class="mt-4 flex items-center gap-3">
             <span class="flex-1 min-w-0">
               <span class="block text-[15px] font-medium truncate">{{ v.descrizione || titolo }}</span>
@@ -65,7 +62,8 @@ const oggi = new Date()
 const oggiMese = oggi.getFullYear() * 12 + oggi.getMonth()
 const da = ref(inizioPeriodo(Number(q.da) || oggiMese, periodo))
 
-const { carica, caricamento, errore, hasPartner, voci } = useAndamento()
+const { carica, caricamento, errore, hasPartner, altroNome: nomeAltro, voci } = useAndamento()
+const altroNome = computed(() => (hasPartner.value ? nomeAltro.value : ''))
 onMounted(carica)
 
 const tutteVoci = computed(() => voci(vista))
@@ -81,20 +79,36 @@ const prima = computed(() => {
   if (confronto.value.prima.da < primo.value || da.value > oggiMese || appenaIniziato(confronto.value.ora)) return null
   return riassumi(nellIntervallo(tutte.value, confronto.value.prima)) ?? { totale: 0, volte: 0, media: 0 }
 })
-const frase = computed(() => fraseDiff(
-  (ora.value?.totale ?? 0) - (prima.value?.totale ?? 0),
-  periodo === 'anno' ? `quelle del ${annoDi(da.value) - 1}` : mesiCorti(confronto.value.prima.da)
-) + (confronto.value.inCorso ? ', alla stessa data' : ''))
+const nomePrima = computed(() => nomePeriodo(confronto.value.prima))
+// due frasi intere: quante spese e quanto costa in media ciascuna, tutte e due con il periodo di confronto
+const perche = computed(() => {
+  const a = prima.value
+  const b = ora.value
+  if (!a?.volte || !b?.volte) return []
+  const verso = (x: number, y: number) => (x > y ? 'più' : 'meno')
+  const quando = mesi === 12 ? `Nel ${annoDi(confronto.value.prima.da)}` : `In ${mesiCorti(confronto.value.prima.da)}`
+  return [
+    a.volte === b.volte
+      ? `Lo stesso numero di spese: ${b.volte}.`
+      : `${b.volte > a.volte ? 'Più' : 'Meno'} spese: ${b.volte}. ${quando} ${a.volte === 1 ? 'era 1' : `erano ${a.volte}`}.`,
+    Math.round(a.media) === Math.round(b.media)
+      ? `In media costano uguale: ${euro0(b.media)} l'una.`
+      : `In media ognuna costa di ${verso(b.media, a.media)}: ${euro0(b.media)}. ${quando} costava ${euro0(a.media)}.`
+  ]
+})
 
-// dodici mesi: l'anno scelto, oppure quelli che finiscono con il trimestre scelto
+// solo i mesi con una storia: niente colonne vuote prima della prima spesa registrata
 const grafico = computed(() => {
-  const inizio = da.value + mesi - 12
-  const valori = Array.from({ length: 12 }, (_, i) => somma(nellIntervallo(tutte.value, { da: inizio + i, mesi: 1 })))
-  const nomi = valori.map((_, i) => MESI_LUNGHI[(inizio + i) % 12]!)
-  const max = valori.indexOf(Math.max(...valori))
+  const fine = Math.min(da.value + mesi - 1, Math.max(oggiMese, da.value))
+  const inizio = Math.max(da.value + mesi - 12, primo.value)
+  const chiavi = Array.from({ length: Math.max(0, fine - inizio + 1) }, (_, i) => inizio + i)
+  const valori = chiavi.map(k => somma(nellIntervallo(tutte.value, { da: k, mesi: 1 })))
+  const nomi = chiavi.map(k => MESI_LUNGHI[k % 12]!)
+  const tutti = chiavi.map((_, i) => i)
   return {
-    valori, nomi, etichette: nomi.map(n => n[0]!.toUpperCase()),
-    evidenza: periodo === 'anno' ? [max] : [9, 10, 11], conNumero: [max], altezza: 104
+    valori, nomi, etichette: nomi.map(n => n.slice(0, 3)),
+    evidenza: periodo === 'anno' ? tutti : tutti.filter(i => chiavi[i]! >= da.value),
+    conNumero: tutti, altezza: 104
   }
 })
 const grandi = computed(() => [...(ora.value?.voci ?? [])].filter(v => v.importo > 0).sort((a, b) => b.importo - a.importo).slice(0, 3))

@@ -69,6 +69,14 @@
           <input v-model="f.fissa" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
         </label>
 
+        <label v-if="tipo === 'spesa' && conNecessaria" class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="flex flex-col">
+            <span>Necessaria</span>
+            <span class="text-[13px] text-fg-muted">Non si può evitare: in Andamento sta separata da quelle a scelta</span>
+          </span>
+          <input v-model="f.necessaria" type="checkbox" class="h-6 w-6 shrink-0 accent-[rgb(var(--primary))]" />
+        </label>
+
         <div v-if="aggiornata && ruoliPossibili.length">
           <label for="cat-ruolo" class="text-fg-muted text-[13px] block mb-2">Serve ai calcoli come</label>
           <select id="cat-ruolo" v-model="f.ruolo" class="field">
@@ -149,7 +157,9 @@ const lista = computed(() => categorie.value
 // ---------- foglio ----------
 const aperta = ref(false)
 const sel = ref<any>(null)
-const f = reactive({ nome: '', descrizione: '', icona: '', fissa: false, nascosta: false, ruolo: null as Ruolo | null })
+const f = reactive({ nome: '', descrizione: '', icona: '', fissa: false, necessaria: false, nascosta: false, ruolo: null as Ruolo | null })
+// la colonna arriva con la migrazione del 22/12
+const conNecessaria = computed(() => categorie.value.some(c => 'necessaria' in c))
 const errore = ref('')
 const salvando = ref(false)
 const destinazione = ref('')
@@ -196,6 +206,7 @@ function apri(c: any) {
   // se l'icona è ancora indovinata dal nome, la scelta parte da quella
   f.icona = c?.icon?.startsWith('p:') ? c.icon : (c ? `p:${chiavePittogramma(c.name, c.icon, c.type === 'guadagno')}` : 'p:anello')
   f.fissa = !!c?.fissa
+  f.necessaria = categoriaNecessaria(c)
   f.nascosta = !!c?.is_hidden
   f.ruolo = c?.ruolo ?? null
   nonComune.value = null
@@ -213,6 +224,7 @@ async function salva() {
   }
   const campi: Record<string, any> = { name: nome, icon: f.icona }
   if (tipo.value === 'spesa') campi.fissa = f.fissa
+  if (tipo.value === 'spesa' && conNecessaria.value) campi.necessaria = f.necessaria
   if (aggiornata.value) {
     campi.descrizione = f.descrizione.trim() || null
     campi.ruolo = f.ruolo

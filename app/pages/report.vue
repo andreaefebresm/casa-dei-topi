@@ -33,7 +33,7 @@
         </div>
 
         <AndamentoPeriodo v-if="periodo !== 'mese'" :voci="vociPeriodo" :periodo="periodo" :da="inizioPeriodo(viewKey, periodo)"
-          :vista="vista" :con-quota="hasPartner" :mio-id="miaId" />
+          :vista="vista" :altro-nome="hasPartner ? altroNome : ''" :mio-id="miaId" />
 
         <template v-else>
         <!-- intervallo -->
@@ -110,7 +110,7 @@
 
           <!-- per categoria -->
           <section class="card p-5">
-            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi pagati da te · {{ meseLabel }}</h2>
             <BarChartRows :serie="serieCat" :righe="righeCat" />
           </section>
         </template>
@@ -157,7 +157,7 @@
           </section>
 
           <section class="card p-5">
-            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno i soldi · {{ meseLabel }}</h2>
+            <h2 class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted mb-4">Dove vanno le spese condivise · {{ meseLabel }}</h2>
             <BarChartRows :serie="serieCat" :righe="righeCat" />
           </section>
         </template>
