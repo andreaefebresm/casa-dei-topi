@@ -190,7 +190,7 @@
         :style="{ gridTemplateColumns: `repeat(${contiRiallinea.length}, minmax(0, 1fr))` }">
         <button v-for="o in contiRiallinea" :key="o.k" type="button" :aria-pressed="contoScelto === o.k"
           :class="contoScelto === o.k ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-full py-3 text-[14px] font-medium" @click="contoScelto = o.k">{{ o.l }}</button>
+          class="rounded-full py-3 text-[14px] font-medium" @click="apriRiallinea(o.k)">{{ o.l }}</button>
       </div>
       <label for="sh-reale" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mb-2">Saldo in banca oggi (€)</label>
       <input id="sh-reale" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />
@@ -283,7 +283,7 @@ const carte = computed(() => {
   if (contoCorrente.value) l.push({
     k: 'corrente', nome: 'Day by day', classe: 'blocco-lime', saldo: contoCorrente.value.saldo, barra: null,
     nota: giorniDaAllineamento.value > 14 ? `Corretto ${giorniDaAllineamento.value} giorni fa` : `Corretto ${etichettaAllineamento.value}`,
-    azioneNome: 'Correggi saldo', azione: () => { apri('riallinea'); contoScelto.value = 'corrente' }
+    azioneNome: 'Correggi saldo', azione: () => apriRiallinea('corrente')
   })
   if (contoRisparmio.value) l.push({
     k: 'risparmio', nome: 'Risparmio', classe: 'blocco-sage', saldo: contoRisparmio.value.saldo, barra: null, nota: '',
@@ -291,7 +291,7 @@ const carte = computed(() => {
   })
   if (contoBuoni.value) l.push({
     k: 'buoni', nome: 'Buoni pasto', classe: 'blocco-sand', saldo: contoBuoni.value.saldo, barra: null, nota: '',
-    azioneNome: 'Correggi saldo', azione: () => { apri('riallinea'); contoScelto.value = 'buoni' }
+    azioneNome: 'Correggi saldo', azione: () => apriRiallinea('buoni')
   })
   return l
 })
@@ -443,6 +443,12 @@ function apri(s: Exclude<Sheet, null>) {
   fData.value = oggiStr()
   contoScelto.value = 'corrente'
   sheet.value = s
+}
+// il campo parte dal saldo che l'app conosce: si corregge solo quello che non torna
+function apriRiallinea(k: TipoConto) {
+  apri('riallinea')
+  contoScelto.value = k
+  fImporto.value = saldoPerCampo(saldoScelto.value)
 }
 function chiudi() { sheet.value = null }
 

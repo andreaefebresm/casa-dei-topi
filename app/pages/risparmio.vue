@@ -618,6 +618,7 @@ function apri(s: Exclude<Sheet, null>) {
     const v = fInPct.value ? imp.value.pct : imp.value.mensile
     fImporto.value = v !== null && v !== undefined ? String(v).replace('.', ',') : ''
   }
+  if (s === 'correggi') fImporto.value = saldoPerCampo(contoRis.value?.saldo ?? 0)
   sheet.value = s
 }
 function chiudi() { sheet.value = null }

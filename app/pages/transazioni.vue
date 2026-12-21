@@ -370,6 +370,7 @@ async function leggiMovimentiConti(hid: string): Promise<any[]> {
       })
     }
     for (const x of r.data ?? []) {
+      if (!Number(x.importo)) continue // saldo confermato senza differenze: niente da mostrare
       out.push({
         kind: 'rettifica', id: x.id, data: x.data, importo: Number(x.importo), nota: x.nota,
         titolo: 'Non registrato'
