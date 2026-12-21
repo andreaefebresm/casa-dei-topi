@@ -144,6 +144,13 @@
             <div v-if="o.quando" class="text-[13px] text-fg-muted mt-2">Al tuo ritmo: {{ o.quando }}</div>
           </button>
         </div>
+        <div v-if="obiettiviOk && ideeCoppia.length" class="px-1 flex flex-col gap-2">
+          <p class="text-[14px] text-fg-muted">Un obiettivo con {{ altroNome }}? Per esempio:</p>
+          <div class="flex flex-wrap gap-2">
+            <button v-for="n in ideeCoppia" :key="n" type="button" class="rounded-full bg-surface-muted px-4 py-2.5 text-[14px] font-medium"
+              @click="apriIdea(n)">{{ n }}</button>
+          </div>
+        </div>
         <p v-if="obiettivi.length && nonAssegnati > 0.5" class="px-1 text-[13px] text-fg-muted">
           {{ eur0(nonAssegnati) }} del tuo risparmio non sono in un obiettivo.
         </p>
@@ -252,6 +259,7 @@
           class="rounded-full py-3 text-[14px] font-medium truncate px-2" @click="fCoppia = true">Con {{ altroNome }}</button>
       </div>
       <p v-if="fCoppia" class="mt-3 text-[13px] text-fg-muted">{{ altroNome }} vedrà l'obiettivo e la percentuale, non quanto ci metti tu.</p>
+      <p v-if="ritmoNuovo" class="mt-3 text-[14px]">{{ ritmoNuovo }}</p>
       <p v-if="errSheet" class="mt-3 text-[14px] flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-danger shrink-0" />{{ errSheet }}</p>
       <button type="button" :disabled="salvando" class="btn-primary h-14 w-full mt-4" @click="creaObiettivo">{{ salvando ? 'Salvo…' : 'Crea' }}</button>
     </BottomSheet>
@@ -386,6 +394,27 @@ const suggPct = computed(() => {
   const quota = Math.round((margine / ent) * 100)
   const pct = Math.min(30, Math.max(5, Math.floor((quota * 0.75) / 5) * 5))
   return { mesi: n, margine, quota, pct, alMese: ent * pct / 100 }
+})
+// idee di obiettivi di coppia, finché non ce n'è nessuno
+const IDEE = ['Vacanza', 'Casa', 'Auto', 'Regali', 'Matrimonio']
+const ideeCoppia = computed(() => members.value.length === 2 && !obiettiviRaw.value.some((o: any) => o.user_id === null)
+  ? IDEE.filter(n => !obiettiviRaw.value.some((o: any) => o.nome.trim().toLowerCase() === n.toLowerCase()))
+  : [])
+function apriIdea(nome: string) {
+  apri('nuovo')
+  fNota.value = nome
+  fCoppia.value = true
+}
+// mentre crei un obiettivo: quanto serve al mese per arrivarci in un anno
+const ritmoNuovo = computed(() => {
+  if (sheet.value !== 'nuovo') return ''
+  const t = leggiImporto(fImporto.value)
+  if (isNaN(t) || t <= 0) return ''
+  const alMese = t / 12
+  if (fCoppia.value) return `Per arrivarci in un anno: ${eur0(alMese)} al mese insieme, circa ${eur0(alMese / 2)} a testa.`
+  const ritmo = mediaMesi.value && mediaMesi.value > 0
+    ? ` Oggi metti da parte in media ${eur0(mediaMesi.value)} al mese in tutto.` : ''
+  return `Per arrivarci in un anno: ${eur0(alMese)} al mese.${ritmo}`
 })
 function apriSuggerito() {
   if (!suggEmergenze.value) return
