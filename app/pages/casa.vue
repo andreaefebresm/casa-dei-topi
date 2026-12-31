@@ -26,9 +26,7 @@
         <section class="card px-5 pt-5 pb-2">
           <div class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted">Persone</div>
           <div v-for="m in members" :key="m.user_id" class="flex items-center gap-3 py-3.5 border-b border-border last:border-b-0">
-            <div class="w-9 h-9 rounded-full bg-primary text-primary-fg flex items-center justify-center font-display shrink-0" aria-hidden="true">
-              {{ m.display_name?.charAt(0)?.toUpperCase() }}
-            </div>
+            <SegnoPersona :id="m.user_id" :size="36" />
             <span class="truncate">{{ m.display_name }}</span>
           </div>
         </section>

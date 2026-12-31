@@ -50,8 +50,8 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </button>
           </div>
-          <h2 class="font-display text-[36px] leading-[0.95] tracking-[-0.03em] mt-auto pt-6 line-clamp-2 break-words">{{ c.nome }}</h2>
-          <div class="mt-4 flex items-center gap-3">
+          <h2 class="font-display text-[36px] leading-[0.95] tracking-[-0.03em] mt-auto pt-6 pb-[0.15em] line-clamp-2 break-words">{{ c.nome }}</h2>
+          <div class="mt-3 flex items-center gap-3">
             <span class="rounded-full bg-white/55 px-3.5 py-2 text-[16px] whitespace-nowrap">{{ eur2(c.saldo) }}</span>
             <div v-if="c.barra !== null" class="flex-1 min-w-0">
               <div class="h-1.5 rounded-full bg-on-acc/15 overflow-hidden">
@@ -79,14 +79,18 @@
         </div>
       </section>
 
-      <!-- puoi spendere: il numero grande da solo -->
-      <section v-if="contoCorrente && disp" class="px-1 pt-4">
-        <div class="text-[15px] text-fg-muted">
-          {{ disp.disponibile < 0 ? 'Ti mancano circa' : 'Puoi spendere circa' }}, fino al {{ formatGiorno(disp.orizzonte.fine) }}
-        </div>
-        <div class="font-display text-[76px] leading-none tracking-[-0.04em] mt-2 flex items-center gap-3"
-          :class="disp.saldo < 0 ? 'text-danger' : ''">
+      <!-- puoi spendere: il numero grande da solo. Se i soldi non bastano cambia tutto il blocco,
+           non solo la scritta: fondo corallo, simbolo e una frase diversa -->
+      <section v-if="contoCorrente && disp" :class="mancano ? 'blocco-corallo mt-2' : 'px-1 pt-4'">
+        <h2 class="titolo text-[28px] flex items-center gap-2.5">
+          <svg v-if="mancano" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" class="shrink-0"><circle cx="12" cy="12" r="12" fill="rgb(var(--on-acc))"/><path d="M12 6v11M7.5 12.7 12 17.2l4.5-4.5" fill="none" stroke="rgb(var(--acc-corallo))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {{ mancano ? 'Ti mancano' : 'Puoi spendere' }}
+        </h2>
+        <div class="font-display text-[76px] leading-none tracking-[-0.04em] mt-3 whitespace-nowrap">
           {{ eur0(Math.abs(dispArrotondato)) }}
+        </div>
+        <div class="text-[15px] mt-2">
+          {{ mancano ? 'circa, per coprire tutto fino al' : 'circa, fino al' }} {{ formatGiorno(disp.orizzonte.fine) }}
         </div>
         <div class="mt-3 flex items-center justify-between gap-3">
           <span class="text-[13px] text-fg-muted">{{ perche }}</span>
@@ -141,14 +145,14 @@
       <section v-if="inArrivo.length" class="pt-2">
         <div class="flex items-baseline justify-between px-1">
           <h2 class="titolo text-[28px]">In arrivo</h2>
-          <NuxtLink to="/ricorrenti" class="freccia">Tutte</NuxtLink>
+          <NuxtLink to="/ricorrenti" class="freccia">Ricorrenti</NuxtLink>
         </div>
         <div class="flex flex-col gap-1.5 mt-3">
           <div v-for="r in inArrivo" :key="r.id" class="rounded-[24px] bg-surface px-4 py-3.5 flex items-center gap-3">
             <IconaCategoria :nome="r.nomeCat" :emoji="r.icona" :entrata="r.entrata" :size="40" />
             <div class="flex-1 min-w-0">
               <div class="text-[17px] truncate">{{ r.titolo }}</div>
-              <div class="text-[13px] text-fg-muted">{{ r.quando }}</div>
+              <div class="text-[13px] text-fg-muted flex flex-wrap items-center gap-x-2 gap-y-1">{{ r.quando }}<PillPersona v-if="r.comune" comune /></div>
             </div>
             <span class="text-[17px] whitespace-nowrap">{{ r.entrata ? '+' : '−' }}{{ eur2(r.importo) }}</span>
           </div>
@@ -173,10 +177,7 @@
       <!-- saldo con il partner -->
       <NuxtLink v-if="members.length === 2" to="/noi" class="blocco-lilac flex items-center gap-4 mt-2">
         <div class="flex -space-x-2 shrink-0" aria-hidden="true">
-          <span v-for="m in members" :key="m.user_id"
-            class="h-11 w-11 rounded-full border-2 border-[rgb(var(--acc-lilac))] bg-on-acc text-white flex items-center justify-center text-[15px]">
-            {{ (m.display_name || '·').charAt(0).toUpperCase() }}
-          </span>
+          <SegnoPersona v-for="m in members" :key="m.user_id" :id="m.user_id" :size="44" class="rounded-full border-2 border-[rgb(var(--acc-lilac))]" />
         </div>
         <div class="flex-1 min-w-0">
           <div class="text-[13px] text-fg-muted">Equilibrio con {{ altroNome }}</div>
@@ -345,6 +346,9 @@ const fisse = computed(() => categorieSpesa.value.filter((c: any) => c.fissa))
 // "circa": arrotondato alle decine, per non dare un'esattezza che il calcolo non ha
 const dispArrotondato = computed(() => (disp.value ? Math.round(disp.value.disponibile / 10) * 10 : 0))
 
+// si guarda il numero mostrato: con −3 € si vedrebbe "Ti mancano €0"
+const mancano = computed(() => dispArrotondato.value < 0)
+
 // perché il conto si ferma proprio quel giorno
 const perche = computed(() => {
   const o = disp.value?.orizzonte
@@ -509,7 +513,7 @@ async function caricaInArrivo() {
       const c = cat(r.categoria_id)
       const giorni = Math.round((new Date(`${r.prossima}T12:00:00`).getTime() - new Date(`${oggi}T12:00:00`).getTime()) / 86400000)
       return {
-        id: r.id, importo: Number(r.importo), entrata: r.tipo === 'guadagno',
+        id: r.id, importo: Number(r.importo), entrata: r.tipo === 'guadagno', comune: r.pagatore_tipo === 'comune',
         nomeCat: c?.name || '', icona: c?.icon || '',
         titolo: r.descrizione || c?.name || (r.tipo === 'guadagno' ? 'Entrata' : 'Spesa'),
         quando: giorni <= 1 ? 'domani' : `tra ${giorni} giorni · ${formatData(r.prossima)}`
@@ -544,7 +548,7 @@ onMounted(async () => {
   caricaSaldo()
   cercaAnnoFinito(household.value.id)
   probabili.carica(household.value.id, mioId.value)
-    .then(l => { nSuggerite.value = l.length })
+    .then(l => { nSuggerite.value = l.filter(s => propostaDi(s, mioId.value, mioId.value)).length })
     .catch(() => { nSuggerite.value = 0 })
 })
 

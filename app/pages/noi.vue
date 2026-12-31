@@ -107,7 +107,7 @@
       <div class="grid grid-cols-2 gap-2">
         <button v-for="m in members" :key="m.user_id" type="button"
           :class="daUser === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-          class="rounded-full py-3 text-[14px] truncate px-3" @click="daUser = m.user_id">{{ m.user_id === mioId ? 'Io' : m.display_name }}</button>
+          class="rounded-full py-3 text-[14px] px-3 min-w-0 flex items-center justify-center gap-2" @click="daUser = m.user_id"><SegnoPersona :id="m.user_id" /><span class="truncate">{{ m.user_id === mioId ? 'Io' : m.display_name }}</span></button>
       </div>
       <label for="noi-imp" class="font-label text-[12px] uppercase tracking-[0.06em] text-fg-muted block mt-4 mb-2">Importo (€)</label>
       <input id="noi-imp" v-model="fImporto" type="text" inputmode="decimal" placeholder="0,00" class="field" />

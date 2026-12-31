@@ -123,7 +123,7 @@
               <div class="font-display text-[20px] leading-none mt-3 whitespace-nowrap">{{ eur(meseCorrente.cond) }}</div>
             </div>
             <div v-for="q in quote" :key="q.id" class="card px-4 py-4 min-w-0">
-              <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted truncate">Quota {{ q.nome }}</div>
+              <div class="font-label text-[11px] uppercase tracking-[0.04em] text-fg-muted flex items-center gap-1.5"><SegnoPersona :id="q.id" :size="16" /><span class="truncate">Quota {{ q.nome }}</span></div>
               <div class="font-display text-[20px] leading-none mt-3 whitespace-nowrap">{{ eur(q.valore) }}</div>
             </div>
           </div>

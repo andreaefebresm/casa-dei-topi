@@ -42,7 +42,7 @@
             class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = ''">Tutti</button>
           <button v-for="m in members" :key="m.user_id" type="button" :aria-pressed="fChi === m.user_id"
             :class="fChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full px-4 py-2.5 text-[14px]" @click="fChi = m.user_id">{{ m.display_name }}</button>
+            class="rounded-full pl-2.5 pr-4 py-2.5 text-[14px] inline-flex items-center gap-2" @click="fChi = m.user_id"><SegnoPersona :id="m.user_id" />{{ m.display_name }}</button>
         </div>
         <div v-if="members.length > 1" class="flex flex-wrap gap-2">
           <button v-for="o in opzioniAmbito" :key="o.v" type="button" :aria-pressed="fAmbito === o.v"
@@ -117,12 +117,13 @@
             <IconaCategoria :nome="v.categories?.name" :emoji="v.categories?.icon" :entrata="v.kind === 'guadagno'" :size="44" />
             <div class="flex-1 min-w-0">
               <div class="truncate">{{ v.descrizione || v.categories?.name }}</div>
-              <div class="text-fg-muted text-[13px] truncate">
-                {{ formatData(v.data) }} · {{ nomeChi(v) }}
-                <span v-if="v.kind === 'spesa' && members.length > 1" class="tag ml-1"
+              <div class="text-fg-muted text-[13px] flex flex-wrap items-center gap-1 mt-0.5">
+                <span class="mr-0.5">{{ formatData(v.data) }}</span>
+                <PillPersona v-if="members.length > 1" :id="v.chi" :comune="v.pagatore_tipo === 'comune'" />
+                <span v-if="v.kind === 'spesa' && members.length > 1" class="tag"
                   :class="v.ambito === 'privata' ? 'bg-acc-lilac' : 'bg-acc-sage'">{{ v.ambito === 'privata' ? 'privata' : 'condivisa' }}</span>
-                <span v-if="v.ricorrente_id" class="tag ml-1 bg-acc-sand">ricorrente</span>
-                <span v-if="nomeConto(v.conto_id)" class="tag ml-1 bg-acc-lime">{{ nomeConto(v.conto_id) }}</span>
+                <span v-if="v.ricorrente_id" class="tag bg-acc-sand">ricorrente</span>
+                <span v-if="nomeConto(v.conto_id)" class="tag bg-acc-lime">{{ nomeConto(v.conto_id) }}</span>
               </div>
             </div>
             <div class="font-display text-[20px] shrink-0 whitespace-nowrap">
@@ -155,11 +156,11 @@
             <button v-for="m in members" :key="m.user_id" type="button"
               :aria-pressed="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id"
               :class="edit.pagatoreTipo === 'membro' && edit.chi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id">{{ m.display_name }}</button>
+              class="rounded-full pl-3 pr-5 py-3 text-[14px] inline-flex items-center gap-2" @click="edit.pagatoreTipo = 'membro'; edit.chi = m.user_id"><SegnoPersona :id="m.user_id" />{{ m.display_name }}</button>
             <button v-if="sel.kind === 'spesa' && household?.has_conto_comune && edit.ambito === 'condivisa'" type="button"
               :aria-pressed="edit.pagatoreTipo === 'comune'"
               :class="edit.pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-full px-5 py-3 text-[14px]" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''">Comune</button>
+              class="rounded-full pl-3 pr-5 py-3 text-[14px] inline-flex items-center gap-2" @click="edit.pagatoreTipo = 'comune'; edit.chi = ''"><SegnoPersona comune />Comune</button>
           </div>
         </div>
 
@@ -192,7 +193,7 @@
           <div class="flex flex-wrap gap-2">
             <button v-for="m in members" :key="m.user_id" type="button" :aria-pressed="edit.perChi === m.user_id"
               :class="edit.perChi === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-              class="rounded-full px-5 py-3 text-[14px]" @click="edit.perChi = m.user_id">{{ m.display_name }}</button>
+              class="rounded-full pl-3 pr-5 py-3 text-[14px] inline-flex items-center gap-2" @click="edit.perChi = m.user_id"><SegnoPersona :id="m.user_id" />{{ m.display_name }}</button>
           </div>
         </div>
 
@@ -287,11 +288,6 @@ function formatData(d: string) {
 const annoMese = (d: string) => {
   const [y = 0, m = 1] = d.slice(0, 10).split('-').map(Number)
   return { y, m: m - 1 }
-}
-
-function nomeChi(v: any) {
-  if (v.pagatore_tipo === 'comune') return 'Comune'
-  return members.value.find(m => m.user_id === v.chi)?.display_name || '—'
 }
 
 // con "Nascoste" le spese private e le entrate dell'altra persona non si mostrano (regola in utils/privacy)
