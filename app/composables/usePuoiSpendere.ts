@@ -39,7 +39,8 @@ export const usePuoiSpendere = () => {
   async function calcola(p: {
     householdId: string
     userId: string
-    saldo: number // day by day
+    contoId: string // day by day
+    saldo: number
     altri: { id: string; nome: string; saldo: number }[] // altri conti che contano in "Puoi spendere"
     risparmio: { id: string; saldo: number; data_saldo: string } | null
     categorie: any[]
@@ -56,14 +57,21 @@ export const usePuoiSpendere = () => {
     const mie = () => supabase.from('spese').select('*')
       .eq('household_id', p.householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', p.userId)
 
-    const [primo, ricorrentiRaw, entrate, tassePagate, nonBuoni] = await Promise.all([
+    // il saldo si ferma a oggi: quello che è già registrato per dopo si toglie qui, una volta sola
+    const contano = [p.contoId, ...p.altri.map(a => a.id)]
+    const [primo, ricorrentiRaw, entrate, tassePagate, nonBuoni, speseFuture, trasfFuturi, regFuturi] = await Promise.all([
       supabase.from('spese').select('data').eq('household_id', p.householdId).order('data', { ascending: true }).limit(1)
         .then((r: any) => r.data?.[0]?.data as string | undefined),
       leggi(() => supabase.from('ricorrenti').select('*')
         .eq('household_id', p.householdId).eq('attiva', true).eq('chi_paga', p.userId)),
       leggi(() => supabase.from('guadagni').select('*').eq('household_id', p.householdId).eq('chi_guadagna', p.userId)),
-      idsTasse.size ? leggi(() => mie().in('categoria_id', [...idsTasse])) : Promise.resolve([] as any[]),
-      nonSuiBuoni(p.householdId, p.userId)
+      idsTasse.size ? leggi(() => mie().in('categoria_id', [...idsTasse]).lte('data', oggi)) : Promise.resolve([] as any[]),
+      nonSuiBuoni(p.householdId, p.userId),
+      leggi(() => mie().gt('data', oggi)),
+      leggi(() => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo, data')
+        .in('da_conto', contano).gt('data', oggi)),
+      leggi(() => supabase.from('regolamenti').select('id, importo, data')
+        .eq('household_id', p.householdId).eq('da_user', p.userId).gt('data', oggi))
     ])
     const ricorrenti = ricorrentiRaw.map((r: any) => ({ ...r, importo: Number(r.importo) }))
     const ricEntrate = ricorrenti.filter((r: any) => r.tipo === 'guadagno')
@@ -101,13 +109,37 @@ export const usePuoiSpendere = () => {
 
     const orizzonte = trovaOrizzonte(oggi, ricEntrate,
       fisseAlMese({ oggi, fisse, ricorrenti: ricSpese, spese, mesi }), recenti.length > 0)
-    const voci = daPagare({ oggi, fine: orizzonte.fine, fisse, ricorrenti: ricSpese, spese, mesi, nomeCategoria: nome })
+    const entroFine = (r: any) => r.data <= orizzonte.fine
+    const usciteFuture = speseFuture.filter((s: any) => entroFine(s) && (!s.conto_id || contano.includes(s.conto_id)))
+    // gli spostamenti tra conti che contano non cambiano niente; quelli verso il risparmio sono risparmio
+    const spostamenti = trasfFuturi.filter((t: any) => entroFine(t) && !contano.includes(t.a_conto))
+    const versoRisparmio = spostamenti.filter((t: any) => t.a_conto === p.risparmio?.id)
+      .reduce((a: number, t: any) => a + Number(t.importo), 0)
+    const future: VoceDaPagare[] = [
+      ...usciteFuture.filter((s: any) => conta(s.categoria_id)).map((s: any) => ({
+        id: `s${s.id}`, categoria: s.categoria_id, nome: s.descrizione || nome(s.categoria_id), restante: Number(s.importo), data: s.data
+      })),
+      ...spostamenti.filter((t: any) => t.a_conto !== p.risparmio?.id).map((t: any) => ({
+        id: `t${t.id}`, categoria: null, nome: 'Spostamento tra i tuoi conti', restante: Number(t.importo), data: t.data
+      })),
+      ...regFuturi.filter(entroFine).map((r: any) => ({
+        id: `r${r.id}`, categoria: null, nome: 'Pagamento tra voi', restante: Number(r.importo), data: r.data
+      }))
+    ]
+    // tasse già in programma: le copre il fondo, si toglie solo la parte che lo supera
+    const fondoAdesso = fondoAl(null)
+    const tasseFuture = usciteFuture.filter((s: any) => !conta(s.categoria_id))
+    const oltreFondo = tasseFuture.reduce((a: number, s: any) => a + Number(s.importo), 0) - Math.max(0, fondoAdesso)
+    if (oltreFondo > 0.005) future.push({
+      id: 'tasse-oltre', categoria: null, nome: 'Tasse oltre il fondo', restante: oltreFondo, data: tasseFuture.map((s: any) => s.data).sort()[0]
+    })
+    const voci = daPagare({ oggi, fine: orizzonte.fine, fisse, ricorrenti: ricSpese, spese, future, mesi, nomeCategoria: nome })
     // i versamenti fissi nei fondi sono risparmio: non si contano due volte
     const eFondo = (v: VoceDaPagare) => !!v.categoria && idsFondi.has(v.categoria)
     const dettaglio = voci.filter(v => !eFondo(v))
     const fisseRestanti = dettaglio.reduce((a, v) => a + v.restante, 0)
     const fondiRestanti = voci.filter(eFondo).reduce((a, v) => a + v.restante, 0)
-    const versatoFondi = spese.filter((s: any) => idsFondi.has(s.categoria_id) && s.data >= inizioMese && s.data < primoDelMese(oggi, 1))
+    const versatoFondi = spese.filter((s: any) => idsFondi.has(s.categoria_id) && s.data >= inizioMese && s.data <= oggi)
       .reduce((a: number, s: any) => a + s.importo, 0)
 
     // ---------- risparmio ----------
@@ -115,12 +147,12 @@ export const usePuoiSpendere = () => {
     if (p.risparmio) {
       const id = p.risparmio.id
       const t = await leggi(() => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo')
-        .or(`da_conto.eq.${id},a_conto.eq.${id}`).gte('data', inizioMese).gt('data', p.risparmio!.data_saldo))
+        .or(`da_conto.eq.${id},a_conto.eq.${id}`).gte('data', inizioMese).gt('data', p.risparmio!.data_saldo).lte('data', oggi))
       for (const r of t) spostati += (r.a_conto === id ? 1 : -1) * Number(r.importo)
     }
     const daParte = daMettereDaParte({
-      target: p.target, spostati, versatoFondi, fondiRestanti,
-      saldoRisparmio: p.risparmio?.saldo ?? 0, fondoAdesso: fondoAl(null), fondoInizioMese: fondoAl(inizioMese)
+      target: p.target, spostati, versatoFondi, fondiRestanti, versoRisparmio,
+      saldoRisparmio: p.risparmio?.saldo ?? 0, fondoAdesso, fondoInizioMese: fondoAl(inizioMese)
     })
 
     return {

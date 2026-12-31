@@ -521,10 +521,11 @@ async function carica() {
   const idsFondi = [...idsConRuolo(catSpesa, 'risparmio')]
   tassePagate.value = 0
   fondiVers.value = []
+  // versamenti e tasse con data futura non sono ancora usciti
   if (idsTasse.length || idsFondi.length) {
     const s = await leggi((x, y) => supabase.from('spese').select('id, importo, data, categoria_id')
       .eq('household_id', hid).eq('pagatore_tipo', 'membro').eq('chi_paga', mioId.value)
-      .in('categoria_id', [...idsTasse, ...idsFondi]).order('id').range(x, y)).catch(() => [])
+      .in('categoria_id', [...idsTasse, ...idsFondi]).lte('data', oggiStr()).order('id').range(x, y)).catch(() => [])
     tassePagate.value = s.filter((r: any) => idsTasse.includes(r.categoria_id)).reduce((a: number, r: any) => a + Number(r.importo), 0)
     fondiVers.value = s.filter((r: any) => idsFondi.includes(r.categoria_id))
   }
@@ -533,7 +534,7 @@ async function carica() {
   if (contoRis.value) {
     const id = contoRis.value.id
     trasf.value = await leggi((x, y) => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo, data')
-      .or(`da_conto.eq.${id},a_conto.eq.${id}`).gt('data', contoRis.value.data_saldo).order('id').range(x, y)).catch(() => [])
+      .or(`da_conto.eq.${id},a_conto.eq.${id}`).gt('data', contoRis.value.data_saldo).lte('data', oggiStr()).order('id').range(x, y)).catch(() => [])
   }
 
   const ob = await supabase.from('obiettivi').select('id, nome, target, user_id').eq('household_id', hid).order('created_at')

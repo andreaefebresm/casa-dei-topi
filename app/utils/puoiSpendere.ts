@@ -83,6 +83,7 @@ export function fisseAlMese(p: { oggi: string; fisse: { id: string }[]; ricorren
 
 // Spese che cadono dopo oggi ed entro `fine`:
 // - le ricorrenti, di qualsiasi categoria, con importo e data esatti;
+// - i movimenti già registrati con una data futura: il saldo li toglie solo dal loro giorno;
 // - per le categorie fisse, il resto della media degli ultimi mesi, nei giorni in cui di solito si paga.
 export function daPagare(p: {
   oggi: string
@@ -90,12 +91,13 @@ export function daPagare(p: {
   fisse: { id: string; name: string }[]
   ricorrenti: RigaRicorrente[]
   spese: RigaSpesa[]   // pagate da me nelle categorie fisse, dai mesi di storico in poi (anche con data futura)
+  future?: VoceDaPagare[] // già registrate con data futura, dai conti che contano
   mesi: number         // mesi completi di storico (0-3)
   nomeCategoria: (id: string | null) => string
 }): VoceDaPagare[] {
   const cur = mese(p.oggi)
   const ultimo = mese(p.fine)
-  const voci: VoceDaPagare[] = []
+  const voci: VoceDaPagare[] = (p.future ?? []).filter(v => v.data !== null && v.data > p.oggi && v.data <= p.fine)
 
   for (const r of p.ricorrenti) {
     for (let d = r.prossima; d <= p.fine; d = componi(mese(d) + 1, r.giorno)) {
@@ -119,7 +121,8 @@ export function daPagare(p: {
       // di solito, entro questo giorno del mese, quanto è già uscito?
       const entro = k < ultimo || giorno(p.fine) === ultimoGiorno(k) ? 31 : giorno(p.fine)
       const atteso = p.mesi > 0 ? somma(storico.filter(s => giorno(s.data) <= entro)) / p.mesi : 0
-      let pagate = delMese(k)
+      // quelle dopo `fine` non sono tra le voci: non coprono niente
+      let pagate = delMese(k).filter(s => s.data <= p.fine)
       // la ricorrente di questo mese è già stata registrata: non vale come pagamento del resto
       for (const r of ric) if (mese(r.prossima) > k) pagate = senzaRicorrente(pagate, r)
       restante += Math.max(0, atteso - somma(pagate))
@@ -135,7 +138,8 @@ export function daMettereDaParte(p: {
   target: number          // obiettivo di risparmio del mese
   spostati: number        // verso il risparmio questo mese, al netto dei prelievi
   versatoFondi: number    // versati in fondi e polizze questo mese
-  fondiRestanti: number   // versamenti fissi in fondi e polizze ancora da fare
+  fondiRestanti: number   // versamenti in fondi e polizze ancora da fare
+  versoRisparmio?: number // spostamenti verso il risparmio già registrati con data futura
   saldoRisparmio: number
   fondoAdesso: number     // tasse da tenere da parte oggi
   fondoInizioMese: number // le stesse a inizio mese
@@ -147,6 +151,6 @@ export function daMettereDaParte(p: {
   const perTasse = adesso - inizio + scoperte
   const tasse = Math.max(0, perTasse - Math.max(0, p.spostati))
   const totale = Math.max(0, p.target + perTasse - p.spostati - p.versatoFondi)
-  const risparmio = Math.max(p.target > 0 ? Math.max(0, totale - tasse) : 0, p.fondiRestanti)
+  const risparmio = Math.max(p.target > 0 ? Math.max(0, totale - tasse) : 0, p.fondiRestanti + Math.max(0, (p.versoRisparmio ?? 0) - tasse))
   return { tasse, risparmio }
 }

@@ -47,7 +47,7 @@ export const useConti = () => {
   // Una spesa o un'entrata senza conto_id appartiene al day by day; con conto_id appartiene a quel conto.
   async function saldoConto(c: Conto, userId: string, householdId: string): Promise<{ saldo: number; ultimo: string }> {
     let saldo = c.saldo_iniziale
-    // un'entrata con data futura non è ancora sul conto
+    // quello che ha una data futura (entrate, spese, pagamenti, spostamenti) non ha ancora toccato il conto
     const oggi = new Date().toLocaleDateString('sv-SE')
 
     const sulConto = (q: any) =>
@@ -60,12 +60,12 @@ export const useConti = () => {
           .order('id').range(x, y)),
         leggi((x, y) => sulConto(supabase.from('spese').select('id, importo')
           .eq('household_id', householdId).eq('pagatore_tipo', 'membro').eq('chi_paga', userId)
-          .gt('data', c.data_saldo))
+          .gt('data', c.data_saldo).lte('data', oggi))
           .order('id').range(x, y)),
         // i regolamenti con il partner passano solo dal day by day
         c.tipo === 'corrente'
           ? leggi((x, y) => supabase.from('regolamenti').select('id, da_user, a_user, importo')
-              .eq('household_id', householdId).gt('data', c.data_saldo)
+              .eq('household_id', householdId).gt('data', c.data_saldo).lte('data', oggi)
               .or(`da_user.eq.${userId},a_user.eq.${userId}`).order('id').range(x, y))
           : Promise.resolve([] as any[])
       ])
@@ -77,7 +77,7 @@ export const useConti = () => {
 
     const [trasferimenti, rettifiche] = await Promise.all([
       leggi((x, y) => supabase.from('trasferimenti').select('id, da_conto, a_conto, importo')
-        .or(`da_conto.eq.${c.id},a_conto.eq.${c.id}`).gt('data', c.data_saldo)
+        .or(`da_conto.eq.${c.id},a_conto.eq.${c.id}`).gt('data', c.data_saldo).lte('data', oggi)
         .order('id').range(x, y)),
       leggi((x, y) => supabase.from('rettifiche').select('id, importo, data')
         .eq('conto_id', c.id).order('id').range(x, y))
