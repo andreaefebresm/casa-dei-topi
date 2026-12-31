@@ -27,12 +27,8 @@
         <section class="px-1 pt-2 pb-2">
           <div class="text-[15px] text-fg-muted">Messo da parte nel {{ anno }}</div>
           <div class="cifra text-[76px] mt-2" :class="messoAnno < 0 ? 'text-danger' : ''">{{ eur0(messoAnno) }}</div>
-          <div v-if="entrateAnno > 0 || mediaMesi !== null" class="text-[14px] text-fg-muted mt-3">
-            <template v-if="entrateAnno > 0">il {{ Math.round((messoAnno / entrateAnno) * 100) }}% di quello che ti è entrato</template>
-            <template v-if="entrateAnno > 0 && mediaMesi !== null"> · </template>
-            <template v-if="mediaMesi !== null">media {{ eur0(mediaMesi) }} al mese</template>
-          </div>
-          <div v-if="fondiAnno > 0" class="text-[14px] text-fg-muted mt-1">di cui {{ eur0(fondiAnno) }} in fondi e polizze</div>
+          <p v-if="spiegaAnno" class="text-[15px] text-fg-muted mt-3">{{ spiegaAnno }}</p>
+          <p v-if="fondiAnno > 0" class="text-[15px] text-fg-muted mt-1">Compresi {{ eur0(fondiAnno) }} versati in fondi e polizze.</p>
         </section>
 
         <!-- il gesto -->
@@ -305,6 +301,9 @@ const eur0 = (n: number) => `${n < 0 ? '−' : ''}€${Math.round(Math.abs(n)).t
 const eur2 = (n: number) => `€${formattaImporto(n)}`
 const fmtPct = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 
+// il 15%, l'8%, l'11%, l'80%
+const articoloPct = (n: number) => (n === 1 || n === 8 || n === 11 || (n >= 80 && n < 90) ? 'l\'' : 'il ')
+
 const pronto = ref(false)
 const errore = ref('')
 const mioId = ref('')
@@ -340,6 +339,23 @@ const perMese = computed(() => {
 const nettoEntrata = (g: any) => Number(g.importo) - (Number(g.iva) || 0)
 const messoAnno = computed(() => [...perMese.value].filter(([k]) => Math.floor(k / 12) === anno).reduce((a, [, v]) => a + v, 0))
 const entrateAnno = computed(() => entrate.value.filter(g => g.data.startsWith(String(anno))).reduce((a, g) => a + nettoEntrata(g), 0))
+// la frase sotto il numero dell'anno
+const spiegaAnno = computed(() => {
+  const v = messoAnno.value
+  if (v <= -0.5) return 'Quest\'anno hai prelevato più di quanto hai versato.'
+  if (v < 0.5) return ''
+  // conto impostato durante l'anno: i versamenti di prima non si conoscono, quindi la percentuale sulle entrate sarebbe falsata
+  const dal = contoRis.value?.data_saldo
+  if (dal && dal > `${anno}-01-01`) {
+    const giorno = new Date(`${dal}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }).replace(/^1 /, '1º ')
+    return `Per il conto risparmio contano i versamenti dopo il ${giorno}, il giorno in cui hai inserito il saldo.`
+  }
+  const e = entrateAnno.value
+  if (e <= 0) return ''
+  if (v > e) return 'È più di quanto ti è entrato quest\'anno.'
+  const pct = Math.round((v / e) * 100)
+  return pct < 1 ? `È meno dell'1% delle tue entrate del ${anno}.` : `È ${articoloPct(pct)}${pct}% delle tue entrate del ${anno}.`
+})
 const entrateMese = computed(() => entrate.value.filter(g => chiave(g.data) === cur).reduce((a, g) => a + nettoEntrata(g), 0))
 const trasferitoMese = computed(() => perMese.value.get(cur) ?? 0)
 const target = computed(() => targetMese(imp.value, entrateMese.value))
