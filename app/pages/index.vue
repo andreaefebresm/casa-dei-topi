@@ -481,6 +481,7 @@ async function caricaDisp() {
     disp.value = await calcolaPuoiSpendere({
       householdId: household.value.id,
       userId: mioId.value,
+      contoId: contoCorrente.value.id,
       saldo: contoCorrente.value.saldo,
       altri: contiAltri.value.filter(c => c.nel_disponibile).map(c => ({ id: c.id, nome: c.nome, saldo: c.saldo })),
       risparmio: contoRisparmio.value,

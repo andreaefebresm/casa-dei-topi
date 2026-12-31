@@ -205,7 +205,7 @@ async function carica() {
     })
   }
   for (const r of regolamenti.value) {
-    if (pareggio.value && r.data <= pareggio.value) continue
+    if (r.data > oggiStr() || (pareggio.value && r.data <= pareggio.value)) continue
     l.push({
       k: `r${r.id}`, data: r.data, effetto: (r.da_user === mioId.value ? 1 : -1) * Number(r.importo),
       titolo: 'Pagamento', sotto: `${nome(r.da_user)} → ${nome(r.a_user)}`
@@ -217,7 +217,7 @@ async function carica() {
   const cur = adesso.getFullYear() * 12 + adesso.getMonth()
   const inizio = (k: number) => `${Math.floor(k / 12)}-${pad((k % 12) + 1)}-01`
   const { data: cond } = await supabase.from('spese').select('importo, data, pagatore_tipo')
-    .eq('household_id', hid).eq('ambito', 'condivisa').gte('data', inizio(cur - 3))
+    .eq('household_id', hid).eq('ambito', 'condivisa').gte('data', inizio(cur - 3)).lte('data', oggiStr())
   const giorno = adesso.getDate()
   const chiave = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1
   let questo = 0, prima = 0, comune = 0

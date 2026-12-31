@@ -214,6 +214,8 @@ const altroNome = computed(() => members.value.find((m: any) => m.user_id !== mi
 
 const now = new Date()
 const nowKey = now.getFullYear() * 12 + now.getMonth()
+// data locale di oggi, per non contare quello che ha una data futura
+const oggiIso = now.toLocaleDateString('sv-SE')
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
 // ?mese=2026-12 da Movimenti
@@ -347,7 +349,7 @@ const perMese = computed(() => {
     if (pagataDaMe(s)) {
       if (eFondo(s)) a.fondi += Number(s.importo)
       else a.usc += Number(s.importo)
-      if (eTasse(s)) a.tasse += Number(s.importo)
+      if (eTasse(s) && s.data <= oggiIso) a.tasse += Number(s.importo)
     }
     if (s.ambito === 'condivisa') a.cond += Number(s.importo)
   }
@@ -355,8 +357,9 @@ const perMese = computed(() => {
     if (g.chi_guadagna !== miaId.value) continue
     const a = get(chiave(g.data))
     const iva = Number(g.iva) || 0
-    a.iva += iva
-    if (idsLavoro.value.has(g.id)) a.imponibile += Number(g.importo) - iva
+    // il fondo tasse segue i conti: conta quello che è già arrivato
+    if (g.data <= oggiIso) a.iva += iva
+    if (g.data <= oggiIso && idsLavoro.value.has(g.id)) a.imponibile += Number(g.importo) - iva
     a.ent += Number(g.importo) - iva // entrate al netto dell'IVA
   }
   return m
@@ -379,7 +382,8 @@ function deltaConto(c: any, key: number): number | null {
   const da = iso(key)
   const a = iso(key + 1)
   if (c.data_saldo >= a) return null // il conto non esisteva ancora
-  const dopo = (d: string) => d > c.data_saldo && d >= da && d < a
+  // le date future non hanno ancora toccato il conto
+  const dopo = (d: string) => d > c.data_saldo && d >= da && d < a && d <= oggiIso
   let v = 0
   // senza conto_id il movimento è del day by day
   const suo = (r: any) => r.conto_id === c.id || (c.tipo === 'corrente' && !r.conto_id)
@@ -426,7 +430,7 @@ const spiegazioni = computed(() => {
   const a = iso(viewKey.value + 1)
   let reg = 0
   for (const r of regolamenti.value) {
-    if (r.data < da || r.data >= a) continue
+    if (r.data < da || r.data >= a || r.data > oggiIso) continue
     if (r.a_user === miaId.value) reg += Number(r.importo)
     else if (r.da_user === miaId.value) reg -= Number(r.importo)
   }
@@ -435,7 +439,7 @@ const spiegazioni = computed(() => {
   if (contoRis.value) {
     let verso = 0
     for (const t of trasferimenti.value) {
-      if (t.data < da || t.data >= a) continue
+      if (t.data < da || t.data >= a || t.data > oggiIso) continue
       if (t.a_conto === contoRis.value.id) verso += Number(t.importo)
       else if (t.da_conto === contoRis.value.id) verso -= Number(t.importo)
     }
@@ -450,6 +454,13 @@ const spiegazioni = computed(() => {
     for (const s of spese.value) if (pagataDaMe(s) && mio(s)) buoni -= Number(s.importo)
     if (Math.abs(buoni) > 0.004) righe.push({ label: 'Buoni pasto, a parte', valore: eurSegno(buoni) })
   }
+
+  // nel bilancio del mese ci sono già, nei conti entrano dal loro giorno
+  let future = 0
+  const futura = (r: any) => r.data > oggiIso && r.data >= da && r.data < a && (!idBuoni.value || r.conto_id !== idBuoni.value)
+  for (const g of guadagni.value) if (g.chi_guadagna === miaId.value && futura(g)) future += Number(g.importo) - (Number(g.iva) || 0)
+  for (const s of spese.value) if (pagataDaMe(s) && !eFondo(s) && futura(s)) future -= Number(s.importo)
+  if (Math.abs(future) > 0.004) righe.push({ label: 'Con data futura', valore: eurSegno(future) })
 
   let nonReg = 0
   for (const r of rettifiche.value) if (r.data >= da && r.data < a) nonReg += Number(r.importo)

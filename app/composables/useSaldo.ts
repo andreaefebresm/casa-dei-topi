@@ -10,6 +10,7 @@ interface Percentuale {
 
 export const useSaldo = () => {
   const supabase = useSupabaseClient<Database>()
+  const oggiStr = () => new Date().toLocaleDateString('sv-SE')
 
   // Percentuale in vigore per un utente alla DATA DELLA SPESA, con override per categoria
   const percentualeAllaData = (
@@ -36,6 +37,7 @@ export const useSaldo = () => {
   // Debiti: (1) spese condivise pagate da una persona, divise per percentuale;
   //         (2) spese private pagate da una persona per un'altra: il beneficiario deve l'intero importo.
   // Pagamenti: tabella regolamenti.
+  // Le date future non contano: una spesa sposta l'equilibrio dal giorno in cui esce.
   // dal: data dell'ultimo "siamo pari" (escluso). Conta solo quello che è successo dopo.
   const calcola = async (spese: any[], members: any[], householdId: string, dal: string | null = null) => {
     if (members.length < 2) return null
@@ -51,11 +53,12 @@ export const useSaldo = () => {
       .select('da_user, a_user, importo, data')
       .eq('household_id', householdId)
 
+    const oggi = oggiStr()
     const totals: Record<string, number> = {}
     members.forEach(m => { totals[m.user_id] = 0 })
 
     for (const s of spese) {
-      if (dal && s.data <= dal) continue
+      if (s.data > oggi || (dal && s.data <= dal)) continue
       if (s.pagatore_tipo !== 'membro' || !s.chi_paga) continue
       const importo = Number(s.importo)
 
@@ -81,7 +84,7 @@ export const useSaldo = () => {
 
     // chi paga un regolamento riduce il proprio debito: da sale, a scende
     for (const r of (regolamentiData || [])) {
-      if (dal && r.data <= dal) continue
+      if (r.data > oggi || (dal && r.data <= dal)) continue
       totals[r.da_user] = (totals[r.da_user] ?? 0) + Number(r.importo)
       totals[r.a_user] = (totals[r.a_user] ?? 0) - Number(r.importo)
     }
@@ -110,13 +113,13 @@ export const useSaldo = () => {
     return results
   }
 
-  // tutte le spese che possono creare un debito tra i due, a blocchi da 1000 (limite di Supabase)
+  // tutte le spese già uscite che possono creare un debito tra i due, a blocchi da 1000 (limite di Supabase)
   const leggiSpese = async (householdId: string, dal: string | null = null): Promise<any[]> => {
     const righe: any[] = []
     for (let da = 0; ; da += 1000) {
       let q = (supabase as any).from('spese')
         .select('id, data, importo, categoria_id, descrizione, ambito, pagatore_tipo, chi_paga, spesa_per, created_by, rivelata')
-        .eq('household_id', householdId)
+        .eq('household_id', householdId).lte('data', oggiStr())
       if (dal) q = q.gt('data', dal)
       const { data, error } = await q.order('data', { ascending: false }).order('id').range(da, da + 999)
       if (error || !data) break
