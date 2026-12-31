@@ -6,11 +6,18 @@
     </div>
 
     <div v-else class="flex flex-col gap-3 px-3 pt-4">
-      <AppHeader title="Ricorrenti" indietro="/" :count="righe.length" />
+      <AppHeader title="Ricorrenti" indietro="/" :count="righeFiltrate.length" />
 
+      <!-- di chi: si parte sempre dalle tue -->
+      <div v-if="filtri.length" class="schede" role="group" aria-label="Di chi">
+        <button v-for="f in filtri" :key="f.v" type="button" :aria-pressed="filtro === f.v"
+          class="scheda inline-flex items-center gap-2" @click="filtro = f.v">
+          <SegnoPersona v-if="f.v" :id="f.v" :comune="f.v === 'comune'" :size="20" />{{ f.l }}
+        </button>
+      </div>
 
       <!-- suggerimenti: movimenti che sembrano ripetersi ogni mese -->
-      <template v-if="suggerite.length || fatta">
+      <template v-if="suggeriteFiltrate.length || fatta">
         <h2 class="titolo text-[24px] px-1 pt-1">Sembrano ricorrenti</h2>
         <p class="text-[13px] text-fg-muted px-1 -mt-1">
           Li ho trovati guardando gli ultimi mesi. Non creo niente finché non confermi.
@@ -30,7 +37,7 @@
           <button v-else type="button" class="btn-secondary h-10 self-start px-5" @click="fatta = null">Ok</button>
         </section>
 
-        <section v-for="s in suggerite" :key="s.chiave" class="card p-5 border-2 border-dashed border-fg/20">
+        <section v-for="s in suggeriteFiltrate" :key="s.chiave" class="card p-5 border-2 border-dashed border-fg/20">
           <div class="flex items-center gap-3">
             <IconaCategoria :nome="nomeCat(s.categoria_id)" :emoji="icona(s.categoria_id)" :entrata="s.tipo === 'guadagno'" :size="44" />
             <div class="flex-1 min-w-0">
@@ -50,21 +57,26 @@
           </div>
         </section>
 
-        <h2 v-if="righe.length" class="titolo text-[24px] px-1 pt-3">Le tue ricorrenze</h2>
+        <h2 v-if="righeFiltrate.length" class="titolo text-[24px] px-1 pt-3">Già ricorrenti</h2>
       </template>
 
       <p v-if="righe.length === 0 && !suggerite.length" class="card p-5 text-center text-[14px] text-fg-muted">
         Nessuna ricorrenza. Si crea da Aggiungi, con "Ripeti ogni mese", oppure te la propongo io quando vedo una spesa che torna ogni mese.
       </p>
 
-      <section v-for="r in righe" :key="r.id" class="card p-5" :class="r.attiva ? '' : 'opacity-60'">
+      <p v-else-if="righeFiltrate.length === 0 && !suggeriteFiltrate.length" class="card p-5 text-center text-[14px] text-fg-muted">
+        {{ filtro === mioId ? 'Nessuna ricorrenza pagata da te.' : 'Nessuna ricorrenza qui.' }}
+      </p>
+
+      <section v-for="r in righeFiltrate" :key="r.id" class="card p-5" :class="r.attiva ? '' : 'opacity-60'">
         <div class="flex items-center gap-3">
           <IconaCategoria :nome="nomeCat(r.categoria_id)" :emoji="icona(r.categoria_id)" :size="44" />
           <div class="flex-1 min-w-0">
             <div class="truncate">{{ r.descrizione || nomeCat(r.categoria_id) }}</div>
-            <div class="text-fg-muted text-[13px] truncate">
-              {{ r.tipo === 'guadagno' ? 'Entrata' : 'Uscita' }} · il {{ r.giorno }} di ogni mese · {{ chi(r) }}
+            <div class="text-fg-muted text-[13px]">
+              {{ r.tipo === 'guadagno' ? 'Entrata' : 'Uscita' }} · il {{ r.giorno }} del mese
             </div>
+            <PillPersona v-if="members.length > 1" class="mt-1.5" :id="r.chi_paga" :comune="r.pagatore_tipo === 'comune'" />
           </div>
           <input :value="bozza[r.id]" type="text" inputmode="decimal" :aria-label="`Importo ${r.descrizione || nomeCat(r.categoria_id)}`"
             class="field w-28 text-right" @input="bozza[r.id] = ($event.target as HTMLInputElement).value"
@@ -111,15 +123,27 @@ const bozza = reactive<Record<string, string>>({})
 const daEliminare = ref<string | null>(null)
 const mioId = ref('')
 const suggerite = ref<RicorrenzaProbabile[]>([])
+// da soli non c'è niente da filtrare
+const filtro = ref('')
+const filtri = computed(() => {
+  if (members.value.length < 2) return []
+  const altri = members.value.filter((m: any) => m.user_id !== mioId.value)
+  const comune = household.value?.has_conto_comune || righe.value.some(r => r.pagatore_tipo === 'comune')
+  return [
+    { v: mioId.value, l: 'Mie' },
+    { v: '', l: 'Tutte' },
+    ...altri.map((m: any) => ({ v: m.user_id as string, l: (m.display_name || '—') as string })),
+    ...(comune ? [{ v: 'comune', l: 'Comune' }] : [])
+  ]
+})
+const righeFiltrate = computed(() => righe.value.filter(r => ricorrenteDi(r, filtro.value)))
+const suggeriteFiltrate = computed(() => suggerite.value.filter(s => propostaDi(s, filtro.value, mioId.value)))
 const occupata = ref<string | null>(null)
 const fatta = ref<null | { titolo: string; prossima: string; categoria: any | null }>(null)
 
 const f2 = (n: number) => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const nomeCat = (id: string) => categorie.value.find(c => c.id === id)?.name || '—'
 const icona = (id: string) => categorie.value.find(c => c.id === id)?.icon || '📦'
-const chi = (r: any) => r.pagatore_tipo === 'comune'
-  ? 'Conto comune'
-  : (members.value.find((m: any) => m.user_id === r.chi_paga)?.display_name || '—')
 const formatData = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
 
@@ -150,6 +174,7 @@ onMounted(async () => {
   await loadHousehold()
   const { data: { session } } = await supabase.auth.getSession()
   mioId.value = session?.user?.id || ''
+  if (members.value.length > 1) filtro.value = mioId.value
   await Promise.all([carica(), caricaSuggerite()])
   pronto.value = true
 })

@@ -69,6 +69,10 @@ body {
   --acc-sage: 182 216 158;
   --acc-lilac: 206 193 244;
   --acc-sand: 220 206 176;
+  --acc-corallo: 250 165 142;     /* solo per "Ti mancano" */
+  --pers-a: 160 212 246;          /* le due persone: vedi usePersone */
+  --pers-b: 249 178 208;
+  --pers-comune: 214 211 203;
   --on-acc: 20 20 19;
   --accento: 20 20 19;
   --accento-fg: 233 245 92;
@@ -125,6 +129,10 @@ body {
   --acc-sage: 172 210 148;
   --acc-lilac: 196 182 240;
   --acc-sand: 210 196 166;
+  --acc-corallo: 244 156 132;
+  --pers-a: 150 202 238;
+  --pers-b: 240 168 198;
+  --pers-comune: 200 197 188;
   --on-acc: 20 20 19;
   --accento: 233 245 92;
   --accento-fg: 20 20 19;
@@ -266,7 +274,7 @@ body {
 
   /* blocchi di colore pieni. Dentro un blocco i colori del testo tornano scuri,
      così leggibilità e contrasto restano gli stessi in chiaro e in scuro. */
-  .blocco-lime, .blocco-sage, .blocco-lilac, .blocco-sand {
+  .blocco-lime, .blocco-sage, .blocco-lilac, .blocco-sand, .blocco-corallo {
     --fg: var(--on-acc);
     --fg-muted: 50 48 40;
     --ink: var(--on-acc);
@@ -283,6 +291,7 @@ body {
   .blocco-sage { background: rgb(var(--acc-sage)); --border: 160 186 142; --line: 160 186 142; }
   .blocco-lilac { background: rgb(var(--acc-lilac)); --border: 182 172 212; --line: 182 172 212; }
   .blocco-sand { background: rgb(var(--acc-sand)); --border: 190 180 156; --line: 190 180 156; }
+  .blocco-corallo { background: rgb(var(--acc-corallo)); --surface: 255 255 255; --border: 214 128 106; --line: 214 128 106; }
 
   /* etichetta a pillola, come i tag dei riferimenti */
   .pill {

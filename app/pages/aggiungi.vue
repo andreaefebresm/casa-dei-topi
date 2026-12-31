@@ -68,8 +68,8 @@
           <button v-for="m in membriOrdinati" :key="m.user_id" type="button"
             :aria-pressed="pagatoreTipo === 'membro' && chiPaga === m.user_id"
             :class="pagatoreTipo === 'membro' && chiPaga === m.user_id ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
-            class="rounded-full py-3 text-[14px] font-medium truncate px-3"
-            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id">{{ m.user_id === miaId ? 'Io' : m.display_name }}</button>
+            class="rounded-full py-3 text-[14px] font-medium px-3 min-w-0 flex items-center justify-center gap-2"
+            @click="pagatoreTipo = 'membro'; chiPaga = m.user_id"><SegnoPersona :id="m.user_id" /><span class="truncate">{{ m.user_id === miaId ? 'Io' : m.display_name }}</span></button>
           <button v-if="mostraComune" type="button" :aria-pressed="pagatoreTipo === 'comune'"
             :class="pagatoreTipo === 'comune' ? 'bg-primary text-primary-fg' : 'bg-surface-muted text-fg'"
             class="rounded-full py-3 text-[14px] font-medium"
